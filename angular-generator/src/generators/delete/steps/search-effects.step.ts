@@ -2,6 +2,7 @@ import { Tree, names } from '@nx/devkit';
 
 import { safeReplace } from '@onecx/generator-utils';
 import { GeneratorStep } from '../../shared/generator.utils';
+import { missingSearchEffectsImports } from '../../shared/search-effects-imports';
 import { DeleteGeneratorSchema } from '../schema';
 
 interface SearchEffectsContext {
@@ -137,9 +138,9 @@ function getImports(
 ): string {
   const source = content;
   return (
+    missingSearchEffectsImports(source, context, ['filter']) +
     getDialogImport(source) +
     getDialogStateImport(source) +
-    getRxjsImports(source) +
     getResourceImport(source, context) +
     `import { OpenngIcons } from '@openng/optimus-ui/api';`
   );
@@ -157,14 +158,6 @@ function getDialogStateImport(content: string): string {
   )
     ? ''
     : `import type { DialogState } from '@onecx/angular-accelerator';\n`;
-}
-
-function getRxjsImports(content: string): string {
-  return /import\s*\{[^}]*\bmergeMap\b[^}]*\}\s*from\s*['"]rxjs['"]/.test(
-    content
-  )
-    ? `import { filter } from 'rxjs';\n`
-    : `import { filter, mergeMap } from 'rxjs';\n`;
 }
 
 function getResourceImport(

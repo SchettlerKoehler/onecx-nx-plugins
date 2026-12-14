@@ -2,6 +2,7 @@ import { Tree, names } from '@nx/devkit';
 
 import { safeReplace } from '@onecx/generator-utils';
 import { GeneratorStep } from '../../shared/generator.utils';
+import { missingSearchEffectsImports } from '../../shared/search-effects-imports';
 import { CreateUpdateGeneratorSchema } from '../schema';
 
 interface SearchEffectsContext {
@@ -213,9 +214,6 @@ function getImports(
   const dialogImport = source.includes('inject(PortalDialogService)')
     ? ''
     : `import { PortalDialogService } from '@onecx/angular-accelerator';\n`;
-  const mergeMapImport = /import\s*\{[^}]*\bmergeMap\b[^}]*\}\s*from\s*['"]rxjs['"]/.test(source)
-    ? ''
-    : `import { mergeMap } from 'rxjs';\n`;
   const dialogStateImport = /import\s+(?:type\s*)?\{[^}]*\bDialogState\b[^}]*\}\s*from\s*['"]@onecx\/angular-accelerator['"]/.test(source)
     ? ''
     : `import type { DialogState } from '@onecx/angular-accelerator';\n`;
@@ -223,7 +221,8 @@ function getImports(
     `import\\s+(?:type\\s*)?\\{[^}]*\\b${context.resourceClassName}\\b[^}]*\\}\\s*from\\s*['"](?:src/app/shared/generated|\\.\\./\\.\\./\\.\\./shared/generated)['"]`
   ).test(source);
   const resourceImport = importExists ? '' : `${context.resourceClassName},`;
-  return dialogImport + mergeMapImport + dialogStateImport + `import type {
+  const effectsImports = missingSearchEffectsImports(source, context);
+  return effectsImports + dialogImport + dialogStateImport + `import type {
         ${resourceImport}
         ${context.createRequestName},
         ${context.updateRequestName},
