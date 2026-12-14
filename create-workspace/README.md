@@ -11,6 +11,10 @@ npx @onecx/create-workspace <flavor> <product> [--appPrefix=<prefix>]
 Flavors: `angular`, `ngrx`, `standalone-ngrx`, `react`. The positional product
 still names the workspace directory. Creation is non-interactive.
 
+Angular flavors bootstrap with Nx 24.1.1. React retains the Nx 19.8.14 bootstrap
+through a separate npm alias; the React preset's application dependencies remain
+on Nx 22.7.4.
+
 The optional `appPrefix` defaults to the empty string. Both `--appPrefix=acme`
 and `--appPrefix acme` are supported. Pass an explicit empty string with
 `--appPrefix=""` or `--appPrefix ""`; empty values are forwarded to the preset.

@@ -6,26 +6,20 @@ import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { LetDirective } from '@ngrx/component';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
-import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
-import { NoopAnimationsModule } from '@angular/platform-browser/animations';
-import { By } from '@angular/platform-browser';
 import { MockStore, provideMockStore } from '@ngrx/store/testing';
-import { Store, StoreModule } from '@ngrx/store';
-import { TranslateTestingModule } from 'ngx-translate-testing'
-import { PrimeIcons } from 'primeng/api';
-import { FloatLabelModule } from 'primeng/floatlabel'
-import { InputTextModule } from 'primeng/inputtext'
-import { ReactiveFormsModule } from '@angular/forms';
+import { Store } from '@ngrx/store';
+import { OpenngIcons } from '@openng/optimus-ui/api';
+import { FloatLabelModule } from '@openng/optimus-ui/floatlabel'
+import { InputTextModule } from '@openng/optimus-ui/inputtext'
 import { of } from 'rxjs';
 import { UserService } from '@onecx/angular-integration-interface';
 import { AngularAcceleratorModule, BreadcrumbService } from '@onecx/angular-accelerator';
-import { provideHttpClient } from '@angular/common/http';
-import { <%= featureClassName %>DetailsComponent } from './<%= resourceFileName %>-details.component';
-import { <%= featureClassName %>DetailsHarness } from './<%= resourceFileName %>-details.harness';
+import { <%= resourceClassName %>DetailsComponent } from './<%= resourceFileName %>-details.component';
+import { <%= resourceClassName %>DetailsHarness } from './<%= resourceFileName %>-details.harness';
+import { <%= resourceClassName %>DetailsViewModel } from './<%= resourceFileName %>-details.viewmodel';
 import { initialState } from './<%= resourceFileName %>-details.reducers';
-import { select<%= featureClassName %>DetailsViewModel } from './<%= resourceFileName %>-details.selectors';
-import { <%= featureClassName %>DetailsActions } from './<%= resourceFileName %>-details.actions';
+import { select<%= resourceClassName %>DetailsViewModel } from './<%= resourceFileName %>-details.selectors';
+import { <%= resourcePropertyName %>DetailsActions } from './<%= resourceFileName %>-details.actions';
 import { ofType } from '@ngrx/effects';
 import {
   provideUserServiceMock,
@@ -38,12 +32,6 @@ import {
   TranslationConnectionService,
   HAS_PERMISSION_CHECKER,
 } from '@onecx/angular-utils';
-import { initialState } from './<%= resourceFileName %>-details.reducers';
-import { <%= resourcePropertyName %>DetailsActions } from './<%= resourceFileName %>-details.actions';
-import { <%= resourceClassName %>DetailsComponent } from './<%= resourceFileName %>-details.component';
-import { <%= resourceClassName %>DetailsHarness } from './<%= resourceFileName %>-details.harness';
-import { <%= resourceClassName %>DetailsViewModel } from './<%= resourceFileName %>-details.viewmodel';
-import { select<%= resourceClassName %>DetailsViewModel } from './<%= resourceFileName %>-details.selectors';
 import { provideTranslateTestingService } from '@onecx/angular-accelerator/testing'
 
 describe('<%= resourceClassName %>DetailsComponent', () => {
@@ -220,7 +208,7 @@ describe('<%= resourceClassName %>DetailsComponent', () => {
     expect(backAction).toBeTruthy();
 
     const moreAction = await pageHeader.getInlineActionButtonByIcon(
-      PrimeIcons.ELLIPSIS_V
+      OpenngIcons.ELLIPSIS_V
     );
     expect(moreAction).toBeTruthy();  
   });
@@ -351,12 +339,12 @@ describe('<%= resourceClassName %>DetailsComponent', () => {
       },
       {
         label: 'third',
-        icon: PrimeIcons.PLUS,
+        icon: OpenngIcons.PLUS,
       },
       {
         label: 'fourth',
         value: 'fourth value',
-        icon: PrimeIcons.QUESTION,
+        icon: OpenngIcons.QUESTION,
       },
     ]);
     fixture.debugElement.injector.get(ChangeDetectorRef).markForCheck();
@@ -385,11 +373,11 @@ describe('<%= resourceClassName %>DetailsComponent', () => {
     const thirdDetailItem = await pageHeader.getObjectInfoByLabel('third');
     expect(await thirdDetailItem?.getLabel()).toEqual('third');
     expect(await thirdDetailItem?.getValue()).toEqual('');
-    expect(await thirdDetailItem?.getIcon()).toEqual(PrimeIcons.PLUS);
+    expect(await thirdDetailItem?.getIcon()).toEqual(OpenngIcons.PLUS);
 
     const fourthDetailItem = await pageHeader.getObjectInfoByLabel('fourth');
     expect(await fourthDetailItem?.getLabel()).toEqual('fourth');
     expect(await fourthDetailItem?.getValue()).toEqual('fourth value');
-    expect(await fourthDetailItem?.getIcon()).toEqual(PrimeIcons.QUESTION);
+    expect(await fourthDetailItem?.getIcon()).toEqual(OpenngIcons.QUESTION);
   });
 });

@@ -34,7 +34,7 @@ describe('React quality guardrails', () => {
   ])(
     'wires appPrefix=%s throughout the React preset',
     async (appPrefix, appName, remoteName, moduleName, bffName) => {
-      const tree = createTreeWithEmptyWorkspace();
+      const tree = createTreeWithEmptyWorkspace({ formatter: 'prettier' });
       await presetGenerator(tree, {
         name: 'orders',
         flavor: 'react',
@@ -92,7 +92,7 @@ describe('React quality guardrails', () => {
   it.each(['primeflex', 'tailwind'] as const)(
     'installs quality checks for %s styling',
     async (styles) => {
-      const tree = createTreeWithEmptyWorkspace();
+      const tree = createTreeWithEmptyWorkspace({ formatter: 'prettier' });
       await reactGenerator(tree, { name: 'example', styles, aiTool: 'none' });
 
       expect(tree.exists('.husky/pre-commit')).toBe(true);

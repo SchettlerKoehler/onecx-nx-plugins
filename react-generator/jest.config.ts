@@ -1,4 +1,4 @@
-export default {
+module.exports = {
   displayName: 'react-generator',
   preset: '../jest.preset.js',
   transform: {

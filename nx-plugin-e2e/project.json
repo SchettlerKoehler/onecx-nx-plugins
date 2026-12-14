@@ -3,20 +3,25 @@
   "$schema": "../node_modules/nx/schemas/project-schema.json",
   "projectType": "application",
   "sourceRoot": "nx-plugin-e2e/src",
+  "implicitDependencies": [
+    "generator-utils",
+    "angular-generator",
+    "create-workspace"
+  ],
   "targets": {
     "e2e": {
-      "executor": "@nx/jest:jest",
-      "outputs": ["{workspaceRoot}/coverage/{projectRoot}"],
+      "dependsOn": ["^build"],
       "options": {
-        "jestConfig": "nx-plugin-e2e/jest.config.ts",
+        "passWithNoTests": true,
+        "env": { "NODE_OPTIONS": "--experimental-vm-modules" },
         "runInBand": true
       },
-      "dependsOn": ["^build"]
-    },
-    "lint": {
-      "executor": "@nx/eslint:lint",
-      "outputs": ["{options.outputFile}"]
+      "configurations": {
+        "ci": {
+          "ci": true,
+          "coverage": true
+        }
+      }
     }
-  },
-  "implicitDependencies": ["generator-utils", "angular-generator", "create-workspace"]
+  }
 }

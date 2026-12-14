@@ -10,8 +10,13 @@ import {
   updateJson,
   updateProjectConfiguration,
 } from '@nx/devkit';
-import { applicationGenerator, E2eTestRunner } from '@nx/angular/generators';
+import {
+  applicationGenerator,
+  E2eTestRunner,
+  UnitTestRunner,
+} from '@nx/angular/generators';
 import { execSync } from 'child_process';
+import { readFileSync } from 'fs';
 import * as ora from 'ora';
 
 import processParams, { GeneratorParameter } from '../shared/parameters.utils';
@@ -65,15 +70,22 @@ export async function angularGenerator(
     name: appNames.applicationName,
     directory: directory,
     style: 'scss',
+    formatter: 'prettier',
     tags: ``,
     routing: false,
-    projectNameAndRootFormat: 'as-provided',
+    linter: 'eslint',
+    unitTestRunner: UnitTestRunner.Jest,
+    zoneless: false,
     e2eTestRunner: E2eTestRunner.None,
   });
 
   tree.delete(`${directory}/src/app/nx-welcome.component.ts`);
+  tree.delete(`${directory}/src/app/nx-welcome.ts`);
   tree.delete(`${directory}/src/app/app.config.ts`);
   tree.delete(`${directory}/src/assets/.gitkeep`);
+  for (const file of ['app.ts', 'app.html', 'app.scss', 'app.spec.ts']) {
+    tree.delete(`${directory}/src/app/${file}`);
+  }
 
   generateFiles(
     tree,
@@ -89,6 +101,9 @@ export async function angularGenerator(
       standalone: options.standalone,
     }
   );
+  tree.delete('.eslintrc.json');
+  tree.delete('.eslintignore');
+  tree.delete('eslint.config.mjs');
 
   if (!options.standalone) {
     tree.delete(`${directory}/src/app/app.module.ts`);
@@ -98,13 +113,31 @@ export async function angularGenerator(
     tree.delete(`${directory}/src/app/app.component.ts`);
   }
 
+  // The remote module template unconditionally imports { reducers, metaReducers }
+  // from './app.reducers' and wires StoreModule.forRoot. The ngrx and
+  // standalone-ngrx flavors provide these files through their own generateFiles
+  // (they delegate to this generator first, so those runs are skipped here);
+  // the plain angular flavor would otherwise ship a dangling import.
+  for (const file of ['app.reducers.ts', 'app.state.ts']) {
+    const target = joinPathFragments(directory, 'src/app', file);
+    if (!tree.exists(target)) {
+      tree.write(
+        target,
+        readFileSync(
+          joinPathFragments(__dirname, '../ngrx/files/src/app', `${file}.template`),
+          'utf8'
+        )
+      );
+    }
+  }
+
   const generatorProcessor = new GeneratorProcessor();
   generatorProcessor.addStep(new GeneralOpenAPIStep());
 
   generatorProcessor.run(tree, options, spinner);
 
   addBaseToPackageJson(tree, options);
-  addScriptsToPackageJson(tree, options);
+  addScriptsToPackageJson(tree);
   addExtensionsToPackageJson(tree);
   configureQualityChecks(tree, 'angular');
   configurePreCommit(
@@ -112,8 +145,9 @@ export async function angularGenerator(
     joinPathFragments(__dirname, '../pre-commit-validation/files-upstream')
   );
 
-  const oneCXLibVersion = '^8.7.0';
-  const angularVersion = '^21.2.9';
+  const oneCXLibVersion = '^9.2.0';
+  const angularVersion = '^22.2.3';
+  const nxVersion = '24.1.1';
 
   addDependenciesToPackageJson(
     tree,
@@ -131,17 +165,17 @@ export async function angularGenerator(
       "@onecx/ngrx-integration-interface": oneCXLibVersion,
       '@ngx-translate/core': '^17.0.0',
       '@ngx-translate/http-loader': '^17.0.0',
-      "@module-federation/enhanced": "^2.4.0",
+      "@module-federation/enhanced": "^2.9.2",
       '@ngneat/until-destroy': '^10.0.0',
       'ngrx-store-localstorage': '^20.1.0',
-      '@ngrx/component': '^21.1.0',
-      '@ngrx/effects': '^21.1.0',
-      '@ngrx/operators': '^21.1.0',
-      '@ngrx/router-store': '^21.1.0',
-      '@ngrx/store': '^21.1.0',
-      '@ngrx/store-devtools': '^21.1.0',
+      '@ngrx/component': '^22.0.0',
+      '@ngrx/effects': '^22.0.0',
+      '@ngrx/operators': '^22.0.0',
+      '@ngrx/router-store': '^22.0.0',
+      '@ngrx/store': '^22.0.0',
+      '@ngrx/store-devtools': '^22.0.0',
       '@webcomponents/webcomponentsjs': '^2.8.0',
-      'zone.js': '~0.16.1',
+      'zone.js': '~0.16.0',
       '@angular/animations': angularVersion,
       '@angular/cdk': angularVersion,
       '@angular/common': angularVersion,
@@ -152,10 +186,16 @@ export async function angularGenerator(
       '@angular/platform-browser': angularVersion,
       '@angular/platform-browser-dynamic': angularVersion,
       '@angular/router': angularVersion,
-      'primeflex': '^3.3.1',
-      'primeicons': '^7.0.0',
-      'primeng': '^21.0.0',
-      '@primeng/themes': '^21.0.0',
+      '@openng/optimus-ui': '^2.0.2',
+      '@openng/icons': '^1.0.0',
+      '@openng/optimus-ui-themes': '^2.0.2',
+      '@openng/optimus-ui-locale': '^2.0.2',
+      '@openng/optimus-ui-tailwindcss': '^2.0.2',
+      'tailwindcss': '^4.1.0',
+      '@tailwindcss/postcss': '^4.1.0',
+      // @onecx/build-utils' MergeGlobalCssPlugin resolves webpack-sources lazily
+      // (optional peer dep, not auto-installed), so the generated app installs it.
+      'webpack-sources': '^3.2.3',
       '@protobi/exceljs': '^4.4.0-protobi.9',
       'chart.js': '^4.4.3',
       'd3-scale-chromatic': '^3.1.0',
@@ -165,17 +205,22 @@ export async function angularGenerator(
     {
       "@onecx/build-utils": oneCXLibVersion,
       '@onecx/angular-testing': oneCXLibVersion,
-      '@nx/angular': '22.7.1',
-      '@nx/devkit': '22.7.1',
-      '@nx/jest': '22.7.1',
-      '@nx/js': '22.7.1',
-      '@nx/web': '22.7.1',
-      '@nx/workspace': '22.7.1',
-      '@nx/plugin': '22.7.1',
-      '@nx/module-federation': '22.7.1',
-      '@nx/rspack': '22.7.1',
-      '@nx/angular-rspack': '22.7.1',
+      '@nx/angular': nxVersion,
+      '@nx/devkit': nxVersion,
+      '@nx/jest': nxVersion,
+      '@nx/js': nxVersion,
+      '@nx/web': nxVersion,
+      '@nx/workspace': nxVersion,
+      '@nx/plugin': nxVersion,
+      '@nx/module-federation': nxVersion,
+      '@nx/rspack': nxVersion,
+      '@nx/angular-rspack': nxVersion,
       '@rspack/core': '1.6.8',
+      '@rspack/cli': '1.6.8',
+      'webpack-merge': '^5.8.0',
+      // Jest and Angular Rspack use Babel 7; Angular's builders install Babel 8 locally.
+      '@babel/core': '^7.29.6',
+      '@types/node': '^22.12.0',
       '@openapitools/openapi-generator-cli': '^2.16.3',
       'ngx-translate-testing': '^7.0.0',
       '@schematics/angular': `~${angularVersion.substring(1)}`,
@@ -191,32 +236,43 @@ export async function angularGenerator(
       '@angular/cli': angularVersion,
       '@angular/compiler-cli': angularVersion,
       '@angular/language-service': angularVersion,
-      'angular-eslint': '^21.3.1',
-      '@angular-eslint/builder': '^21.3.1',
-      '@angular-eslint/eslint-plugin': '^21.3.1',
-      '@angular-eslint/eslint-plugin-template': '^21.3.1',
-      '@angular-eslint/schematics': '^21.3.1',
-      '@angular-eslint/template-parser': '^21.3.1',
+      'angular-eslint': '22.6.0',
+      '@angular-eslint/builder': '22.6.0',
+      '@angular-eslint/eslint-plugin': '22.6.0',
+      '@angular-eslint/eslint-plugin-template': '22.6.0',
+      '@angular-eslint/schematics': '22.6.0',
+      '@angular-eslint/template-parser': '22.6.0',
       '@eslint/js': '^9.8.0',
-      '@nx/eslint': '22.7.1',
-      '@nx/eslint-plugin': '22.7.1',
+      '@nx/eslint': nxVersion,
+      '@nx/eslint-plugin': nxVersion,
       eslint: '^9.28.0',
       'eslint-config-prettier': '^10.0.0',
       'eslint-plugin-import': '2.31.0',
       'eslint-plugin-prettier': '^5.2.1',
       jest: '^30.0.0',
       'jest-environment-jsdom': '^30.0.0',
-      'jest-preset-angular': '^16.1.4',
+      // 16.x caps @angular/core at < 22, which conflicts with the pinned Angular 22;
+      // 17.x is the first line supporting Angular 22 (peers ">= 20 < 23").
+      'jest-preset-angular': '^17.0.3',
       'jest-sonar': '^0.2.16',
       'jest-sonar-reporter': '^2.0.0',
-      nx: '22.7.1',
+      nx: nxVersion,
       prettier: '^3.5.3',
       'sonar-scanner': '^3.1.0',
-      typescript: '^5.9.0',
+      typescript: '~6.0.2',
       'typescript-eslint': '^8.33.1',
+      '@typescript-eslint/eslint-plugin': '^8.33.1',
+      '@typescript-eslint/parser': '^8.33.1',
       '@typescript-eslint/utils': '^8.33.1',
     }
   );
+
+  // Nx's dependency helper preserves higher bootstrap versions, including ESLint 10.
+  updateJson(tree, 'package.json', (json) => {
+    json.devDependencies.eslint = '^9.28.0';
+    json.devDependencies['@eslint/js'] = '^9.8.0';
+    return json;
+  });
 
   adaptTsConfig(tree, options);
   adaptProjectConfiguration(tree, options);
@@ -260,6 +316,8 @@ function addBaseToPackageJson(tree: Tree, options: AngularGeneratorSchema) {
     pkgJson.name = applicationNames(options).applicationName;
     pkgJson.private = true;
     pkgJson.license = 'Apache-2.0';
+    // The npm build script must not shadow the inferred Rspack build target.
+    pkgJson.nx = { ...(pkgJson.nx ?? {}), includedScripts: [] };
     return pkgJson;
   });
 }
@@ -273,18 +331,14 @@ function addExtensionsToPackageJson(tree: Tree) {
   });
 }
 
-function addScriptsToPackageJson(tree: Tree, options: AngularGeneratorSchema) {
-  const { applicationName } = applicationNames(options);
+function addScriptsToPackageJson(tree: Tree) {
   updateJson(tree, 'package.json', (pkgJson) => {
     pkgJson.scripts = pkgJson.scripts ?? {};
     pkgJson.scripts[
       'apigen'
     ] = `openapi-generator-cli generate -i src/assets/api/openapi-bff.yaml -c apigen.yaml -o src/app/shared/generated -g typescript-angular --type-mappings AnyType=object`;
     pkgJson.scripts['start'] = 'nx serve --host 0.0.0.0';
-    pkgJson.scripts['build'] = `nx build && cp dist/${applicationName}/styles.*.css dist/${applicationName}/styles.css`;
-    pkgJson.scripts[
-      'postbuild'
-    ] = `mv "$(find dist/${applicationName} -maxdepth 1 -type f -name 'styles.*.css' | head -n 1)" dist/${applicationName}/styles.css`;
+    pkgJson.scripts['build'] = 'nx build';
     pkgJson.scripts['clean'] =
       'npm cache clean --force && npx clear-npx-cache && rm -rf *.log dist reports .nx .angular .eslintcache ./node_modules/.cache/prettier/.prettier-cache';
     pkgJson.scripts['format'] = 'prettier --write .';
@@ -300,33 +354,46 @@ function addScriptsToPackageJson(tree: Tree, options: AngularGeneratorSchema) {
 
 function adaptTsConfig(tree: Tree, options: AngularGeneratorSchema) {
   const { remoteModuleFileName } = applicationNames(options);
-  const filePath = 'tsconfig.app.json';
-  const find = ['"files": [', '"compilerOptions": {'];
-  const replaceWith = [
-    `"files": [
-    "src/app/${remoteModuleFileName}.remote.module.ts",
-    "src/polyfills.ts",
-  `,
-    `"compilerOptions": {
-    "useDefineForClassFields": false,
-  `,
-  ];
+  updateJson(tree, 'tsconfig.spec.json', (json) => {
+    json.compilerOptions.moduleResolution = 'bundler';
+    return json;
+  });
+  updateJson(tree, 'tsconfig.app.json', (json) => {
+    json.files = Array.from(
+      new Set([
+        ...(json.files ?? []),
+        'src/main.ts',
+        `src/app/${remoteModuleFileName}.remote.module.ts`,
+        'src/polyfills.ts',
+      ])
+    );
+    json.compilerOptions = {
+      ...(json.compilerOptions ?? {}),
+      useDefineForClassFields: false,
+    };
+    return json;
+  });
 
-  safeReplace(
-    'Adapt files and compilerOptions Typescript config',
-    filePath,
-    find,
-    replaceWith,
-    tree
-  );
-
-  safeReplace(
-    'Set moduleResolution to bundler in base tsconfig',
-    'tsconfig.json',
-    ['"moduleResolution": "node"'],
-    ['"moduleResolution": "bundler"'],
-    tree
-  );
+  // The application template pins typescript@~6.0.x, where `baseUrl` is deprecated and
+  // hard-fails with TS5101. `baseUrl` is only used to make `src/`-rooted imports
+  // resolvable, so drop it and express the same resolution through `paths` (whose
+  // targets become workspace-relative once `baseUrl` is gone) plus matching Rspack
+  // resolve aliases in rspack.config.js.template. TS path mappings only guide
+  // TypeScript; the bundler resolves the actual imports, hence both sides.
+  updateJson(tree, 'tsconfig.json', (json) => {
+    const compilerOptions = json.compilerOptions ?? {};
+    compilerOptions.moduleResolution = 'bundler';
+    // OneCX exposes ambient const enums that must be inlined in builds and tests.
+    compilerOptions.isolatedModules = false;
+    delete compilerOptions.baseUrl;
+    compilerOptions.paths = {
+      ...(compilerOptions.paths ?? {}),
+      src: ['./src'],
+      'src/*': ['./src/*'],
+    };
+    json.compilerOptions = compilerOptions;
+    return json;
+  });
 }
 
 function adaptProjectConfiguration(
@@ -338,43 +405,82 @@ function adaptProjectConfiguration(
   const fileName = names(applicationName).fileName;
   const outputPath = `dist/${fileName}`;
 
-  config.targets['build'].executor = '@nx/rspack:rspack';
-  config.targets['build'].options = {
-    outputPath,
-    index: 'src/index.html',
-    tsConfig: 'tsconfig.app.json',
-    rspackConfig: 'rspack.config.js',
-  };
-  config.targets['build'].configurations = {
-    ...(config.targets['build'].configurations ?? {}),
-    development: {
-      ...(config.targets['build'].configurations.development ?? {}),
-      mode: 'development',
-    },
-    production: {
-      ...(config.targets['build'].configurations.production ?? {}),
-      mode: 'production',
+  // Nx 24 infers the CLI commands from rspack.config.js instead of using executors.
+  config.targets['build'] = {
+    outputs: [`{workspaceRoot}/${outputPath}`],
+    defaultConfiguration: 'production',
+    configurations: {
+      development: { args: ['--node-env=development'] },
+      production: { args: ['--node-env=production'] },
     },
   };
-
-  config.targets['serve'].executor = '@nx/rspack:dev-server';
-  config.targets['serve'].options = {
-    ...(config.targets['serve'].options ?? {}),
-    buildTarget: `${applicationName}:build`,
-    host: '0.0.0.0',
-    publicHost: 'http://localhost:4200',
-    proxyConfig: 'proxy.conf.js',
+  config.targets['serve'] = {
+    defaultConfiguration: 'development',
+    configurations: {
+      development: { args: ['--node-env=development'] },
+      production: { args: ['--node-env=production'] },
+    },
   };
+  config.targets['test'] = { options: { coverage: true } };
+  config.targets['lint'] = {};
+  if (config.targets['serve-static']?.options) {
+    config.targets['serve-static'].options.staticFilePath = outputPath;
+  }
+  updateJson(tree, 'nx.json', (json) => {
+    json.plugins = [
+      ...(json.plugins ?? []),
+      {
+        plugin: '@nx/rspack/plugin',
+        options: {
+          buildTargetName: 'build',
+          serveTargetName: 'serve',
+          previewTargetName: 'preview',
+          serveStaticTargetName: 'serve-static',
+        },
+      },
+      { plugin: '@nx/jest/plugin', options: { targetName: 'test' } },
+      { plugin: '@nx/eslint/plugin', options: { targetName: 'lint' } },
+    ];
+    delete json.targetDefaults?.['@nx/jest:jest'];
+    delete json.targetDefaults?.['@nx/eslint:lint'];
+    // The generated tests are CommonJS (jest-preset-angular/setup-env/zone), but an
+    // inherited NODE_OPTIONS with --experimental-vm-modules (e.g. exported by a CI
+    // pipeline or an outer Nx workspace that runs ESM-jest projects) makes jest-resolve
+    // treat @angular/core's .mjs entry as ESM and refuse require(), failing every
+    // suite with "Must use import to load ES Module". Clearing NODE_OPTIONS for the
+    // test target makes the run immune to that inherited flag.
+    json.targetDefaults = json.targetDefaults ?? {};
+    json.targetDefaults.test = {
+      ...(json.targetDefaults.test ?? {}),
+      options: {
+        ...(json.targetDefaults.test?.options ?? {}),
+        env: {
+          ...(json.targetDefaults.test?.options?.env ?? {}),
+          NODE_OPTIONS: '',
+        },
+      },
+    };
+    return json;
+  });
 
+  // The i18n extraction runs through a full application build (not the Rspack build,
+  // which only tree-shakes the remote entry). Angular 22 deprecated the webpack-based
+  // @angular-devkit/build-angular builders, and that webpack builder is strict about the
+  // type-only "@angular/core" / "@angular/common/http" imports (ModuleWithProviders,
+  // HttpEvent) the OpenAPI codegen emits — those symbols exist only in the .d.ts types on
+  // Angular 22, not in the runtime bundle, so webpack's "export not found" check fails the
+  // build. The esbuild-based @angular/build:application strips type-only imports the way
+  // the main Rspack build already does, so extract-i18n succeeds.
   config.targets['build-i18n'] = {
-    executor: '@angular-devkit/build-angular:browser',
+    executor: '@angular/build:application',
     options: {
       outputPath: `dist/${fileName}-i18n`,
       index: './src/index.html',
-      main: './src/main.ts',
+      browser: './src/main.ts',
       polyfills: ['./src/polyfills.ts'],
       tsConfig: './tsconfig.app.json',
       inlineStyleLanguage: 'scss',
+      stylePreprocessorOptions: { includePaths: ['node_modules'] },
       assets: [
         'src/favicon.ico',
         'src/assets',
@@ -397,23 +503,27 @@ function adaptProjectConfiguration(
       ],
     },
   };
-  config.targets['extract-i18n'].executor =
-    '@angular-devkit/build-angular:extract-i18n';
-  config.targets['extract-i18n'].options = {
-    buildTarget: `${applicationName}:build-i18n`,
+  config.targets['extract-i18n'] = {
+    executor: '@angular/build:extract-i18n',
+    options: { buildTarget: `${applicationName}:build-i18n` },
   };
   updateProjectConfiguration(tree, applicationName, config);
 }
 
 function adaptJestConfig(tree: Tree) {
   const filePath = 'jest.config.ts';
+  if (tree.exists('jest.config.cts')) {
+    tree.rename('jest.config.cts', filePath);
+  }
   safeReplace(
     'Adapt transformIgnorePatterns in Jest Config',
     filePath,
     /transformIgnorePatterns: .+?,/,
-    `transformIgnorePatterns: ['node_modules/(?!@ngrx|(?!deck.gl)|d3-scale|(?!.*\\.mjs$))'],
+    `transformIgnorePatterns: ['node_modules/(?!@ngrx|(?!deck.gl)|d3-scale|(?!.*\\\\.mjs$))'],
     moduleNameMapper: {
-    '^@primeng/themes': '<rootDir>/node_modules/@primeng/themes/index.mjs',
+    // Runtime counterpart of the \`src\`/\`src/*\` tsconfig paths for \`src/\`-rooted
+    // imports (tsconfig paths only guide TypeScript, jest resolves the modules).
+    '^src/(.*)$$': '<rootDir>/src/$$1',
   },`,
     tree
   );

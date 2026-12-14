@@ -1,4 +1,4 @@
-export default {
+module.exports = {
   displayName: 'release',
   preset: '../../jest.preset.js',
   transform: {
@@ -6,4 +6,4 @@ export default {
   },
   moduleFileExtensions: ['ts', 'js', 'html'],
   coverageDirectory: '../../coverage/tools/release',
-}
+};

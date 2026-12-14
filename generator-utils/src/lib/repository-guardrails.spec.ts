@@ -165,6 +165,22 @@ describe('repository guardrails', () => {
     );
   });
 
+  it('rejects an unversioned placeholder even when its checksum matches', () => {
+    const hook = '#!/bin/sh\nexit 0\n';
+    writeFileSync(join(directory, 'pre-commit'), hook);
+    writeFileSync(
+      join(directory, 'provenance.json'),
+      JSON.stringify({
+        commit: 'local-synthesized',
+        sha256: createHash('sha256').update(hook).digest('hex'),
+      })
+    );
+    expect(() => configurePreCommit(tree, directory)).toThrow(
+      'must identify a valid upstream commit'
+    );
+    expect(tree.exists('scripts/pre-commit-qa')).toBe(false);
+  });
+
   it('retains existing Stylelint configuration', () => {
     tree.write('stylelint.config.cjs', 'module.exports = { rules: {} };');
     configureQualityChecks(tree, 'react');

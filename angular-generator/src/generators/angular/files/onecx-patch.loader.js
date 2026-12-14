@@ -1,55 +1,60 @@
-'use strict';
 /**
- * OneCX Rspack patch-loader.
+ * Rspack loader that re-implements the two `ModifySourcePlugin` patches the
+ * webpack build applied to third-party sources.
  *
- * Rspack replacement for the `modify-source-webpack-plugin` ModifySourcePlugin/
- * ReplaceOperation the shell application uses to patch primeng at bundle time so
- * module-federation remotes interoperate. The angular-generator previously
- * declared `modify-source-webpack-plugin` as a devDependency but never wired it
- * into any template, so generated apps shipped with zero real patch protection.
- * This loader is appended to `module.rules` in rspack.config.js, so generated
- * apps get that real patch-plugin protection out of the box.
+ * It performs plain source-string (global) replacements and is only applied to
+ * modules whose resource path matches the source-patch rules:
+ *   - `@openng/optimus-ui` / `@openng/optimus-ui-utils` -> element creation + style-load patches
+ *   - `@angular/platform-browser` -> Angular `SharedStylesHost` patch
  *
- * Rspack runs loaders with a webpack-style rule: `test` selects the module and
- * `use` names the loader. The replacement pairs below are the ones the shell
- * ticket (Candidate A) applies to primeng.
+ * The replacement strings contain no `$` so they are safe to use verbatim with
+ * `String#replace` (no special replacement-pattern handling required), matching
+ * the `ReplaceOperation('all', search, replace)` semantics of the webpack plugin.
  *
- * The `document.createElement` rewrite forwards primeng's *original* element arguments to the
- * `document.createElementFromPrimeNg` hook (a plain renamed call: `document.createElement(tag,
- * opts)` becomes `document.createElementFromPrimeNg(tag, opts)`). It must not synthesize a
- * context object (`{this, arguments}`) because primeng modules are strict-mode ESM, where a
- * bare top-level `arguments` throws a ReferenceError and a `this`/`arguments` inside a method
- * captures the enclosing scope, not the `createElement` arguments. The generated app ships a
- * default `document.createElementFromPrimeNg` (see `src/polyfills.ts`) that delegates the
- * forwarded arguments back to the native `document.createElement`; a shell host embedding this
- * remote overrides that global to intercept primeng's DOM creation.
- *
- * @param {string} source
- * @returns {string}
+ * The generated app ships default implementations of all three hooks
+ * (`document.createOnecxElement`, `document.createElementFromPrimeNg` and
+ * `document.createElementFromSharedStylesHost`) in `src/polyfills.ts`: each
+ * delegates to the native `document.createElement` so the app works standalone,
+ * while the OneCX shell host overrides them to attach style-scoping data
+ * (see `onecx-shell-ui` `dynamic-content.utils.ts` /
+ * `shared-styles-host-overwrites.utils.ts` / `primeng-overwrites.utils.ts`).
  */
-function onecxPatchLoader(source) {
-  if (this && typeof this.cacheable === 'function') {
-    this.cacheable(true);
+function sourcePatchLoader(source) {
+  const resourcePath = this.resourcePath || ''
+
+  let result = source
+
+  // Optimus UI patch: route `document.createElement(` through a runtime hook and
+  // disable shared style-name guards so each scoped app can load its styles.
+  if (/[/\\]node_modules[/\\]@openng[/\\]optimus-ui(-utils)?[/\\]/.test(resourcePath)) {
+    result = result.replace(
+      /document\.createElement\(/g,
+      'document.createOnecxElement({"this": this, "arguments": Array.from(arguments)},'
+    )
+    result = result.replace(/\b(Theme|Base)\.setLoadedStyleName\b/g, '(function(_){})')
   }
-  let output = String(source);
-  // Delegate primeng's DOM creation so remotes can intercept/patch it.
-  output = output.replace(
-    /document\.createElement\(/g,
-    'document.createElementFromPrimeNg('
-  );
-  // Neutralize primeng's style-name side effect.
-  output = output.replace(/Theme\.setLoadedStyleName/g, '(function(_){})');
-  return output;
+
+  // Angular `SharedStylesHost` patch: route the `<style>` element creation
+  // through a runtime hook.
+  if (/[/\\]node_modules[/\\]@angular[/\\]platform-browser[/\\]/.test(resourcePath)) {
+    result = result.replace(
+      /this\.doc\.createElement\('style'/g,
+      "this.doc.createElementFromSharedStylesHost({'this': this, 'arguments': Array.from(arguments)},'style'"
+    )
+  }
+
+  return result
 }
 
 // The module rule the generated rspack.config.js appends to `module.rules`.
 // Rspack honors RegExp/string `test` (not a function `test`), so use a RegExp
-// scoped to installed primeng package paths. The loader resolves to this file itself.
-onecxPatchLoader.getOneCXRspackPatchLoaderRule = function getOneCXRspackPatchLoaderRule() {
+// scoped to the patched third-party package paths. The loader resolves to this
+// file itself.
+sourcePatchLoader.getOneCXRspackPatchLoaderRule = function getOneCXRspackPatchLoaderRule() {
   return {
-    test: /(?:^|[\\/])node_modules[\\/]primeng[\\/]/,
+    test: /[/\\]node_modules[/\\](?:@openng[/\\]optimus-ui(?:-utils)?[/\\]|@angular[/\\]platform-browser[/\\])/,
     use: [{ loader: require.resolve(__filename) }],
   };
 };
 
-module.exports = onecxPatchLoader;
+module.exports = sourcePatchLoader;

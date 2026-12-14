@@ -2,7 +2,7 @@ import { execSync, ExecSyncOptionsWithBufferEncoding } from 'child_process';
 import { join } from 'path';
 import { existsSync, readdirSync, readFileSync, rmSync } from 'fs';
 import { createRequire } from 'module';
-import { createTestProject } from './test-project.utils';
+import { createTestProject, readResolvedTestProject } from './test-project.utils';
 
 const NON_INTERACTIVE_KEY = 'non-interactive';
 const projectName = 'test-project';
@@ -12,9 +12,23 @@ const resourceName = 'TestResource';
 
 describe('nx-plugin', () => {
   let projectDirectory: string;
+
+  // The generated app's jest suite is CommonJS (jest-preset-angular's zone setup), so
+  // it must not run with an inherited NODE_OPTIONS=--experimental-vm-modules: that
+  // flag makes jest-resolve treat @angular/core's .mjs entry as ESM and refuse
+  // require(), failing every suite with "Must use import to load ES Module". The
+  // generated project neutralizes the flag via a targetDefault, but the e2e runner
+  // drops it here as well so the generated app's scripts are exercised the way a
+  // clean CI environment would run them.
+  function projectEnv(): NodeJS.ProcessEnv {
+    const env = { ...process.env };
+    delete env.NODE_OPTIONS;
+    return env;
+  }
+
   const option: ExecSyncOptionsWithBufferEncoding = {
     stdio: 'inherit',
-    env: process.env,
+    env: projectEnv(),
   };
 
   beforeAll(() => {
@@ -23,8 +37,15 @@ describe('nx-plugin', () => {
     const project = JSON.parse(
       readFileSync(join(projectDirectory, 'project.json'), 'utf-8')
     );
-    expect(project.targets.build.executor).toBe('@nx/rspack:rspack');
-    expect(project.targets.serve.executor).toBe('@nx/rspack:dev-server');
+    const resolved = readResolvedTestProject(projectDirectory, project.name);
+    expect(resolved.targets.build.executor).toBe('nx:run-commands');
+    expect(resolved.targets.build.options.command).toBe('rspack build');
+    expect(resolved.targets.serve.executor).toBe('nx:run-commands');
+    expect(resolved.targets.serve.options.command).toBe('rspack serve');
+    expect(resolved.targets.test.executor).toBe('nx:run-commands');
+    expect(resolved.targets.test.options.command).toBe('jest');
+    expect(resolved.targets.lint.executor).toBe('nx:run-commands');
+    expect(resolved.targets.lint.options.command).toBe('eslint ./src');
     expect(existsSync(join(projectDirectory, 'webpack.config.js'))).toBe(false);
     const installedGenerator = JSON.parse(
       readFileSync(
@@ -74,14 +95,14 @@ describe('nx-plugin', () => {
     execSync(`nx run build --skip-nx-cache`, {
       cwd: projectDirectory,
       stdio: 'inherit',
-      env: process.env,
+      env: projectEnv(),
     });
     const project = JSON.parse(
       readFileSync(join(projectDirectory, 'project.json'), 'utf-8')
     );
     const outputDirectory = join(
       projectDirectory,
-      project.targets.build.options.outputPath
+      project.targets.build.outputs[0].replace('{workspaceRoot}/', '')
     );
     const styleFiles = readdirSync(outputDirectory).filter((file) =>
       /^styles(?:\.[^.]+)?\.css$/.test(file)
@@ -96,7 +117,7 @@ describe('nx-plugin', () => {
     execSync(`nx run test --skip-nx-cache`, {
       cwd: projectDirectory,
       stdio: 'inherit',
-      env: process.env,
+      env: projectEnv(),
     });
   });
 
@@ -112,7 +133,7 @@ describe('nx-plugin', () => {
       existsSync(
         join(
           projectDirectory,
-          project.targets.build.options.outputPath,
+          project.targets.build.outputs[0].replace('{workspaceRoot}/', ''),
           'remoteEntry.js'
         )
       )
@@ -120,8 +141,8 @@ describe('nx-plugin', () => {
   });
 
   it('should extract i18n messages', () => {
-    // The devkit extract-i18n target builds through the shadow browser target rather than
-    // the Rspack build, then writes a translation bundle at the app root.
+    // The extract-i18n target builds through the shadow @angular/build application target
+    // rather than the Rspack build, then writes a translation bundle at the app root.
     const tcOption = { ...option, cwd: projectDirectory };
     execSync(`nx run extract-i18n --skip-nx-cache`, tcOption);
     const xlfFile = join(projectDirectory, 'messages.xlf');
@@ -145,18 +166,23 @@ describe('nx-plugin', () => {
     const project = JSON.parse(
       readFileSync(join(projectDirectory, 'project.json'), 'utf-8')
     );
-    expect(project.targets.build.executor).toBe('@nx/rspack:rspack');
-    expect(project.targets.build.options.rspackConfig).toBe('rspack.config.js');
-    expect(project.targets.serve.executor).toBe('@nx/rspack:dev-server');
-    expect(project.targets.serve.options.buildTarget).toBe(
-      `${project.name}:build`
-    );
+    const resolved = readResolvedTestProject(projectDirectory, project.name);
+    expect(resolved.targets.build.executor).toBe('nx:run-commands');
+    expect(resolved.targets.build.options.command).toBe('rspack build');
+    expect(project.targets.build.outputs).toEqual([
+      `{workspaceRoot}/dist/${project.name}`,
+    ]);
+    expect(resolved.targets.serve.executor).toBe('nx:run-commands');
+    expect(resolved.targets.serve.options.command).toBe('rspack serve');
+    expect(project.targets.serve.configurations.production.args).toEqual([
+      '--node-env=production',
+    ]);
     expect(project.targets['build-i18n'].executor).toBe(
-      '@angular-devkit/build-angular:browser'
+      '@angular/build:application'
     );
-    expect(project.targets['build-i18n'].options.main).toBe('./src/main.ts');
+    expect(project.targets['build-i18n'].options.browser).toBe('./src/main.ts');
     expect(project.targets['extract-i18n'].executor).toBe(
-      '@angular-devkit/build-angular:extract-i18n'
+      '@angular/build:extract-i18n'
     );
     expect(project.targets['extract-i18n'].options.buildTarget).toBe(
       `${project.name}:build-i18n`
@@ -173,47 +199,77 @@ describe('nx-plugin', () => {
     expect(rspackConfig).toContain('importMeta: false');
 
     // Execute the generated patch-loader to prove it provides real protection (the
-    // "bug fixed" DoD): it must rewrite primeng's runtime DOM creation into a call to the
-    // `document.createElementFromPrimeNg` host hook, forwarding the ORIGINAL element
-    // arguments. It must not synthesize a context object (`{this, arguments}`) because primeng
-    // modules are strict-mode ESM, where a bare top-level `arguments` throws a ReferenceError
-    // and `this`/`arguments` inside a method capture the enclosing scope, not the
-    // `createElement` arguments. If the loader were a no-op the patched output would equal the
-    // raw source and these assertions would fail.
+    // "bug fixed" DoD): it must rewrite the runtime DOM creation of the patched
+    // packages into calls to the OneCX host hooks, forwarding the ORIGINAL element
+    // arguments together with a synthesized context object
+    // (`{"this": this, "arguments": Array.from(arguments)}`), matching the
+    // `ModifySourcePlugin` `ReplaceOperation('all', ...)` semantics of the shell's
+    // `source-patch.loader.js`. If the loader were a no-op the patched output would
+    // equal the raw source and these assertions would fail.
     const patchLoader = createRequire(
       join(projectDirectory, 'onecx-patch.loader.js')
     )(join(projectDirectory, 'onecx-patch.loader.js'));
     const patchRule = patchLoader.getOneCXRspackPatchLoaderRule();
     expect(
-      patchRule.test.test('/workspace/node_modules/primeng/fesm2022/index.mjs')
-    ).toBe(true);
-    expect(
       patchRule.test.test(
-        'C:\\workspace\\node_modules\\primeng\\fesm2022\\index.mjs'
+        '/workspace/node_modules/@openng/optimus-ui/fesm2022/base.mjs'
       )
     ).toBe(true);
     expect(
-      patchRule.test.test('/workspace/node_modules/app-code/primeng/main.js')
+      patchRule.test.test(
+        'C:\\workspace\\node_modules\\@openng\\optimus-ui-utils\\dist\\dom.mjs'
+      )
+    ).toBe(true);
+    expect(
+      patchRule.test.test(
+        '/workspace/node_modules/@angular/platform-browser/fesm2022/browser.mjs'
+      )
+    ).toBe(true);
+    expect(
+      patchRule.test.test('/workspace/node_modules/primeng/fesm2022/index.mjs')
     ).toBe(false);
     expect(
-      patchRule.test.test('/workspace/node_modules/not-primeng/main.js')
+      patchRule.test.test('/workspace/node_modules/app-code/openng/main.js')
     ).toBe(false);
-    const primengSource =
-      'const el = document.createElement("div"); Theme.setLoadedStyleName("x");';
-    const patched = patchLoader(primengSource);
-    expect(patched).toContain('document.createElementFromPrimeNg("div")');
+    const optimusSource =
+      'const el = document.createElement("div"); Theme.setLoadedStyleName("x"); Base.setLoadedStyleName("y");';
+    const patched = patchLoader.call(
+      {
+        resourcePath:
+          '/workspace/node_modules/@openng/optimus-ui/fesm2022/base.mjs',
+      },
+      optimusSource
+    );
+    expect(patched).toContain(
+      'document.createOnecxElement({"this": this, "arguments": Array.from(arguments)},"div")'
+    );
     expect(patched).toContain('(function(_){})');
     expect(patched).not.toContain('document.createElement("div")');
     expect(patched).not.toContain('Theme.setLoadedStyleName');
-    expect(patched).not.toContain('Array.from(arguments)');
-    // The rewritten modules call `document.createElementFromPrimeNg`, which must exist in a
-    // freshly generated app or serving it crashes (the host is not present when the app runs
-    // standalone). The generated polyfills ship a default that delegates back to the native
-    // `document.createElement`, so the hook resolves and a shell host can still override it.
+    expect(patched).not.toContain('Base.setLoadedStyleName');
+    // The platform-browser patch only fires inside @angular/platform-browser.
+    const sharedStylesHostSource = "this.doc.createElement('style')";
+    const patchedSharedStylesHost = patchLoader.call(
+      {
+        resourcePath:
+          '/workspace/node_modules/@angular/platform-browser/fesm2022/browser.mjs',
+      },
+      sharedStylesHostSource
+    );
+    expect(patchedSharedStylesHost).toBe(
+      "this.doc.createElementFromSharedStylesHost({'this': this, 'arguments': Array.from(arguments)},'style')"
+    );
+    // The rewritten modules call the host hooks, which must exist in a freshly
+    // generated app or serving it crashes (the host is not present when the app
+    // runs standalone). The generated polyfills ship defaults that delegate back
+    // to the native `document.createElement`, so the hooks resolve and a shell
+    // host can still override them.
     const polyfills = readFileSync(
       join(projectDirectory, 'src', 'polyfills.ts'),
       'utf-8'
     );
+    expect(polyfills).toContain('createOnecxElement');
+    expect(polyfills).toContain('createElementFromSharedStylesHost');
     expect(polyfills).toContain('createElementFromPrimeNg');
   });
 

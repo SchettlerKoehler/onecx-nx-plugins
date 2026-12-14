@@ -3,6 +3,9 @@
 Shared utility functions used by the OneCX `@onecx/angular-generator` and
 `@onecx/react-generator` code generators.
 
+`@nx/devkit` is a peer dependency, supplied by the consuming generator or
+workspace. This keeps Angular's Nx 24 dependency out of React's older toolchain.
+
 This library was generated with [Nx](https://nx.dev).
 
 ## Building

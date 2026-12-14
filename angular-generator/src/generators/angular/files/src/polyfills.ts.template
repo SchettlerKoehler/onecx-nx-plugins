@@ -52,24 +52,42 @@ import 'zone.js' // Included with Angular CLI.
  */
 
 /**
- * Default implementation of the OneCX Module Federation remote hook
- * `document.createElementFromPrimeNg`.
+ * Default implementations of the OneCX Module Federation remote hooks that
+ * `onecx-patch.loader.js` (wired into `rspack.config.js`) rewrites third-party
+ * DOM creation into at bundle time, so that this app can run as a Module
+ * Federation *remote* under the OneCX shell host:
  *
- * `onecx-patch.loader.js` (wired into `rspack.config.js`) rewrites PrimeNG's
- * `document.createElement(...)` calls to `document.createElementFromPrimeNg(...)` at bundle time
- * so that, when this app runs as a Module Federation *remote*, the OneCX shell host can
- * intercept PrimeNG's runtime DOM creation. The hook receives the original
- * `createElement` arguments, so it can be overridden by a host. When the app is served
- * standalone there is no host to provide that global, so this default delegates straight to the
- * native `document.createElement` (preserving the original arguments). A host embedding this
- * remote overrides the global with its own interceptor.
+ *   - `document.createOnecxElement(context, tagName, options)` — rewrites
+ *     `document.createElement(...)` in `@openng/optimus-ui` / `@openng/optimus-ui-utils`
+ *   - `document.createElementFromSharedStylesHost(context, tagName, options)` — rewrites
+ *     `this.doc.createElement('style', ...)` in `@angular/platform-browser`
+ *   - `document.createElementFromPrimeNg(context, tagName, options)` — legacy hook kept for
+ *     backward compatibility; the shell marks it `@deprecated` in favor of
+ *     `createOnecxElement`, but still defines it, so the default must stay too
+ *
+ * The patch loader prepends a context object as the first argument, so each
+ * hook is called as `(context, tagName, options)` — not with the original
+ * `createElement` arguments. A host embedding this remote overrides the global
+ * with its own style-scoping interceptor (see
+ * `onecx-shell-ui` `dynamic-content.utils.ts` /
+ * `shared-styles-host-overwrites.utils.ts` / `primeng-overwrites.utils.ts`). When
+ * the app is served standalone there is no host to provide that global, so each
+ * default drops the leading context argument and delegates the remaining
+ * arguments to the native `document.createElement`, keeping the app working
+ * without a shell.
  */
 if (typeof document !== 'undefined') {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const doc = document as any;
-  if (typeof doc.createElementFromPrimeNg !== 'function') {
-    doc.createElementFromPrimeNg = (...args: unknown[]): Element =>
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      (document.createElement as any).apply(document, args);
-  }
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const nativeCreateElement = (document.createElement as any).bind(document);
+  const defineHook = (name: string): void => {
+    if (typeof doc[name] !== 'function') {
+      doc[name] = (...args: unknown[]): Element =>
+        nativeCreateElement(args[0], ...args.slice(1));
+    }
+  };
+  defineHook('createOnecxElement');
+  defineHook('createElementFromSharedStylesHost');
+  defineHook('createElementFromPrimeNg');
 }

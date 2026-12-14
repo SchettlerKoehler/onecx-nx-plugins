@@ -8,10 +8,12 @@
     "url": "git+https://github.com/onecx/onecx-nx-plugins.git"
   },
   "dependencies": {
-    "@nx/devkit": "^19.8.14",
     "ejs": "^3.1.9",
     "tslib": "^2.3.0",
     "yaml": "^2.3.4"
+  },
+  "peerDependencies": {
+    "@nx/devkit": "^19.8.14 || ^22.7.4 || ^24.1.1"
   },
   "type": "commonjs",
   "main": "./src/index.js",

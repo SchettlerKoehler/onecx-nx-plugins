@@ -1,5 +1,5 @@
 /** @jest-environment node */
-import { readJson, Tree } from '@nx/devkit';
+import { readJson, Tree, updateJson } from '@nx/devkit';
 import { createTreeWithEmptyWorkspace } from '@nx/devkit/testing';
 import { readFileSync } from 'fs';
 import { join } from 'path';
@@ -20,10 +20,91 @@ describe('preset quality guardrails', () => {
     process.argv = argv;
   });
 
+  it('installs compatible dependency and tsconfig setup for the Angular 22 stack', async () => {
+    const tree = createTreeWithEmptyWorkspace({ formatter: 'prettier' });
+    updateJson(tree, 'package.json', (json) => {
+      json.devDependencies = {
+        ...(json.devDependencies ?? {}),
+        eslint: '^10.0.0',
+        '@eslint/js': '^10.0.0',
+      };
+      return json;
+    });
+    await presetGenerator(tree, { name: 'example', flavor: 'ngrx' });
+
+    // baseUrl is deprecated in the pinned typescript ~6.0 (hard-fails with TS5101);
+    // the src/-rooted imports are resolved via `paths` instead.
+    const baseTsConfig = readJson(tree, 'tsconfig.json');
+    expect(baseTsConfig.compilerOptions.baseUrl).toBeUndefined();
+    expect(baseTsConfig.compilerOptions.paths).toMatchObject({
+      src: ['./src'],
+      'src/*': ['./src/*'],
+    });
+    expect(baseTsConfig.compilerOptions.ignoreDeprecations).toBeUndefined();
+    expect(baseTsConfig.compilerOptions.moduleResolution).toBe('bundler');
+    expect(baseTsConfig.compilerOptions.isolatedModules).toBe(false);
+    expect(
+      readJson(tree, 'tsconfig.spec.json').compilerOptions.moduleResolution
+    ).toBe('bundler');
+
+    // Runtime counterparts of the tsconfig paths (paths only guide TypeScript).
+    expect(tree.read('rspack.config.js')!.toString()).toContain(
+      "src: require('path').resolve(__dirname, 'src')"
+    );
+    for (const file of ['jest.config.ts', 'jest.config.ts.org']) {
+      expect(tree.read(file)!.toString()).toContain(
+        "'^src/(.*)$': '<rootDir>/src/$1'"
+      );
+    }
+
+    expect(tree.exists('.npmrc')).toBe(false);
+    const pkg = readJson(tree, 'package.json');
+    expect(
+      Object.keys(pkg.overrides ?? {}).filter((name) => name.startsWith('@nx/'))
+    ).toEqual([]);
+    expect(pkg.devDependencies).toMatchObject({
+      nx: '24.1.1',
+      '@rspack/cli': '1.6.8',
+      '@babel/core': '^7.29.6',
+      eslint: '^9.28.0',
+      '@eslint/js': '^9.8.0',
+      '@types/node': '^22.12.0',
+      '@typescript-eslint/parser': '^8.33.1',
+      '@typescript-eslint/eslint-plugin': '^8.33.1',
+    });
+    for (const [name, version] of Object.entries(pkg.devDependencies)) {
+      if (name.startsWith('@nx/')) expect(version).toBe('24.1.1');
+    }
+    expect(readJson(tree, 'nx.json').plugins).toContainEqual({
+      plugin: '@nx/rspack/plugin',
+      options: {
+        buildTargetName: 'build',
+        serveTargetName: 'serve',
+        previewTargetName: 'preview',
+        serveStaticTargetName: 'serve-static',
+      },
+    });
+    expect(pkg.nx.includedScripts).toEqual([]);
+    expect(tree.exists('.eslintrc.json')).toBe(false);
+    expect(tree.exists('.eslintignore')).toBe(false);
+    expect(tree.exists('eslint.config.mjs')).toBe(false);
+    expect(tree.exists('src/app/nx-welcome.ts')).toBe(false);
+    expect(tree.exists('jest.config.cts')).toBe(false);
+    expect(readJson(tree, 'nx.json').plugins).toEqual(
+      expect.arrayContaining([
+        { plugin: '@nx/jest/plugin', options: { targetName: 'test' } },
+        { plugin: '@nx/eslint/plugin', options: { targetName: 'lint' } },
+      ])
+    );
+    expect(tree.read('src/styles.scss')!.toString()).not.toContain('node_modules/');
+    // 16.x caps @angular/core at < 22, which conflicts with the pinned Angular 22.
+    expect(pkg.devDependencies['jest-preset-angular']).toBe('^17.0.3');
+  }, 60000);
+
   it.each(['angular', 'ngrx', 'standalone-ngrx'])(
     'installs the packaged hook and style checks for %s',
     async (flavor) => {
-      const tree = createTreeWithEmptyWorkspace();
+      const tree = createTreeWithEmptyWorkspace({ formatter: 'prettier' });
       await presetGenerator(tree, { name: 'example', flavor });
 
       expect(tree.exists('.babelrc')).toBe(false);
@@ -67,6 +148,11 @@ describe('preset quality guardrails', () => {
       expect(remoteModule).toContain(
         "createAppEntrypoint(AppEntrypointComponent, 'example-ui-component'"
       );
+      // The remote module wires StoreModule.forRoot unconditionally, so every
+      // flavor must ship the reducer map it imports (the angular flavor used to
+      // dangle on './app.reducers').
+      expect(tree.exists('src/app/app.reducers.ts')).toBe(true);
+      expect(tree.exists('src/app/app.state.ts')).toBe(true);
       if (flavor === 'standalone-ngrx') {
         expect(tree.read('src/app/app.component.ts')!.toString()).not.toContain(
           'standalone: false'
@@ -105,7 +191,7 @@ describe('preset quality guardrails', () => {
       ])(
         'wires appPrefix=%s throughout the generated workspace',
         async (appPrefix, appName, remoteName, moduleName, bffName) => {
-          const tree = createTreeWithEmptyWorkspace();
+          const tree = createTreeWithEmptyWorkspace({ formatter: 'prettier' });
           await presetGenerator(tree, {
             name: 'orders',
             flavor,
@@ -124,14 +210,17 @@ describe('preset quality guardrails', () => {
             pkg.dependencies['@onecx/angular-webcomponents']
           ).toBeDefined();
           expect(project.name).toBe(appName);
-          expect(project.targets.build.options.outputPath).toBe(
-            `dist/${appName}`
-          );
+          expect(project.targets.build.outputs).toEqual([
+            `{workspaceRoot}/dist/${appName}`,
+          ]);
           expect(
-            project.targets.serve.configurations.production.buildTarget
-          ).toContain(`${appName}:build`);
-          expect(pkg.scripts.build).toContain(`dist/${appName}/styles`);
-          expect(pkg.scripts.postbuild).toContain(`dist/${appName}`);
+            project.targets.serve.configurations.production.args
+          ).toEqual(['--node-env=production']);
+          // The npm build script must stay a plain pass-through (no cp/mv
+          // post-processing): post-build renames would desync the hashed CSS
+          // assets index.html references from their links.
+          expect(pkg.scripts.build).toBe('nx build');
+          expect(pkg.scripts.postbuild).toBeUndefined();
           expect(content('jest.config.ts.org')).toContain(
             `displayName: '${appName}'`
           );
@@ -196,7 +285,7 @@ describe('preset quality guardrails', () => {
         'Overview',
       ];
       try {
-        tree = createTreeWithEmptyWorkspace();
+        tree = createTreeWithEmptyWorkspace({ formatter: 'prettier' });
         await presetGenerator(tree, { name: 'example', flavor: 'ngrx' });
         await featureGenerator(tree, {
           name: 'books',

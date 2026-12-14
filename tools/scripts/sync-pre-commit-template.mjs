@@ -6,6 +6,11 @@ import { fileURLToPath } from 'node:url';
 const repository = 'onecx/onecx-ai-workflows';
 const sourcePath = 'templates/pre-commit/npm/.husky/pre-commit';
 const ref = process.argv[2] ?? 'main';
+const requestedProject = process.argv[3];
+const projects = ['angular-generator', 'react-generator'];
+if (requestedProject !== undefined && !projects.includes(requestedProject)) {
+  throw new Error('Expected angular-generator or react-generator.');
+}
 const headers = { 'User-Agent': 'onecx-nx-plugins' };
 if (process.env.GH_TOKEN) {
   headers.Authorization = `Bearer ${process.env.GH_TOKEN}`;
@@ -54,7 +59,9 @@ const provenance = {
   sha256: createHash('sha256').update(hook).digest('hex'),
 };
 
-for (const project of ['angular-generator', 'react-generator']) {
+for (const project of requestedProject === undefined
+  ? projects
+  : [requestedProject]) {
   const directory = fileURLToPath(
     new URL(
       `../../${project}/src/generators/pre-commit-validation/files-upstream/`,

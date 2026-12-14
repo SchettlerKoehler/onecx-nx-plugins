@@ -1,12 +1,12 @@
 <form [formGroup]="formGroup" [attr.aria-label]="'<%= resourceConstantName%>_CREATE_UPDATE.FORM.NAME' | translate" role="form">
-    <div class="flex flex-wrap flex-column gap-4 justify-content-between mt-2">
+    <div class="flex flex-wrap flex-col gap-4 justify-between mt-2">
       <div [title]="'<%= resourceConstantName%>_CREATE_UPDATE.FORM.CHANGE_ME' | translate">
         <p-floatlabel variant="on" controlErrorAnchor>
           <input
             pInputText
             type="text"
             id="<%= resourceFileName %>_detail_form_change_me"
-            class="w-full pt-3 pb-2 text-responsive"
+            class="w-full pt-3 pb-2 text-base"
             formControlName="changeMe"
             required
             aria-required="true"

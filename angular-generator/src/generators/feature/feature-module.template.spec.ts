@@ -23,6 +23,9 @@ describe('feature module template', () => {
       );
       expect(module).not.toContain('HAS_PERMISSION_CHECKER');
       expect(module.match(/from '@angular\/forms'/g)).toHaveLength(1);
+      expect(module).not.toContain('MissingTranslationHandler');
+      expect(module).not.toContain('TranslateLoader');
+      expect(module).toContain('TranslateModule');
     }
   );
 });

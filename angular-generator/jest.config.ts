@@ -1,5 +1,5 @@
 /* eslint-disable */
-export default {
+module.exports = {
   displayName: 'angular-generator',
   preset: '../jest.preset.js',
   transform: {

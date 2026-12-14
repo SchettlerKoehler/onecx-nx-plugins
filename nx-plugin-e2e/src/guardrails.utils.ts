@@ -1,6 +1,7 @@
 import { execFileSync, spawnSync } from 'child_process';
 import { rmSync, writeFileSync } from 'fs';
 import { join } from 'path';
+import { projectEnv } from './test-project.utils';
 
 export function assertGeneratedGuardrails(directory: string) {
   expect(
@@ -13,7 +14,7 @@ export function assertGeneratedGuardrails(directory: string) {
     execFileSync('npm', ['run', script], {
       cwd: directory,
       stdio: 'inherit',
-      env: process.env,
+      env: projectEnv(),
     });
   }
 
@@ -23,7 +24,7 @@ export function assertGeneratedGuardrails(directory: string) {
     const result = spawnSync('npm', ['run', 'lint'], {
       cwd: directory,
       encoding: 'utf8',
-      env: process.env,
+      env: projectEnv(),
     });
     expect(result.status).not.toBe(0);
     expect(result.stdout + result.stderr).toContain('color-no-invalid-hex');

@@ -17,6 +17,11 @@ const config: Config = {
     ]
   },
   transformIgnorePatterns: ['node_modules/(?!@ngrx|(?!deck.gl)|d3-scale|(?!.*.mjs$))'],
+  // Runtime counterpart of the `src`/`src/*` tsconfig paths for `src/`-rooted imports
+  // (tsconfig paths only guide TypeScript, jest resolves the actual modules).
+  moduleNameMapper: {
+    '^src/(.*)$': '<rootDir>/src/$1',
+  },
   snapshotSerializers: [
     'jest-preset-angular/build/serializers/no-ng-attributes',
     'jest-preset-angular/build/serializers/ng-snapshot',

@@ -34,7 +34,7 @@
                   pInputText
                   type="text"
                   id="<%= resourceConstantName.toLowerCase() %>_detail_id"
-                  class="w-full pt-3 pb-2 text-responsive"
+                  class="w-full pt-3 pb-2 text-base"
                   formControlName="id"
                   required
                   aria-required="true"

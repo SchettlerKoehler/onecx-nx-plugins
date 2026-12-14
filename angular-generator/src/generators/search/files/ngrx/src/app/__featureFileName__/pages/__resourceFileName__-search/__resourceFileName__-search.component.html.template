@@ -16,15 +16,15 @@
     [attr.aria-label]="'<%= resourceConstantName%>_SEARCH.ARIA_LABEL' | translate"
   >
     <form [formGroup]="<%= resourcePropertyName %>SearchFormGroup">
-      <div class="grid mt-0 p-fluid">
-        <div class="col-12 md:col-3">
+      <div class="grid grid-cols-12 mt-0">
+        <div class="col-span-12 md:col-span-3">
           <p-floatlabel variant="on">
             <!-- ACTION S3: Change this search criteria -->
             <input
               pInputText
               id="<%= workspaceName.toLowerCase() %>_<%= resourcePropertyName.toLowerCase() %>_search_criteria_change_me"
               type="text"
-              class="w-18rem"
+              class="w-[18rem]"
               formControlName="changeMe"
               [pTooltip]="'<%= resourceConstantName%>_SEARCH.CRITERIA.CHANGE_ME.TOOLTIP' | translate"
               tooltipPosition="top"
@@ -34,7 +34,7 @@
             />
             <label 
               for="<%= workspaceName.toLowerCase() %>_<%= resourcePropertyName.toLowerCase() %>_search_criteria_change_me"
-              class="white-space-nowrap">
+              class="whitespace-nowrap">
               {{ '<%= resourceConstantName%>_SEARCH.CRITERIA.CHANGE_ME.LABEL' | translate }}
             </label>
           </p-floatlabel>
@@ -54,9 +54,9 @@
         [layout]="vm.resultComponentState?.layout ?? 'list'"
         [supportedViewLayouts]="['list', 'table']"
         [page]="vm.resultComponentState?.activePage ?? 0"
-        [pageSize]="vm.resultComponentState?.pageSize"
+        [pageSize]="vm.resultComponentState?.pageSize ?? 10"
         [filters]="vm.resultComponentState?.filters ?? []"
-        [sortField]="vm.resultComponentState?.sorting?.sortColumn"
+        [sortField]="vm.resultComponentState?.sorting?.sortColumn ?? ''"
         [sortDirection]="vm.resultComponentState?.sorting?.sortDirection ?? defaultDataSortDirection"
         [selectedRows]="vm.resultComponentState?.selectedRows?? []"
         [defaultGroupKey]="vm.resultComponentState?.activeColumnGroupKey ?? ''"
@@ -67,9 +67,9 @@
       </ocx-interactive-data-view>
     </ocx-content>
     @if ((vm.results.length) > 0 && vm.chartVisible && diagramColumn()) {
-    <ocx-content class="w-full lg:w-3">
+    <ocx-content class="w-full lg:w-1/4">
       <div
-        class="flex flex-column md:flex-row lg:flex-column justify-content-center"
+        class="flex flex-col md:flex-row lg:flex-col justify-center"
       >
         <ocx-group-by-count-diagram          
           [data]="vm.results"

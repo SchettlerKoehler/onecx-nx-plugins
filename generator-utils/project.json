@@ -3,6 +3,7 @@
   "$schema": "../node_modules/nx/schemas/project-schema.json",
   "sourceRoot": "generator-utils/src",
   "projectType": "library",
+  "tags": [],
   "targets": {
     "compile": {
       "executor": "nx:run-commands",
@@ -33,24 +34,18 @@
         ]
       }
     },
-    "lint": {
-      "executor": "@nx/eslint:lint",
-      "outputs": ["{options.outputFile}"]
-    },
     "test": {
-      "executor": "@nx/jest:jest",
       "inputs": [
         "default",
         "^default",
         "{workspaceRoot}/jest.preset.js",
         {
           "runtime": "node tools/scripts/pre-commit-template.mjs hash angular-generator"
+        },
+        {
+          "externalDependencies": ["jest", "@nx/jest", "ts-jest"]
         }
-      ],
-      "outputs": ["{workspaceRoot}/coverage/{projectRoot}"],
-      "options": {
-        "jestConfig": "generator-utils/jest.config.ts"
-      }
+      ]
     },
     "publish": {
       "command": "node tools/scripts/publish.mjs generator-utils {args.ver} {args.tag}",
@@ -62,6 +57,5 @@
         "libName": "generator-utils"
       }
     }
-  },
-  "tags": []
+  }
 }

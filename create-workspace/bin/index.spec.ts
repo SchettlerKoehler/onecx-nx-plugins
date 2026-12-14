@@ -1,9 +1,15 @@
 /** @jest-environment node */
 import { createWorkspace } from 'create-nx-workspace';
+import { createWorkspace as createReactWorkspace } from 'create-nx-workspace-react';
 import { execFileSync } from 'child_process';
 import { main } from './index';
 
 jest.mock('create-nx-workspace', () => ({
+  createWorkspace: jest
+    .fn()
+    .mockResolvedValue({ directory: '/generated/orders' }),
+}));
+jest.mock('create-nx-workspace-react', () => ({
   createWorkspace: jest
     .fn()
     .mockResolvedValue({ directory: '/generated/orders' }),
@@ -25,19 +31,25 @@ describe('workspace prefix forwarding', () => {
       ] as const) {
         await main([flavor, 'orders', ...args, '--no-interactive']);
         const plugin = flavor === 'react' ? 'react' : 'angular';
-        expect(createWorkspace).toHaveBeenLastCalledWith(
+        const create =
+          flavor === 'react' ? createReactWorkspace : createWorkspace;
+        const otherCreate =
+          flavor === 'react' ? createWorkspace : createReactWorkspace;
+        expect(create).toHaveBeenLastCalledWith(
           expect.stringContaining(`@onecx/${plugin}-generator@`),
           expect.objectContaining({
             name: 'orders',
             flavor,
+            formatter: 'prettier',
             interactive: false,
             'non-interactive': true,
             ...(expected !== undefined ? { appPrefix: expected } : {}),
           })
         );
+        expect(otherCreate).not.toHaveBeenCalled();
         if (expected === undefined) {
           expect(
-            jest.mocked(createWorkspace).mock.lastCall?.[1]
+            jest.mocked(create).mock.lastCall?.[1]
           ).not.toHaveProperty('appPrefix');
         }
         expect(execFileSync).toHaveBeenLastCalledWith(
@@ -57,5 +69,6 @@ describe('workspace prefix forwarding', () => {
       'Please provide a value for --appPrefix'
     );
     expect(createWorkspace).not.toHaveBeenCalled();
+    expect(createReactWorkspace).not.toHaveBeenCalled();
   });
 });

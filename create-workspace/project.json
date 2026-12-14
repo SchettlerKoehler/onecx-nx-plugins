@@ -3,6 +3,8 @@
   "$schema": "../node_modules/nx/schemas/project-schema.json",
   "sourceRoot": "create-workspace/bin",
   "projectType": "library",
+  "tags": [],
+  "implicitDependencies": ["angular-generator", "create-workspace"],
   "targets": {
     "build": {
       "executor": "@nx/js:tsc",
@@ -18,21 +20,8 @@
       "command": "node tools/scripts/publish.mjs create-workspace {args.ver} {args.tag}",
       "dependsOn": ["build"]
     },
-    "lint": {
-      "executor": "@nx/eslint:lint",
-      "outputs": ["{options.outputFile}"]
-    },
-    "test": {
-      "executor": "@nx/jest:jest",
-      "outputs": ["{workspaceRoot}/coverage/{projectRoot}"],
-      "options": {
-        "jestConfig": "create-workspace/jest.config.ts"
-      }
-    },
     "release": {
       "executor": "@onecx/release:update-build-publish"
     }
-  },
-  "tags": [],
-  "implicitDependencies": ["angular-generator", "create-workspace"]
+  }
 }
