@@ -3,7 +3,6 @@ import { createChildSelectors } from '@onecx/ngrx-accelerator';
 
 import { <%= featurePropertyName %>Feature } from '../../<%= featureFileName %>.reducers';
 import { initialState } from './<%= pageFileName %>.reducers';
-import { <%= pageClassName %>ViewModel } from './<%= pageFileName %>.viewmodel';
 
 export const <%= pagePropertyName %>Selectors = createChildSelectors(
   <%= featurePropertyName %>Feature.select<%= pageClassName %>,
@@ -11,5 +10,5 @@ export const <%= pagePropertyName %>Selectors = createChildSelectors(
 );
 
 export const select<%= pageClassName %>ViewModel = createSelector( 
-  (): <%= pageClassName %>ViewModel => ({})
+  () => ({})
 );

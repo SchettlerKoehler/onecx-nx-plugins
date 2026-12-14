@@ -1,0 +1,92 @@
+import { ColumnType } from '@onecx/angular-accelerator';
+import { select<%= resourceClassName %>SearchViewModel } from './<%= resourceFileName %>-search.selectors';
+import { base<%= resourceClassName %>SearchViewModel, setupSearchComponent, setupSearchWindow } from './<%= resourceFileName %>-search.component-test-setup';
+
+let context: Awaited<ReturnType<typeof setupSearchComponent>>;
+let restoreWindow: () => void;
+beforeAll(() => { restoreWindow = setupSearchWindow(); });
+afterAll(() => { restoreWindow(); });
+beforeEach(async () => {
+  context = await setupSearchComponent({
+    de: require('../../../../assets/i18n/de.json'),
+    en: require('../../../../assets/i18n/en.json'),
+  });
+});
+
+const columns = [{
+  columnType: ColumnType.STRING,
+  id: 'changeMe',
+  nameKey: '<%= resourceConstantName %>_SEARCH.RESULTS.CHANGE_ME',
+  filterable: true,
+  sortable: true,
+  predefinedGroupKeys: [
+    '<%= resourceConstantName %>_SEARCH.PREDEFINED_GROUP.DEFAULT',
+    '<%= resourceConstantName %>_SEARCH.PREDEFINED_GROUP.EXTENDED',
+    '<%= resourceConstantName %>_SEARCH.PREDEFINED_GROUP.FULL',
+  ],
+}];
+
+it('should display chosen column in the diagram', async () => {
+  const { component, store, search } = context;
+  component.diagramColumnId = 'changeMe';
+  store.overrideSelector(select<%= resourceClassName %>SearchViewModel, {
+    ...base<%= resourceClassName %>SearchViewModel,
+    chartVisible: true,
+    results: [
+      { id: '1', imagePath: '', changeMe: 'val_1' },
+      { id: '2', imagePath: '', changeMe: 'val_2' },
+      { id: '3', imagePath: '', changeMe: 'val_2' },
+    ],
+    columns,
+  });
+  store.refreshState();
+  const diagram = await (await search.getDiagram())?.getDiagram();
+  if (diagram) {
+    expect(await diagram.getTotalNumberOfResults()).toBe(3);
+    expect(await diagram.getSumLabel()).toEqual('Total');
+  }
+});
+
+it('should display translated empty message when no search results', async () => {
+  const { store, search, fixture } = context;
+  store.overrideSelector(select<%= resourceClassName %>SearchViewModel, {
+    ...base<%= resourceClassName %>SearchViewModel,
+    results: [], columns, displayedColumns: columns,
+  });
+  store.refreshState();
+  const interactiveDataView = await search.getSearchResults();
+  const dataView = await interactiveDataView.getDataView();
+  const dataTable = await dataView.getDataListGrid();
+  if (dataTable) {
+    const rows = await dataTable.getActionButtons('list');
+    expect(rows.length).toBe(0);
+  }
+  expect(fixture.nativeElement.textContent).toContain('No results.');
+});
+
+it('should not display chart when no results or toggled to not visible', async () => {
+  const { component, store, fixture, search } = context;
+  component.diagramColumnId = 'changeMe';
+  const results = [{ id: '1', imagePath: '', changeMe: 'val_1' }];
+  store.overrideSelector(select<%= resourceClassName %>SearchViewModel, {
+    ...base<%= resourceClassName %>SearchViewModel, results: [], chartVisible: true, columns,
+  });
+  store.refreshState();
+  fixture.detectChanges();
+  let diagram = await search.getDiagram();
+  expect(diagram).toBeNull();
+  store.overrideSelector(select<%= resourceClassName %>SearchViewModel, {
+    ...base<%= resourceClassName %>SearchViewModel, results, chartVisible: false, columns,
+  });
+  store.refreshState();
+  fixture.detectChanges();
+  diagram = await search.getDiagram();
+  expect(diagram).toBeNull();
+  store.overrideSelector(select<%= resourceClassName %>SearchViewModel, {
+    ...base<%= resourceClassName %>SearchViewModel, results, chartVisible: true, columns,
+  });
+  store.refreshState();
+  fixture.detectChanges();
+  diagram = await search.getDiagram();
+  expect(diagram).toBeTruthy();
+});

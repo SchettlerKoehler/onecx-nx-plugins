@@ -76,15 +76,22 @@ import 'zone.js' // Included with Angular CLI.
  * arguments to the native `document.createElement`, keeping the app working
  * without a shell.
  */
+type ElementHookName =
+  | 'createOnecxElement'
+  | 'createElementFromSharedStylesHost'
+  | 'createElementFromPrimeNg';
+type ElementHook = (
+  context: unknown,
+  tagName: string,
+  options?: ElementCreationOptions
+) => HTMLElement;
+
 if (typeof document !== 'undefined') {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const doc = document as any;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const nativeCreateElement = (document.createElement as any).bind(document);
-  const defineHook = (name: string): void => {
+  const doc: Document & Partial<Record<ElementHookName, ElementHook>> = document;
+  const defineHook = (name: ElementHookName): void => {
     if (typeof doc[name] !== 'function') {
-      doc[name] = (...args: unknown[]): Element =>
-        nativeCreateElement(args[0], ...args.slice(1));
+      doc[name] = (_context, tagName, options) =>
+        doc.createElement(tagName, options);
     }
   };
   defineHook('createOnecxElement');

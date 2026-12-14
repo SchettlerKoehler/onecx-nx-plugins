@@ -3,6 +3,7 @@ import { Tree, names } from '@nx/devkit';
 import { GeneratorStep } from '../../shared/generator.utils';
 import { safeReplace } from '@onecx/generator-utils';
 import { CreateUpdateGeneratorSchema } from '../schema';
+import { ensureRowListGridDataImport } from '../../search/steps/row-list-grid-data-import';
 
 export class SearchComponentStep
   implements GeneratorStep<CreateUpdateGeneratorSchema>
@@ -15,14 +16,8 @@ export class SearchComponentStep
     const resourcePropertyName = names(options.resource).propertyName;
     const filePath = `src/app/${featureFileName}/pages/${resourceFileName}-search/${resourceFileName}-search.component.ts`;
 
-    const find = [
-      `} from '@onecx/angular-accelerator';`,
-      'const actions: Action[] = [',
-      'resetSearch',
-    ];
+    const find = ['const actions: Action[] = [', 'resetSearch'];
     const replaceWith = [
-      `RowListGridData
-      } from '@onecx/angular-accelerator';`,
       `const actions: Action[] = [
       {
        labelKey: '${resourceConstantName}_CREATE_UPDATE.ACTION.CREATE',
@@ -48,6 +43,7 @@ export class SearchComponentStep
       replaceWith,
       tree
     );
+    ensureRowListGridDataImport(tree, filePath);
   }
   getTitle(): string {
     return 'Adapting Search Component (create/update)';

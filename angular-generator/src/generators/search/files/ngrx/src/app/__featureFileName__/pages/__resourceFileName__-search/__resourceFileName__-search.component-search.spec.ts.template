@@ -1,0 +1,152 @@
+import { FormGroup } from '@angular/forms';
+import { ofType } from '@ngrx/effects';
+import { ColumnType, DiagramType } from '@onecx/angular-accelerator';
+import type { DiagramComponentState, InteractiveDataViewComponentState } from '@onecx/angular-accelerator';
+import { <%= resourcePropertyName %>SearchActions } from './<%= resourceFileName %>-search.actions';
+import { select<%= resourceClassName %>SearchViewModel } from './<%= resourceFileName %>-search.selectors';
+import { base<%= resourceClassName %>SearchViewModel, setupSearchComponent, setupSearchWindow } from './<%= resourceFileName %>-search.component-test-setup';
+
+let context: Awaited<ReturnType<typeof setupSearchComponent>>;
+let restoreWindow: () => void;
+beforeAll(() => { restoreWindow = setupSearchWindow(); });
+afterAll(() => { restoreWindow(); });
+beforeEach(async () => {
+  context = await setupSearchComponent({
+    de: require('../../../../assets/i18n/de.json'),
+    en: require('../../../../assets/i18n/en.json'),
+  });
+});
+
+it('should dispatch resetButtonClicked action on resetSearch', (done) => {
+  const { store, component } = context;
+  store.scannedActions$.pipe(ofType(<%= resourcePropertyName %>SearchActions.resetButtonClicked)).subscribe(() => {
+    done();
+  });
+  component.resetSearch();
+});
+
+it('should dispatch searchButtonClicked action on search', (done) => {
+  const { formBuilder, component, store } = context;
+  const formValue = formBuilder.group({ changeMe: '123' });
+  component.<%= resourcePropertyName %>SearchFormGroup = formValue;
+  store.scannedActions$.pipe(ofType(<%= resourcePropertyName %>SearchActions.searchButtonClicked)).subscribe((a) => {
+    expect(a.searchCriteria).toEqual({ changeMe: '123' });
+    done();
+  });
+  component.search(formValue);
+});
+
+it('should dispatch viewModeChanged action on view mode changes', async () => {
+  const { store, component } = context;
+  jest.spyOn(store, 'dispatch');
+  component.searchHeaderComponentStateChanged({ activeViewMode: 'advanced' });
+  expect(store.dispatch).toHaveBeenCalledWith(
+    <%= resourcePropertyName %>SearchActions.searchHeaderComponentStateChanged({ activeViewMode: 'advanced' })
+  );
+});
+
+it.skip('should dispatch displayedColumnsChanged on data view column change', async () => {
+  const { store, search } = context;
+  jest.spyOn(store, 'dispatch');
+  const columns = [{
+    columnType: ColumnType.STRING, id: 'changeMe',
+    nameKey: '<%= resourceConstantName %>_SEARCH.RESULTS.CHANGE_ME', filterable: true, sortable: true,
+    predefinedGroupKeys: [
+      '<%= resourceConstantName %>_SEARCH.PREDEFINED_GROUP.DEFAULT',
+      '<%= resourceConstantName %>_SEARCH.PREDEFINED_GROUP.EXTENDED',
+      '<%= resourceConstantName %>_SEARCH.PREDEFINED_GROUP.FULL',
+    ],
+  }];
+  store.overrideSelector(select<%= resourceClassName %>SearchViewModel, {
+    ...base<%= resourceClassName %>SearchViewModel, results: [], columns, displayedColumns: columns,
+  });
+  store.refreshState();
+  const interactiveDataView = await search.getSearchResults();
+  await (await interactiveDataView.getDataLayoutSelection()).selectTableLayout();
+  const columnGroupSelector = await interactiveDataView?.getCustomGroupColumnSelector();
+  expect(columnGroupSelector).toBeTruthy();
+  if (columnGroupSelector) {
+    await columnGroupSelector.openCustomGroupColumnSelectorDialog();
+    const pickList = await columnGroupSelector.getPicklist();
+    const transferControlButtons = await pickList.getTransferControlsButtons();
+    expect(transferControlButtons.length).toBe(4);
+    const deactivateAllColumnsButton = transferControlButtons[1];
+    await deactivateAllColumnsButton.click();
+    const inactiveItems = await pickList.getTargetListItems();
+    await inactiveItems[0].selectItem();
+    const activateCurrentColumnButton = transferControlButtons[2];
+    await activateCurrentColumnButton.click();
+    const saveButton = await columnGroupSelector.getSaveButton();
+    await saveButton.click();
+    expect(store.dispatch).toHaveBeenLastCalledWith(expect.objectContaining({ displayedColumns: columns }));
+  }
+});
+
+const criteriaCases = [
+  {
+    desc: 'should convert Date values to UTC and dispatch searchButtonClicked',
+    formValue: { changeMe: new Date(2024, 4, 15) },
+    expected: { changeMe: new Date(Date.UTC(2024, 4, 15)) },
+  },
+  {
+    desc: 'should pass through non-date, non-empty values unchanged',
+    formValue: { changeMe: 'testName' },
+    expected: { changeMe: 'testName' },
+  },
+  {
+    desc: 'should set searchCriteria property to undefined for null values',
+    formValue: { changeMe: null },
+    expected: { changeMe: undefined },
+  },
+];
+criteriaCases.forEach(({ desc, formValue, expected }) => {
+  it(desc, () => {
+    const { store, component } = context;
+    jest.spyOn(store, 'dispatch');
+    component.<%= resourcePropertyName %>SearchFormGroup = {
+      value: formValue, getRawValue: () => formValue,
+    } as unknown as FormGroup;
+    component.search(component.<%= resourcePropertyName %>SearchFormGroup);
+    const calls = (store.dispatch as jest.Mock).mock.calls;
+    expect(calls.length).toBeGreaterThan(0);
+    const lastAction = calls[calls.length - 1][0];
+    expect(lastAction.type).toBe(<%= resourcePropertyName %>SearchActions.searchButtonClicked.type);
+    expect(lastAction.searchCriteria).toEqual(expected);
+  });
+});
+
+const actionCases = [
+  {
+    method: 'resultComponentStateChanged',
+    action: <%= resourcePropertyName %>SearchActions.resultComponentStateChanged,
+    run: () => {
+      const payload: InteractiveDataViewComponentState = { activeColumnGroupKey: 'test-group' };
+      context.component.resultComponentStateChanged(payload);
+      expect(context.store.dispatch).toHaveBeenCalledWith(<%= resourcePropertyName %>SearchActions.resultComponentStateChanged(payload));
+    },
+  },
+  {
+    method: 'searchHeaderComponentStateChanged',
+    action: <%= resourcePropertyName %>SearchActions.searchHeaderComponentStateChanged,
+    run: () => {
+      const payload = { activeViewMode: 'basic' as 'basic' | 'advanced', selectedSearchConfig: 'config1' };
+      context.component.searchHeaderComponentStateChanged(payload);
+      expect(context.store.dispatch).toHaveBeenCalledWith(<%= resourcePropertyName %>SearchActions.searchHeaderComponentStateChanged(payload));
+    },
+  },
+  {
+    method: 'diagramComponentStateChanged',
+    action: <%= resourcePropertyName %>SearchActions.diagramComponentStateChanged,
+    run: () => {
+      const payload: DiagramComponentState = { activeDiagramType: DiagramType.PIE };
+      context.component.diagramComponentStateChanged(payload);
+      expect(context.store.dispatch).toHaveBeenCalledWith(<%= resourcePropertyName %>SearchActions.diagramComponentStateChanged(payload));
+    },
+  },
+];
+actionCases.forEach(({ method, action, run }) => {
+  it(`should dispatch ${action.type} when ${method} is called`, () => {
+    jest.spyOn(context.store, 'dispatch');
+    run();
+  });
+});

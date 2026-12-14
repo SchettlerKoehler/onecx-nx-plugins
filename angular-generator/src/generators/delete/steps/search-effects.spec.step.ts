@@ -1,119 +1,80 @@
 import { Tree, names } from '@nx/devkit';
-import { GeneratorStep } from '../../shared/generator.utils';
 import { safeReplace } from '@onecx/generator-utils';
+import { GeneratorStep } from '../../shared/generator.utils';
 import { DeleteGeneratorSchema } from '../schema';
+import { writeSearchEffectSuites } from '../../shared/search-effects-spec';
 
-export class SearchEffectsSpecStep
-  implements GeneratorStep<DeleteGeneratorSchema>
-{
-  process(tree: Tree, options: DeleteGeneratorSchema): void {
-    const featureFileName = names(options.featureName).fileName;
-    const resourceFileName = names(options.resource).fileName;
-    const resourceClassName = names(options.resource).className;
-    const resourcePropertyName = names(options.resource).propertyName;
-    const serviceName = options.serviceName;
+interface SearchEffectsSpecContext {
+  featureName: string;
+  resource: string;
+  resourceClassName: string;
+  resourcePropertyName: string;
+  serviceName: string;
+  filePath: string;
+  setupPath: string;
+}
 
-    const filePath = `src/app/${featureFileName}/pages/${resourceFileName}-search/${resourceFileName}-search.effects.spec.ts`
-    const content = tree.read(filePath, 'utf8') ?? ''
+interface LegacyImportsContext extends SearchEffectsSpecContext {
+  content: string;
+  splitSpecs: boolean;
+}
 
-    if (
-      content.includes(`describe('refreshSearchAfterDelete$'`) ||
-      content.includes(`describe('deleteButtonClicked$'`)
-    ) {
-      return;
-    }
-
-    if (!content.includes(`import { ${resourceClassName},`) && content.includes(`from 'src/app/shared/generated'`)) {
-      safeReplace(
-        `Add ${resourceClassName} import`,
-        filePath,
-        [`${serviceName}`],
-        [`${resourceClassName}, ${serviceName}`],
-        tree
-      );
-    }
-
-    if (!content.includes(`PortalDialogService`) || !content.includes(`from '@onecx/angular-accelerator'`)) {
-      safeReplace(
-        'Add PortalDialogService import',
-        filePath,
-        [/^/],
-        [`import { PortalDialogService } from '@onecx/angular-accelerator';\n`],
-        tree
-      );
-    }
-
-    if (
-      content.includes('providers: [') &&
-      !content.includes('PortalDialogService')
-    ) {
-      safeReplace(
-        'Add PortalDialogService provider',
-        filePath,
-        ['providers: ['],
-        [
-          `providers: [\n        { provide: PortalDialogService, useValue: { openDialog: jest.fn() } },`,
-        ],
-        tree
-      );
-    }
-
-    const specToAppend = `
+const deleteSpecs = `
       describe('refreshSearchAfterDelete$', () => {
         it('should dispatch ResultsLoadingFailed when refresh search after delete fails', (done) => {
           const mockError = 'Refresh search after delete failed'
-          store.overrideSelector(${resourcePropertyName}SearchSelectors.selectCriteria, { changeMe: 'x' })
-          ${resourcePropertyName}Service.search${resourceClassName}Items.mockReturnValueOnce(throwError(() => mockError))
+          store.overrideSelector({{resourcePropertyName}}SearchSelectors.selectCriteria, { changeMe: 'x' })
+          {{resourcePropertyName}}Service.search{{resourceClassName}}Items.mockReturnValueOnce(throwError(() => mockError))
           effects.refreshSearchAfterDelete$.pipe(take(1)).subscribe((action) => {
-            expect(action).toEqual(${resourcePropertyName}SearchActions.${resourcePropertyName}SearchResultsLoadingFailed({ error: mockError }))
+            expect(action).toEqual({{resourcePropertyName}}SearchActions.{{resourcePropertyName}}SearchResultsLoadingFailed({ error: mockError }))
             done()
           })
-          actions$.next(${resourcePropertyName}SearchActions.delete${resourceClassName}Succeeded())
+          actions$.next({{resourcePropertyName}}SearchActions.delete{{resourceClassName}}Succeeded())
         })
       })
 
       describe('deleteButtonClicked$', () => {
-        const item = { id: 'test-123', name: 'X' } as ${resourceClassName}
+        const item = { id: 'test-123', name: 'X' } as {{resourceClassName}}
         beforeEach(() => {
-          store.overrideSelector(${resourcePropertyName}SearchSelectors.selectResults, [item])
+          store.overrideSelector({{resourcePropertyName}}SearchSelectors.selectResults, [item])
           store.refreshState()
         })
 
         it('should delete the item and show a success message when the user confirms the dialog', (done) => {
           portalDialogService.openDialog.mockReturnValue(of({ button: 'primary', result: null }) as never)
-          ${resourcePropertyName}Service.delete${resourceClassName}ById.mockReturnValue(of({}) as any)
+          {{resourcePropertyName}}Service.delete{{resourceClassName}}ById.mockReturnValue(of({}) as any)
           effects.deleteButtonClicked$.pipe(take(1)).subscribe((action) => {
-            expect(action.type).toBe(${resourcePropertyName}SearchActions.delete${resourceClassName}Succeeded.type)
+            expect(action.type).toBe({{resourcePropertyName}}SearchActions.delete{{resourceClassName}}Succeeded.type)
             expect(messageService.success).toHaveBeenCalled()
-            expect(${resourcePropertyName}Service.delete${resourceClassName}ById).toHaveBeenCalled()
+            expect({{resourcePropertyName}}Service.delete{{resourceClassName}}ById).toHaveBeenCalled()
             done()
           })
-          actions$.next(${resourcePropertyName}SearchActions.delete${resourceClassName}ButtonClicked({ id: 'test-123' }))
+          actions$.next({{resourcePropertyName}}SearchActions.delete{{resourceClassName}}ButtonClicked({ id: 'test-123' }))
         })
 
         it('should dispatch deleteCancelled and not call the service when the user cancels the dialog', (done) => {
           portalDialogService.openDialog.mockReturnValue(of({ button: 'secondary', result: null }) as never)
           effects.deleteButtonClicked$.pipe(take(1)).subscribe((action) => {
-            expect(action.type).toBe(${resourcePropertyName}SearchActions.delete${resourceClassName}Cancelled.type)
-            expect(${resourcePropertyName}Service.delete${resourceClassName}ById).not.toHaveBeenCalled()
+            expect(action.type).toBe({{resourcePropertyName}}SearchActions.delete{{resourceClassName}}Cancelled.type)
+            expect({{resourcePropertyName}}Service.delete{{resourceClassName}}ById).not.toHaveBeenCalled()
             done()
           })
-          actions$.next(${resourcePropertyName}SearchActions.delete${resourceClassName}ButtonClicked({ id: 'test-123' }))
+          actions$.next({{resourcePropertyName}}SearchActions.delete{{resourceClassName}}ButtonClicked({ id: 'test-123' }))
         })
 
         it('should dispatch deleteFailed and show an error message when the API call fails', (done) => {
           portalDialogService.openDialog.mockReturnValue(of({ button: 'primary', result: null }) as never)
-          ${resourcePropertyName}Service.delete${resourceClassName}ById.mockReturnValue(throwError(() => 'Delete failed'))
+          {{resourcePropertyName}}Service.delete{{resourceClassName}}ById.mockReturnValue(throwError(() => 'Delete failed'))
           effects.deleteButtonClicked$.pipe(take(1)).subscribe((action) => {
-            expect(action).toEqual(${resourcePropertyName}SearchActions.delete${resourceClassName}Failed({ error: 'Delete failed' }))
+            expect(action).toEqual({{resourcePropertyName}}SearchActions.delete{{resourceClassName}}Failed({ error: 'Delete failed' }))
             expect(messageService.error).toHaveBeenCalled()
             done()
           })
-          actions$.next(${resourcePropertyName}SearchActions.delete${resourceClassName}ButtonClicked({ id: 'test-123' }))
+          actions$.next({{resourcePropertyName}}SearchActions.delete{{resourceClassName}}ButtonClicked({ id: 'test-123' }))
         })
 
         it('should throw an error when attempting to delete a non‑existing item', (done) => {
-          store.overrideSelector(${resourcePropertyName}SearchSelectors.selectResults, [{ id: 'other' }])
+          store.overrideSelector({{resourcePropertyName}}SearchSelectors.selectResults, [{ id: 'other' }])
           store.refreshState()
           portalDialogService.openDialog.mockReturnValue(of({ button: 'primary', result: null }) as never)
           effects.deleteButtonClicked$.pipe(take(1)).subscribe({
@@ -123,28 +84,88 @@ export class SearchEffectsSpecStep
               done()
             }
           })
-          actions$.next(${resourcePropertyName}SearchActions.delete${resourceClassName}ButtonClicked({ id: 'missing' }))
+          actions$.next({{resourcePropertyName}}SearchActions.delete{{resourceClassName}}ButtonClicked({ id: 'missing' }))
         })
       })
     `;
-    // Escape $ characters to prevent unintended template literal interpolation during string replacement
-    // Variable names like 'actions$', 'effects.deleteButtonClicked$' need escaping to remain literal
-    // Template variables like ${className} are intentionally left unescaped for proper interpolation
-    const specToAppendEscaped = specToAppend.replace(/\$/g, '$$$$');
 
-    safeReplace(
-      `Add delete effect tests to search effects spec file. Look for the marker comment '// <<SPEC-EXTENSIONS-MARKER-!!!-DO-NOT-REMOVE-!!!>>' in ${filePath} and insert the test code above it.`,
-      filePath,
-      ['// <<SPEC-EXTENSIONS-MARKER-!!!-DO-NOT-REMOVE-!!!>>'],
-      [
-        specToAppendEscaped +
-          '\n  // <<SPEC-EXTENSIONS-MARKER-!!!-DO-NOT-REMOVE-!!!>>',
-      ],
-      tree
-    );
+export class SearchEffectsSpecStep
+  implements GeneratorStep<DeleteGeneratorSchema>
+{
+  process(tree: Tree, options: DeleteGeneratorSchema): void {
+    const context = getContext(options);
+    const content = tree.read(context.filePath, 'utf8') ?? '';
+    const splitSpecs = tree.exists(context.setupPath);
+    if (
+      !splitSpecs &&
+      (content.includes(`describe('refreshSearchAfterDelete$'`) ||
+        content.includes(`describe('deleteButtonClicked$'`))
+    ) {
+      return;
+    }
+
+    updateLegacyImports(tree, { ...context, content, splitSpecs });
+    writeSpec(tree, { ...context, spec: renderSpecs(context), splitSpecs });
   }
 
   getTitle(): string {
     return 'Adapting Search Effects Spec (delete)';
   }
+}
+
+function getContext(options: DeleteGeneratorSchema): SearchEffectsSpecContext {
+  const featureFileName = names(options.featureName).fileName;
+  const resourceFileName = names(options.resource).fileName;
+  const searchPath = `src/app/${featureFileName}/pages/${resourceFileName}-search/${resourceFileName}-search`;
+  return {
+    featureName: options.featureName,
+    resource: options.resource,
+    resourceClassName: names(options.resource).className,
+    resourcePropertyName: names(options.resource).propertyName,
+    serviceName: options.serviceName,
+    filePath: `${searchPath}.effects.spec.ts`,
+    setupPath: `${searchPath}.effects-test-setup.ts`,
+  };
+}
+
+function updateLegacyImports(
+  tree: Tree,
+  context: LegacyImportsContext
+): void {
+  if (context.splitSpecs) return;
+  const { content, filePath, resourceClassName, resource, serviceName } = context;
+  if (!content.includes(`import { ${resourceClassName},`) && content.includes(`from 'src/app/shared/generated'`)) {
+    safeReplace(`Add ${resourceClassName} import`, filePath, [serviceName], [`${resourceClassName}, ${serviceName}`], tree);
+  }
+  if (!content.includes('PortalDialogService') || !content.includes(`from '@onecx/angular-accelerator'`)) {
+    safeReplace('Add PortalDialogService import', filePath, [/^/], [`import { PortalDialogService } from '@onecx/angular-accelerator';\n`], tree);
+  }
+  if (content.includes('providers: [') && !content.includes('PortalDialogService')) {
+    safeReplace('Add PortalDialogService provider', filePath, ['providers: ['], [`providers: [\n        { provide: PortalDialogService, useValue: { openDialog: jest.fn() } },`], tree);
+  }
+}
+
+function renderSpecs(context: SearchEffectsSpecContext): string {
+  return deleteSpecs.replace(/\{\{(\w+)\}\}/g, (_match, key: string) => {
+    return context[key as keyof SearchEffectsSpecContext] ?? '';
+  });
+}
+
+function writeSpec(
+  tree: Tree,
+  context: SearchEffectsSpecContext & { spec: string; splitSpecs: boolean }
+): void {
+  const { featureName, resource, resourceClassName, spec, splitSpecs } = context;
+  const marker = '// <<SPEC-EXTENSIONS-MARKER-!!!-DO-NOT-REMOVE-!!!>>';
+  if (splitSpecs) return writeSearchEffectSuites(tree, {
+    featureName, resource, source: spec,
+    extraImports: `import type { ${resourceClassName} } from 'src/app/shared/generated';`,
+  });
+  safeReplace(
+    `Add delete effect tests to search effects spec file. Look for the marker comment '${marker}' in ${context.filePath} and insert the test code above it.`,
+    context.filePath,
+    [marker],
+    [spec.replace(/\$/g, '$$$$') + `\n  ${marker}`],
+    tree
+  );
 }

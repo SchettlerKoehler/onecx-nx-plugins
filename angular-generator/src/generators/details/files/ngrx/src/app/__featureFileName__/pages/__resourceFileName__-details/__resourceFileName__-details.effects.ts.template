@@ -1,21 +1,31 @@
 import { Router } from '@angular/router';
 import { Actions, createEffect, ofType } from '@ngrx/effects';
-import { Action, Store } from '@ngrx/store';
+import { Store } from '@ngrx/store';
+import type { Action } from '@ngrx/store';
 import { concatLatestFrom } from '@ngrx/operators'
-import { routerNavigatedAction } from '@ngrx/router-store';
+<%_ if(allowDelete){ _%>
 import { OpenngIcons } from '@openng/optimus-ui/api';
-import { catchError, filter, map, mergeMap, of, switchMap, tap } from 'rxjs';
+<%_ } _%>
+import { catchError, map, of, switchMap, tap<% if(editMode || allowDelete){ %>, filter<% } %><% if(allowDelete){ %>, mergeMap<% } %> } from 'rxjs';
 
-import { filterForNavigatedTo } from '@onecx/ngrx-accelerator';
 import { Injectable, inject } from '@angular/core';
 import { PortalMessageService } from '@onecx/angular-integration-interface';
-import { PortalDialogService, DialogState } from '@onecx/angular-accelerator';
-import { <%= updateRequestName%>, <%= resource %>, <%= serviceName %> } from '../../../shared/generated';
-import { selectBackNavigationPossible } from 'src/app/shared/selectors/onecx.selectors';
-import { selectRouteParam, selectUrl } from 'src/app/shared/selectors/router.selectors';
+<%_ if(editMode || allowDelete){ _%>
+import { PortalDialogService } from '@onecx/angular-accelerator';
+<%_ } _%>
+<%_ if(allowDelete){ _%>
+import type { DialogState } from '@onecx/angular-accelerator';
+<%_ } _%>
+import { <%= serviceName %> } from '../../../shared/generated';
+<%_ if(editMode){ _%>
+import type { <%= updateRequestName%> } from '../../../shared/generated';
+<%_ } _%>
+<%_ if(editMode || allowDelete){ _%>
+import type { <%= resource %> } from '../../../shared/generated';
+<%_ } _%>
 import { <%= resourcePropertyName %>DetailsActions } from './<%= resourceFileName %>-details.actions';
-import { <%= resourceClassName %>DetailsComponent } from './<%= resourceFileName %>-details.component';
 import { <%= resourcePropertyName %>DetailsSelectors } from './<%= resourceFileName %>-details.selectors';
+import { navigatedToDetails, navigateBack<% if(allowDelete){ %>, navigateAfterDelete<% } %> } from './<%= resourceFileName %>-details.navigation';
 @Injectable()
 export class <%= resourceClassName %>DetailsEffects {
   private actions$ = inject(Actions);
@@ -23,20 +33,11 @@ export class <%= resourceClassName %>DetailsEffects {
   private router = inject(Router);
   private store = inject(Store);
   private messageService = inject(PortalMessageService);
-  <%_ if(editMode){ _%>
+  <%_ if(editMode || allowDelete){ _%>
   private portalDialogService = inject(PortalDialogService);
-  <%_ } _%> 
+  <%_ } _%>
 
-  navigatedToDetailsPage$ = createEffect(() => {
-    return this.actions$.pipe(
-      ofType(routerNavigatedAction),
-      filterForNavigatedTo(this.router, <%= resourceClassName %>DetailsComponent),
-      concatLatestFrom(() => this.store.select(selectRouteParam('id'))),
-      map(([, id]) => {
-        return <%= resourcePropertyName %>DetailsActions.navigatedToDetailsPage({ id: id as string | undefined });
-      })
-    );
-  });
+  navigatedToDetailsPage$ = createEffect(() => navigatedToDetails(this.actions$, this.store, this.router));
 
   load<%= resourceClassName %>ById$ = createEffect(() => {
     return this.actions$.pipe(
@@ -104,39 +105,32 @@ export class <%= resourceClassName %>DetailsEffects {
       ),
       switchMap(([action, details]) => {
         const itemToEditId = details?.id;
-        const updatedItem = {
-          ...details,
-          ...action.details
-        }
-
         if (!itemToEditId) {
           return of(<%= resourcePropertyName %>DetailsActions.update<%= resourceClassName %>Cancelled());
         }
-        const itemToEdit = {
-          dataObject: updatedItem,
-        } as <%= updateRequestName %>;
-        return this.<%= resourcePropertyName %>Service.update<%= resourceClassName %>ById(
-          { id: itemToEditId, <%= updateRequestPropertyName %>: itemToEdit }).pipe(
-          map(() => {
-            this.messageService.success({
-              summaryKey: '<%= resourceConstantName%>_DETAILS.UPDATE.SUCCESS',
-            });
-            return <%= resourcePropertyName %>DetailsActions.update<%= resourceClassName %>Succeeded();
-          }),
-          catchError((error) => {
-            this.messageService.error({
-              summaryKey: '<%= resourceConstantName%>_DETAILS.UPDATE.ERROR',
-            });
-            return of(
-              <%= resourcePropertyName %>DetailsActions.update<%= resourceClassName %>Failed({
-                error,
-              })
-            );
-          })
+        return this.update<%= resourceClassName %>(itemToEditId, { ...details, ...action.details });
+      })
+    );
+  });
+
+  private update<%= resourceClassName %>(id: string, details: <%= resource %>) {
+    const request = { dataObject: details } as <%= updateRequestName %>;
+    return this.<%= resourcePropertyName %>Service.update<%= resourceClassName %>ById(
+      { id, <%= updateRequestPropertyName %>: request }).pipe(
+        map(() => {
+          this.messageService.success({
+            summaryKey: '<%= resourceConstantName%>_DETAILS.UPDATE.SUCCESS',
+          });
+          return <%= resourcePropertyName %>DetailsActions.update<%= resourceClassName %>Succeeded();
+        }),
+        catchError((error) => {
+          this.messageService.error({
+            summaryKey: '<%= resourceConstantName%>_DETAILS.UPDATE.ERROR',
+          });
+          return of(<%= resourcePropertyName %>DetailsActions.update<%= resourceClassName %>Failed({ error }));
+        })
         );
-      },
-      ))
-  })
+  }
 
   <%_ } _%> 
   <%_ if(allowDelete){ _%> 
@@ -146,27 +140,7 @@ export class <%= resourceClassName %>DetailsEffects {
       concatLatestFrom(() =>
         this.store.select(<%= resourcePropertyName %>DetailsSelectors.selectDetails)
       ),
-      mergeMap(([, itemToDelete]) => {
-        return this.portalDialogService
-          .openDialog<unknown>(
-            '<%= resourceConstantName%>_DETAILS.DELETE.HEADER',
-            '<%= resourceConstantName%>_DETAILS.DELETE.MESSAGE',
-            {
-              key: '<%= resourceConstantName%>_DETAILS.DELETE.CONFIRM',
-              icon: OpenngIcons.CHECK,
-            },
-            {
-              key: '<%= resourceConstantName%>_DETAILS.DELETE.CANCEL',
-              icon: OpenngIcons.TIMES,
-            }
-          )
-          .pipe(
-            filter((state): state is DialogState<unknown> => state !== null),
-            map((state): [DialogState<unknown>, <%= resource %> | undefined] => {
-              return [state, itemToDelete];
-            })
-          );
-      }),
+      mergeMap(([, itemToDelete]) => this.confirmDelete(itemToDelete)),
       switchMap(([dialogResult, itemToDelete]) => {
         if (!dialogResult || dialogResult.button == 'secondary') {
           return of(<%= resourcePropertyName %>DetailsActions.delete<%= resourceClassName %>Cancelled());
@@ -174,47 +148,53 @@ export class <%= resourceClassName %>DetailsEffects {
         if (!itemToDelete) {
           throw new Error('Item to delete not found!');
         }
-
-        return this.<%= resourcePropertyName %>Service.delete<%= resourceClassName %>ById({ id: itemToDelete.id }).pipe(
-          map(() => {
-            this.messageService.success({
-              summaryKey: '<%= resourceConstantName%>_DETAILS.DELETE.SUCCESS',
-            });
-            return <%= resourcePropertyName %>DetailsActions.delete<%= resourceClassName %>Succeeded();
-          }),
-          catchError((error) => {
-            this.messageService.error({
-              summaryKey: '<%= resourceConstantName%>_DETAILS.DELETE.ERROR',
-            });
-            return of(
-              <%= resourcePropertyName %>DetailsActions.delete<%= resourceClassName %>Failed({
-                error,
-              })
-            );
-          })
-        );
+        return this.delete<%= resourceClassName %>(itemToDelete);
       })
     );
   });
 
-  delete<%= resourceClassName %>Succeeded$ = createEffect(
-    () => {
-      return this.actions$.pipe(
-        ofType(<%= resourcePropertyName %>DetailsActions.delete<%= resourceClassName %>Succeeded),
-        concatLatestFrom(() => this.store.select(selectUrl)),
-        tap(([, currentUrl]) => {
-          const urlTree = this.router.parseUrl(currentUrl as string);
-          urlTree.queryParams = {};
-          urlTree.fragment = null;
-
-          const targetUrl = urlTree
-            .toString()
-            .split("/")
-            .slice(0, -2)
-            .join("/");
-          this.router.navigate([targetUrl]);
+  private confirmDelete(itemToDelete: <%= resource %> | undefined) {
+    return this.portalDialogService
+      .openDialog<unknown>(
+        '<%= resourceConstantName%>_DETAILS.DELETE.HEADER',
+        '<%= resourceConstantName%>_DETAILS.DELETE.MESSAGE',
+        {
+          key: '<%= resourceConstantName%>_DETAILS.DELETE.CONFIRM',
+          icon: OpenngIcons.CHECK,
+        },
+        {
+          key: '<%= resourceConstantName%>_DETAILS.DELETE.CANCEL',
+          icon: OpenngIcons.TIMES,
+        }
+      )
+      .pipe(
+        filter((state): state is DialogState<unknown> => state !== null),
+        map((state): [DialogState<unknown>, <%= resource %> | undefined] => {
+          return [state, itemToDelete];
         })
       );
+  }
+
+  private delete<%= resourceClassName %>(itemToDelete: <%= resource %>) {
+    return this.<%= resourcePropertyName %>Service.delete<%= resourceClassName %>ById({ id: itemToDelete.id }).pipe(
+      map(() => {
+        this.messageService.success({
+          summaryKey: '<%= resourceConstantName%>_DETAILS.DELETE.SUCCESS',
+        });
+        return <%= resourcePropertyName %>DetailsActions.delete<%= resourceClassName %>Succeeded();
+      }),
+      catchError((error) => {
+        this.messageService.error({
+          summaryKey: '<%= resourceConstantName%>_DETAILS.DELETE.ERROR',
+        });
+        return of(<%= resourcePropertyName %>DetailsActions.delete<%= resourceClassName %>Failed({ error }));
+      })
+    );
+  }
+
+  delete<%= resourceClassName %>Succeeded$ = createEffect(
+    () => {
+      return navigateAfterDelete(this.actions$, this.store, this.router);
     },
     { dispatch: false }
   );
@@ -245,17 +225,5 @@ export class <%= resourceClassName %>DetailsEffects {
     { dispatch: false }
   );
 
-  navigateBack$ = createEffect(() => {
-    return this.actions$.pipe(
-      ofType(<%= resourcePropertyName %>DetailsActions.navigateBackButtonClicked),
-      concatLatestFrom(() => [this.store.select(selectBackNavigationPossible)]),
-      switchMap(([, backNavigationPossible]) => {
-        if (!backNavigationPossible) {
-          return of(<%= resourcePropertyName %>DetailsActions.backNavigationFailed());
-        }
-        window.history.back();
-        return of(<%= resourcePropertyName %>DetailsActions.backNavigationStarted());
-      }),
-    );
-  });
+  navigateBack$ = createEffect(() => navigateBack(this.actions$, this.store));
 }

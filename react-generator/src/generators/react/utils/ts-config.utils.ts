@@ -20,4 +20,9 @@ export function adaptTsConfig(tree: Tree) {
     json.compilerOptions.resolveJsonModule = true;
     return json;
   });
+
+  updateJson(tree, 'tsconfig.spec.json', (json) => {
+    json.include = [...new Set([...(json.include ?? []), 'src/setupTests.ts'])];
+    return json;
+  });
 }

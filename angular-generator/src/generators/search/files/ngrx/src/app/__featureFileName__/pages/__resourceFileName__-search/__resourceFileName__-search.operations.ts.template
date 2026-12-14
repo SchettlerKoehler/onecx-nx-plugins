@@ -1,0 +1,52 @@
+import { Actions, ofType } from '@ngrx/effects';
+import { concatLatestFrom } from '@ngrx/operators';
+import { Action, Store } from '@ngrx/store';
+import { ExportDataService } from '@onecx/angular-accelerator';
+import { PortalMessageService } from '@onecx/angular-integration-interface';
+import { catchError, map, of, tap } from 'rxjs';
+import { <%= serviceName %> } from '../../../shared/generated';
+import { <%= resourcePropertyName %>SearchActions } from './<%= resourceFileName %>-search.actions';
+import { select<%= resourceClassName %>SearchViewModel } from './<%= resourceFileName %>-search.selectors';
+
+export function search<%= resourceClassName %>Items(service: <%= serviceName %>, searchCriteria: Record<string, string | number | boolean | Date | undefined>) {
+  const request = Object.fromEntries(
+    Object.entries(searchCriteria).map(([key, value]) => [
+      key, value instanceof Date ? value.toISOString() : value,
+    ])
+  );
+  return service.search<%= resource %>Items(request).pipe(
+    map(({ stream, size, number, totalElements, totalPages }) =>
+      <%= resourcePropertyName %>SearchActions.<%= resourcePropertyName %>SearchResultsReceived({
+        stream, size, number, totalElements, totalPages,
+      })
+    ),
+    catchError((error) =>
+      of(<%= resourcePropertyName %>SearchActions.<%= resourcePropertyName %>SearchResultsLoadingFailed({ error }))
+    )
+  );
+}
+
+export function exportSearchResults(actions$: Actions, store: Store, exporter: ExportDataService) {
+  return actions$.pipe(
+    ofType(<%= resourcePropertyName %>SearchActions.exportButtonClicked),
+    concatLatestFrom(() => store.select(select<%= resourceClassName %>SearchViewModel)),
+    map(([, viewModel]) => {
+      exporter.exportCsv(
+        viewModel.resultComponentState?.displayedColumns ?? [],
+        viewModel.results,
+        'export_<%= resourcePropertyName %>.csv'
+      );
+    })
+  );
+}
+
+export function displaySearchErrors(actions$: Actions, messages: { action: Action; key: string }[], service: PortalMessageService) {
+  return actions$.pipe(
+    tap((action) => {
+      const error = messages.find((entry) => entry.action.type === action.type);
+      if (error) {
+        service.error({ summaryKey: error.key });
+      }
+    })
+  );
+}

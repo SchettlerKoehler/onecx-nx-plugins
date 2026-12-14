@@ -2,8 +2,7 @@ import { ColumnType } from '@onecx/angular-accelerator'
 import * as selectors from './<%= resourceFileName %>-search.selectors'
 
 // ACTION S11: Change test data in the whole document
-describe('<%= resourceClassName %>Search selectors', () => {
-  describe('selectResults projector', () => {
+describe('<%= resourceClassName %>Search selectResults projector', () => {
     const cases = [
       {
         desc: 'should map results to RowListGridData[]',
@@ -36,8 +35,9 @@ describe('<%= resourceClassName %>Search selectors', () => {
         expect(selectors.selectResults.projector(input)).toEqual(expected)
       })
     })
-  })
+})
 
+describe('<%= resourceClassName %>Search view model projector', () => {
   it('select<%= resourceClassName %>SearchViewModel should combine all selector results', () => {
     const columns = [{ id: 'col1', nameKey: 'Col 1', columnType: ColumnType.STRING }]
     const searchCriteria = {

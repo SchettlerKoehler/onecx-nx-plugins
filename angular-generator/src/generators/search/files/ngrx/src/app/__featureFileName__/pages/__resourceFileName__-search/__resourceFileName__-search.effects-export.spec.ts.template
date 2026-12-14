@@ -1,0 +1,67 @@
+import { ColumnType } from '@onecx/angular-accelerator';
+import type { DataTableColumn, RowListGridData } from '@onecx/angular-accelerator';
+import { take } from 'rxjs/operators';
+import { <%= resourcePropertyName %>SearchActions } from './<%= resourceFileName %>-search.actions';
+import { select<%= resourceClassName %>SearchViewModel } from './<%= resourceFileName %>-search.selectors';
+import type { <%= resourceClassName %>SearchViewModel } from './<%= resourceFileName %>-search.viewmodel';
+import { setup<%= resourceClassName %>SearchEffects } from './<%= resourceFileName %>-search.effects-test-setup';
+
+let context: Awaited<ReturnType<typeof setup<%= resourceClassName %>SearchEffects>>;
+beforeEach(async () => { context = await setup<%= resourceClassName %>SearchEffects(); });
+
+const cases = [
+  {
+    desc: 'should handle export with empty displayed columns',
+    viewModel: {
+      results: [{ id: '1', name: 'Context 1', description: 'Description 1', imagePath: '' }],
+      resultComponentState: { displayedColumns: undefined },
+    } as Partial<<%= resourceClassName %>SearchViewModel>,
+  },
+  {
+    desc: 'should handle export with null resultComponentState',
+    viewModel: {
+      results: [{ id: '1', name: 'Context 1', description: 'Description 1', imagePath: '' }],
+      resultComponentState: null,
+    } as Partial<<%= resourceClassName %>SearchViewModel>,
+  },
+];
+cases.forEach(({ desc, viewModel }) => {
+  it(desc, (done) => {
+    context.store.overrideSelector(select<%= resourceClassName %>SearchViewModel, viewModel as <%= resourceClassName %>SearchViewModel);
+    context.effects.exportData$.pipe(take(1)).subscribe(() => {
+      expect(context.exportData.exportCsv).toHaveBeenCalledWith([], viewModel.results, 'export_<%= resourcePropertyName %>.csv');
+      done();
+    });
+    context.actions$.next(<%= resourcePropertyName %>SearchActions.exportButtonClicked());
+  });
+});
+
+it('should export CSV with correct parameters when export button is clicked', (done) => {
+  const mockColumns: DataTableColumn[] = [{
+    columnType: ColumnType.STRING, id: 'changeMe', nameKey: '<%= resourceConstantName %>_SEARCH.RESULTS.CHANGE_ME',
+  }];
+  const mockResults: Partial<RowListGridData>[] = [
+    { id: '1', name: 'Context 1', description: 'Description 1' },
+    { id: '2', name: 'Context 2', description: 'Description 2' },
+  ];
+  const mockViewModel = { resultComponentState: { displayedColumns: mockColumns }, results: mockResults };
+  context.store.overrideSelector(select<%= resourceClassName %>SearchViewModel, mockViewModel as <%= resourceClassName %>SearchViewModel);
+  context.effects.exportData$.pipe(take(1)).subscribe(() => {
+    expect(context.exportData.exportCsv).toHaveBeenCalledWith(mockColumns, mockResults, 'export_<%= resourcePropertyName %>.csv');
+    done();
+  });
+  context.actions$.next(<%= resourcePropertyName %>SearchActions.exportButtonClicked());
+});
+
+it('should handle export with empty results', (done) => {
+  const mockColumns: DataTableColumn[] = [{
+    columnType: ColumnType.STRING, id: 'changeMe', nameKey: '<%= resourceConstantName %>_SEARCH.RESULTS.CHANGE_ME',
+  }];
+  const mockViewModel = { resultComponentState: { displayedColumns: mockColumns }, results: [] as RowListGridData[] };
+  context.store.overrideSelector(select<%= resourceClassName %>SearchViewModel, mockViewModel as <%= resourceClassName %>SearchViewModel);
+  context.effects.exportData$.pipe(take(1)).subscribe(() => {
+    expect(context.exportData.exportCsv).toHaveBeenCalledWith(mockColumns, [], 'export_<%= resourcePropertyName %>.csv');
+    done();
+  });
+  context.actions$.next(<%= resourcePropertyName %>SearchActions.exportButtonClicked());
+});

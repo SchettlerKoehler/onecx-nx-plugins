@@ -1,0 +1,30 @@
+import type { ComponentFixture } from '@angular/core/testing';
+import type { <%= resourceClassName%> } from 'src/app/shared/generated';
+import type { <%= resourceClassName%>CreateUpdateComponent } from './<%= resourceFileName%>-create-update.component';
+import { createDialogFixture, mockDialogMatchMedia } from './<%= resourceFileName%>-create-update.test-setup';
+
+describe('<%= resourceClassName%>CreateUpdateComponent initialization', () => {
+  let fixture: ComponentFixture<<%= resourceClassName%>CreateUpdateComponent>;
+  let restoreMatchMedia: () => void;
+  beforeAll(() => {
+    restoreMatchMedia = mockDialogMatchMedia();
+  });
+  afterAll(() => restoreMatchMedia());
+  beforeEach(async () => {
+    fixture = await createDialogFixture({
+      de: require('../../../../../../assets/i18n/de.json'),
+      en: require('../../../../../../assets/i18n/en.json'),
+    });
+  });
+
+  it('should create', () => {
+    expect(fixture.componentInstance).toBeTruthy();
+  });
+
+  it('should patch formGroup values from vm.itemToEdit on ngOnInit', () => {
+    const itemToEdit = { id: '1', changeMe: 'editVal' } as <%= resourceClassName%>;
+    fixture.componentRef.setInput('vm', { itemToEdit });
+    fixture.componentInstance.ngOnInit();
+    expect(fixture.componentInstance.formGroup.value).toEqual({ changeMe: 'editVal' });
+  });
+});

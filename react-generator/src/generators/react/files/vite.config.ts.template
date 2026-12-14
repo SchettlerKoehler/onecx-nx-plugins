@@ -64,73 +64,77 @@ const mfConfig: ModuleFederationOptions = {
     },
   },
 };
-export default defineConfig(({ mode }) => {
-  const isTest = mode === 'test'
-  return {
-    root: __dirname,
-    base: mode === "production" ? "/mfe/onecx-<%= fileName %>/" : "/",
-    plugins: [
-      viteStaticCopy({
-        targets: [
-          {
-            src: path.resolve(__dirname, "./src/assets/env.json"),
-            dest: "assets",
-          },
-          {
-            src: path.resolve(__dirname, "./src/styles.css"),
-            dest: ".",
-            rename: {
-              stripBase: true
-            }
-          },
-        ],
-      }),
-     ...(isTest ? [] : [federation(mfConfig)]),
-      react(),<% if (styles === 'tailwind') { %>
-      tailwindcss(),<% } %>
+
+const createPlugins = (mode: string) => [
+  viteStaticCopy({
+    targets: [
+      {
+        src: path.resolve(__dirname, "./src/assets/env.json"),
+        dest: "assets",
+      },
+      {
+        src: path.resolve(__dirname, "./src/styles.css"),
+        dest: ".",
+        rename: {
+          stripBase: true
+        }
+      },
     ],
-    build: {
-      outDir: "dist/<%= applicationName %>",
-      rollupOptions: {
-        external: ['chart.js', 'chart.js/auto', 'quill']
-      }
+  }),
+  ...(mode === 'test' ? [] : [federation(mfConfig)]),
+  react(),<% if (styles === 'tailwind') { %>
+  tailwindcss(),<% } %>
+];
+
+const serverConfig = {
+  hmr: false,
+  headers: {
+    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Headers': '*',
+    'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, PATCH, OPTIONS'
+  },
+  proxy: {
+    "/bff": {
+      target: "http://<%= bffName %>:8080",
+      changeOrigin: true,
+      rewrite: (path: string) => path.replace(/^\/bff/, ""),
     },
-    server: {
-      hmr: false,
-      headers: {
-        'Access-Control-Allow-Origin': '*',
-        'Access-Control-Allow-Headers': '*',
-        'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, PATCH, OPTIONS'
-      },
-      proxy: {
-        "/bff": {
-          target: "http://<%= bffName %>:8080",
-          changeOrigin: true,
-          rewrite: (path) => path.replace(/^\/bff/, ""),
-        },
-      },
-    },
-    test: {
-      globals: true,
-      testTimeout: 10000,
-      environment: "jsdom",
-      setupFiles: "./src/setupTests.ts",
-      coverage: {
-        reporter: ["text", "html", "cobertura"],
-        all: true,
-        include: ["src/**/*.{ts,tsx}"],
-        exclude: [
-          "**/*.test.{ts,tsx}",
-          "src/main.tsx",
-          "src/vite-env.d.ts",
-          "src/**/custom-types.d.ts",
-          "src/**/global.d.ts",
-          "src/api/*",
-          "src/assets/*",
-          "src/environments/*",
-          "**/__mocks__/*",
-        ],
-      },
-    },
-  };
-});
+  },
+};
+
+const testConfig = {
+  globals: true,
+  testTimeout: 10000,
+  environment: "jsdom" as const,
+  setupFiles: "./src/setupTests.ts",
+  coverage: {
+    reporter: ["text", "html", "cobertura"],
+    all: true,
+    include: ["src/**/*.{ts,tsx}"],
+    exclude: [
+      "**/*.test.{ts,tsx}",
+      "src/main.tsx",
+      "src/vite-env.d.ts",
+      "src/**/custom-types.d.ts",
+      "src/**/global.d.ts",
+      "src/api/*",
+      "src/assets/*",
+      "src/environments/*",
+      "**/__mocks__/*",
+    ],
+  },
+};
+
+export default defineConfig(({ mode }) => ({
+  root: __dirname,
+  base: mode === "production" ? "/mfe/onecx-<%= fileName %>/" : "/",
+  plugins: createPlugins(mode),
+  build: {
+    outDir: "dist/<%= applicationName %>",
+    rollupOptions: {
+      external: ['chart.js', 'chart.js/auto', 'quill']
+    }
+  },
+  server: serverConfig,
+  test: testConfig,
+}));

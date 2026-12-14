@@ -4,10 +4,7 @@ import { createTreeWithEmptyWorkspace } from '@nx/devkit/testing';
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import presetGenerator from './generator';
-import featureGenerator from '../feature/generator';
-import searchGenerator from '../search/generator';
-import detailsGenerator from '../details/generator';
-import createUpdateGenerator from '../create-update/generator';
+import { generateBookWorkflow } from '../shared/book-workflow.test-utils';
 import pageGenerator from '../ngrx-page/generator';
 import { parse } from 'yaml';
 
@@ -286,42 +283,7 @@ describe('preset quality guardrails', () => {
       ];
       try {
         tree = createTreeWithEmptyWorkspace({ formatter: 'prettier' });
-        await presetGenerator(tree, { name: 'example', flavor: 'ngrx' });
-        await featureGenerator(tree, {
-          name: 'books',
-          resource: 'Book',
-          customizeNamingForAPI: false,
-          existStrategy: 'skip',
-        });
-        const options = {
-          featureName: 'books',
-          resource: 'Book',
-          customizeNamingForAPI: false,
-          serviceName: 'BookAPIService',
-          updateRequestName: 'UpdateBookRequest',
-          updateResponseName: 'UpdateBookResponse',
-        };
-        await searchGenerator(tree, {
-          ...options,
-          existStrategy: 'skip',
-          searchRequestName: 'SearchBooksRequest',
-          searchResponseName: 'SearchBooksResponse',
-        });
-        await detailsGenerator(tree, {
-          ...options,
-          getResponseName: 'GetBookResponse',
-          editMode: true,
-          allowDelete: true,
-        });
-        await createUpdateGenerator(tree, {
-          ...options,
-          createRequestName: 'CreateBookRequest',
-          createResponseName: 'CreateBookResponse',
-          createRequestPropertyName: 'createBookRequest',
-          createResponsePropertyName: 'createBookResponse',
-          updateRequestPropertyName: 'updateBookRequest',
-          updateResponsePropertyName: 'updateBookResponse',
-        });
+        await generateBookWorkflow(tree);
         await pageGenerator(tree, {
           featureName: 'books',
           pageName: 'Overview',

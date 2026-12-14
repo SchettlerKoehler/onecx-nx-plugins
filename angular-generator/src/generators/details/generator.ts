@@ -10,9 +10,10 @@ import {
 } from '@nx/devkit';
 import { execSync } from 'child_process';
 import * as ora from 'ora';
+import { generateWindowMessageMock } from '../shared/window-message-mock';
 import { GeneratorProcessor } from '../shared/generator.utils';
 import processParams, { GeneratorParameter } from '../shared/parameters.utils';
-import { DetailsGeneratorSchema } from './schema';
+import type { DetailsGeneratorSchema } from './schema';
 
 import { FeatureModuleStep } from './steps/feature-module.step';
 import { FeatureReducerStep } from './steps/feature-reducer.step';
@@ -124,7 +125,6 @@ export async function detailsGenerator(
   Object.assign(options, parameters);
 
   const spinner = ora(`Adding detail to ${options.resource}`).start();
-  const directory = '.';
 
   const isNgRx = !!Object.keys(
     readJson(tree, 'package.json').dependencies
@@ -147,28 +147,7 @@ export async function detailsGenerator(
     };
   }
 
-  generateFiles(
-    tree,
-    joinPathFragments(__dirname, './files/ngrx'),
-    `${directory}/`,
-    {
-      ...options,
-      featureFileName: names(options.featureName).fileName,
-      featurePropertyName: names(options.featureName).propertyName,
-      featureClassName: names(options.featureName).className,
-      featureConstantName: names(options.featureName).constantName,
-      resource: options.resource,
-      resourceFileName: names(options.resource).fileName,
-      resourcePropertyName: names(options.resource).propertyName,
-      resourceClassName: names(options.resource).className,
-      resourceConstantName: names(options.resource).constantName,
-      updateRequestPropertyName: names(options.updateRequestName).propertyName,
-      updateResponsePropertyName: names(options.updateResponseName).propertyName,
-      serviceName: options.serviceName,
-      editMode: options.editMode,
-      allowDelete: options.allowDelete,
-    }
-  );
+  generateDetailsFiles(tree, options);
 
   const generatorProcessor = new GeneratorProcessor();
   generatorProcessor.addStep(new FeatureModuleStep());
@@ -219,3 +198,22 @@ export async function detailsGenerator(
 }
 
 export default detailsGenerator;
+
+function generateDetailsFiles(tree: Tree, options: DetailsGeneratorSchema): void {
+  const feature = names(options.featureName);
+  const resource = names(options.resource);
+  generateFiles(tree, joinPathFragments(__dirname, './files/ngrx'), './', {
+    ...options,
+    featureFileName: feature.fileName,
+    featurePropertyName: feature.propertyName,
+    featureClassName: feature.className,
+    featureConstantName: feature.constantName,
+    resourceFileName: resource.fileName,
+    resourcePropertyName: resource.propertyName,
+    resourceClassName: resource.className,
+    resourceConstantName: resource.constantName,
+    updateRequestPropertyName: names(options.updateRequestName).propertyName,
+    updateResponsePropertyName: names(options.updateResponseName).propertyName,
+  });
+  generateWindowMessageMock(tree);
+}

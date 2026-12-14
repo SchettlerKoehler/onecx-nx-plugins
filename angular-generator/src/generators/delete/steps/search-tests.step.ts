@@ -3,6 +3,7 @@ import { Tree, names } from '@nx/devkit';
 import { safeReplace } from '@onecx/generator-utils';
 import { GeneratorStep } from '../../shared/generator.utils';
 import { DeleteGeneratorSchema } from '../schema';
+import { ensureSpecImport } from '../../shared/spec-import';
 
 export class SearchTestsStep implements GeneratorStep<DeleteGeneratorSchema> {
   process(tree: Tree, options: DeleteGeneratorSchema): void {
@@ -11,22 +12,15 @@ export class SearchTestsStep implements GeneratorStep<DeleteGeneratorSchema> {
     const resourceClassName = names(options.resource).className;
     const resourcePropertyName = names(options.resource).propertyName;
     const filePath = `src/app/${featureFileName}/pages/${resourceFileName}-search/${resourceFileName}-search.component.spec.ts`;
-
-    const content = tree.exists(filePath) ? tree.read(filePath, 'utf8') : '';
-    if (!content.includes(`import { RowListGridData } from '@onecx/angular-accelerator'`)) {
-      safeReplace(
-        `Add RowListGridData import to ${resourceClassName}SearchComponent spec`,
-        filePath,
-        [/^/],
-        [`import { RowListGridData } from '@onecx/angular-accelerator';`],
-        tree
-      );
-    }
+    ensureSpecImport(tree, filePath, {
+      symbol: `${resourcePropertyName}SearchActions`,
+      module: `./${resourceFileName}-search.actions`,
+    });
 
     const snippet = `
       it('should dispatch delete${resourceClassName}ButtonClicked on delete(row)', () => {
         jest.spyOn(store, 'dispatch');
-        const row = { id: '1' } as any;
+        const row = { id: '1' } as Parameters<typeof component.delete>[0];
         component.delete(row);
         expect(store.dispatch).toHaveBeenCalledWith(
           ${resourcePropertyName}SearchActions.delete${resourceClassName}ButtonClicked({ id: '1' })

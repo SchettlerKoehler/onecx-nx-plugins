@@ -3,6 +3,7 @@ import { Tree, names } from '@nx/devkit';
 import { GeneratorStep } from '../../shared/generator.utils';
 import { safeReplace } from '@onecx/generator-utils';
 import { SearchGeneratorSchema } from '../../search/schema';
+import { writeSearchEffectSuites } from '../../shared/search-effects-spec';
 
 export class SearchEffectsSpecStep
   implements GeneratorStep<SearchGeneratorSchema>
@@ -18,15 +19,10 @@ export class SearchEffectsSpecStep
 
         it('should navigate to details page with correct URL structure', (done) => {
           const testId = 'test-123';
-          const navigateSpy = router 
-            ? jest.spyOn(router, 'navigate')
-            // eslint-disable-next-line @typescript-eslint/no-empty-function
-            : { mock: { calls: [] }, toHaveBeenCalledWith: () => {} };
+          const navigateSpy = jest.spyOn(router, 'navigate');
 
           effects.navigateToOrderDetailsPage$.pipe(take(1)).subscribe(() => {
-            if (router) {
-              expect(navigateSpy).toHaveBeenCalledWith(['/search', 'details', testId]);
-            }
+            expect(navigateSpy).toHaveBeenCalledWith(['/search', 'details', testId]);
             done();
           });
 
@@ -35,12 +31,10 @@ export class SearchEffectsSpecStep
 
         it('should dynamically clear query params and fragment from URL on navigateToOrderDetailsPage$', (done) => {
           const testId = 'test-456';
-          const mockUrlTree = { 
-            toString: jest.fn(() => '/search'), 
-            queryParams: { a: 1 }, 
-            fragment: 'frag' 
-          };
-          (router.parseUrl as jest.Mock).mockReturnValue(mockUrlTree);
+          const mockUrlTree = router.parseUrl('/search');
+          mockUrlTree.queryParams = { a: 1 };
+          mockUrlTree.fragment = 'frag';
+          jest.mocked(router.parseUrl).mockReturnValue(mockUrlTree);
 
           const emissions: Array<{ queryParams: unknown, fragment: unknown }> = [];
           emissions.push({ queryParams: { ...mockUrlTree.queryParams }, fragment: mockUrlTree.fragment });
@@ -59,6 +53,11 @@ export class SearchEffectsSpecStep
         });
       });
     `;
+
+    if (tree.exists(`src/app/${featureFileName}/pages/${resourceFileName}-search/${resourceFileName}-search.effects-test-setup.ts`)) {
+      writeSearchEffectSuites(tree, { ...options, source: specToAppend });
+      return;
+    }
 
     // Escape $ characters to prevent unintended template literal interpolation during string replacement
     // Variable names like 'actions$', 'effects.navigateToOrderDetailsPage$' need escaping to remain literal

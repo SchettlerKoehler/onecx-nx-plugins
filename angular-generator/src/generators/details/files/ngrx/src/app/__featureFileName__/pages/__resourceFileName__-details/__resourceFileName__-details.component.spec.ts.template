@@ -1,383 +1,68 @@
-import { ChangeDetectorRef, signal } from '@angular/core'
-import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
-import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
-import { ReactiveFormsModule } from '@angular/forms';
-import { ActivatedRoute } from '@angular/router';
-import { LetDirective } from '@ngrx/component';
-import { MockStore, provideMockStore } from '@ngrx/store/testing';
-import { Store } from '@ngrx/store';
+import { ChangeDetectorRef, signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { OpenngIcons } from '@openng/optimus-ui/api';
-import { FloatLabelModule } from '@openng/optimus-ui/floatlabel'
-import { InputTextModule } from '@openng/optimus-ui/inputtext'
-import { of } from 'rxjs';
-import { UserService } from '@onecx/angular-integration-interface';
-import { AngularAcceleratorModule, BreadcrumbService } from '@onecx/angular-accelerator';
-import { <%= resourceClassName %>DetailsComponent } from './<%= resourceFileName %>-details.component';
-import { <%= resourceClassName %>DetailsHarness } from './<%= resourceFileName %>-details.harness';
-import { <%= resourceClassName %>DetailsViewModel } from './<%= resourceFileName %>-details.viewmodel';
-import { initialState } from './<%= resourceFileName %>-details.reducers';
-import { select<%= resourceClassName %>DetailsViewModel } from './<%= resourceFileName %>-details.selectors';
-import { <%= resourcePropertyName %>DetailsActions } from './<%= resourceFileName %>-details.actions';
-import { ofType } from '@ngrx/effects';
-import {
-  provideUserServiceMock,
-  UserServiceMock,
-} from '@onecx/angular-integration-interface/mocks';
-import { TranslateModule, TranslatePipe, TranslateService } from '@ngx-translate/core'
-import {
-  PermissionService,
-  PortalPageComponent,
-  TranslationConnectionService,
-  HAS_PERMISSION_CHECKER,
-} from '@onecx/angular-utils';
-import { provideTranslateTestingService } from '@onecx/angular-accelerator/testing'
+import { mockWindowEvents } from '../../../testing/window-message.mock';
+import { setupDetailsComponent } from './<%= resourceFileName %>-details.component-test-setup';
 
-describe('<%= resourceClassName %>DetailsComponent', () => {
-  const origAddEventListener = window.addEventListener;
-  const origPostMessage = window.postMessage;
-
-  let listeners: unknown[] = [];
-  window.addEventListener = (_type: unknown, listener: unknown) => {
-    listeners.push(listener);
-  };
-
-  window.removeEventListener = (_type: unknown, listener: unknown) => {
-    listeners = listeners.filter((l) => l !== listener);
-  };
-
-  window.postMessage = (m: unknown) => {
-    listeners.forEach((l) =>
-      (l as (event: { data: unknown; stopImmediatePropagation: () => void; stopPropagation: () => void }) => void)({
-        data: m,
-        stopImmediatePropagation: () => {}, // eslint-disable-line @typescript-eslint/no-empty-function
-        stopPropagation: () => {} // eslint-disable-line @typescript-eslint/no-empty-function
-      })
-    )
-  };
-
-  afterAll(() => {
-    window.addEventListener = origAddEventListener;
-    window.postMessage = origPostMessage;
+let context: Awaited<ReturnType<typeof setupDetailsComponent>>;
+let restoreWindowEvents: () => void;
+beforeAll(() => { restoreWindowEvents = mockWindowEvents(() => jest.fn()); });
+afterAll(() => { restoreWindowEvents(); });
+beforeEach(async () => {
+  context = await setupDetailsComponent({
+    de: require('../../../../assets/i18n/de.json'),
+    en: require('../../../../assets/i18n/en.json'),
   });
+});
 
-  let component: <%= resourceClassName %>DetailsComponent;
-  let fixture: ComponentFixture<<%= resourceClassName %>DetailsComponent>;
-  let store: MockStore<Store>;
-  let breadcrumbService: BreadcrumbService;
-  let <%= resourcePropertyName %>Details: <%= resourceClassName %>DetailsHarness;
+it('should create', () => {
+  expect(context.component).toBeTruthy();
+});
 
-  const mockActivatedRoute = {
-    snapshot: {
-      data: {},
-    },
-  };
-  const base<%= resourceClassName %>DetailsViewModel: <%= resourceClassName %>DetailsViewModel = {
-    details: undefined,
-    detailsLoadingIndicator: false,
-    detailsLoaded: true,
-    backNavigationPossible: true,
-    <%_ if(editMode){ _%>
-    editMode: true,
-    isSubmitting: false,
-    <%_ } _%>
-  };
+it('should display correct breadcrumbs', async () => {
+  const { breadcrumbService, component, fixture, details } = context;
+  jest.spyOn(breadcrumbService, 'setItems');
+  component.ngOnInit();
+  fixture.detectChanges();
+  expect(breadcrumbService.setItems).toHaveBeenCalledTimes(1);
+  const pageHeader = await details.getHeader();
+  const searchBreadcrumbItem = await pageHeader.getBreadcrumbItem('Details');
+  expect(await searchBreadcrumbItem?.getText()).toEqual('Details');
+});
 
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [
-        <%= resourceClassName %>DetailsComponent,
-        AngularAcceleratorModule,
-        PortalPageComponent,
-        LetDirective,
-        ReactiveFormsModule,
-        TranslateModule.forRoot(),
-        FloatLabelModule,
-        InputTextModule
-      ],
-      providers: [
-        provideHttpClient(),
-        provideHttpClientTesting(),
-        PermissionService,
-        provideMockStore({
-          initialState: { <%= resourcePropertyName %>: { details: initialState } },
-        }),
-        BreadcrumbService,
-        { provide: ActivatedRoute, useValue: mockActivatedRoute },
-        provideUserServiceMock(),
-        {
-          provide: HAS_PERMISSION_CHECKER,
-          useExisting: UserService,
-        },
-        {
-          provide: TranslationConnectionService,
-          useValue: { init: jest.fn(), destroy: jest.fn() },
-        },
-        provideTranslateTestingService({
-          de: require('../../../../assets/i18n/de.json'),
-          en: require('../../../../assets/i18n/en.json')
-        })
-      ],
-    }).compileComponents();
+it('should display translated headers', async () => {
+  const pageHeader = await context.details.getHeader();
+  expect(await pageHeader.getHeaderText()).toEqual('<%= resourceClassName%> Details');
+  expect(await pageHeader.getSubheaderText()).toEqual('Display of <%= resourceClassName%> Details');
+});
 
-    const userServiceMock = TestBed.inject(UserServiceMock);
-    userServiceMock.permissionsTopic$.publish([
-      '<%= resourceConstantName %>#CREATE',
-      '<%= resourceConstantName %>#EDIT',
-      '<%= resourceConstantName %>#DELETE',
-      '<%= resourceConstantName %>#IMPORT',
-      '<%= resourceConstantName %>#EXPORT',
-      '<%= resourceConstantName %>#VIEW',
-      '<%= resourceConstantName %>#SEARCH',
-      '<%= resourceConstantName %>#BACK',
-    ]);
-
-    store = TestBed.inject(MockStore);
-    store.overrideSelector(
-      select<%= resourceClassName %>DetailsViewModel,
-      base<%= resourceClassName %>DetailsViewModel
-    );
-    store.refreshState();
-
-    const translateService = TestBed.inject(TranslateService)
-    translateService.use('en')
-
-    fixture = TestBed.createComponent(<%= resourceClassName %>DetailsComponent);
-    component = fixture.componentInstance;
-    breadcrumbService = fixture.debugElement.injector.get(BreadcrumbService);
-    fixture.detectChanges();
-    <%= resourcePropertyName %>Details = await TestbedHarnessEnvironment.harnessForFixture(
-      fixture,
-      <%= resourceClassName %>DetailsHarness
-    );
-  });
-
-  it('should create', () => {
-    expect(component).toBeTruthy();
-  });
-
-  it('should display correct breadcrumbs', async () => {
-    jest.spyOn(breadcrumbService, 'setItems');
-
-    component.ngOnInit();
-    fixture.detectChanges();
-
-    expect(breadcrumbService.setItems).toHaveBeenCalledTimes(1);
-    const pageHeader = await <%= resourcePropertyName %>Details.getHeader();
-    const searchBreadcrumbItem = await pageHeader.getBreadcrumbItem('Details');
-    expect(await searchBreadcrumbItem?.getText()).toEqual('Details');
-  });
-
-  it('should display translated headers', async () => {
-    const pageHeader = await <%= resourcePropertyName %>Details.getHeader();
-    expect(await pageHeader.getHeaderText()).toEqual('<%= resourceClassName%> Details');
-    expect(await pageHeader.getSubheaderText()).toEqual(
-      'Display of <%= resourceClassName%> Details'
-    );
-  });
-
-  <% if(editMode) { %>
-  it('should have 4 inline actions', async () => {
-    const pageHeader = await <%= resourcePropertyName %>Details.getHeader();
-    const inlineActions = await pageHeader.getInlineActionButtons();
-    expect(inlineActions.length).toBe(4);
-
-    const backAction = await pageHeader.getInlineActionButtonByLabel('Back');
-    expect(backAction).toBeTruthy();
-
-    let moreAction = null
-    for (const btn of inlineActions) {
-      if ('getIconSpan' in btn) {
-        const iconSpan = await btn.getIconSpan()
-        if (iconSpan && await iconSpan.checkHasClass('pi-ellipsis-v')) {
-          moreAction = btn
-          break
-        }
-      }
-    }
-    expect(moreAction).toBeTruthy();  
-  });
-  <% }else{ %>
-  it('should have 2 inline actions', async () => {
-    const pageHeader = await <%= resourcePropertyName %>Details.getHeader();
-    const inlineActions = await pageHeader.getInlineActionButtons();
-    expect(inlineActions.length).toBe(2);
-
-    const backAction = await pageHeader.getInlineActionButtonByLabel('Back');
-    expect(backAction).toBeTruthy();
-
-    const moreAction = await pageHeader.getInlineActionButtonByIcon(
-      OpenngIcons.ELLIPSIS_V
-    );
-    expect(moreAction).toBeTruthy();  
-  });
-  <% } %>
-
-  it('should dispatch navigateBackButtonClicked action on back button click', async () => {
-    jest.spyOn(window.history, 'back');
-    const doneFn = jest.fn();
-
-    const pageHeader = await <%= resourcePropertyName %>Details.getHeader();
-    const backAction = await pageHeader.getInlineActionButtonByLabel('Back');
-    store.scannedActions$
-      .pipe(ofType(<%= resourcePropertyName %>DetailsActions.navigateBackButtonClicked))
-      .subscribe(() => {
-        doneFn();
-      });
-    await backAction?.click();
-    expect(doneFn).toHaveBeenCalledTimes(1);
-  });
-
-  <% if(editMode) { %>
-  it('should dispatch editButtonClicked action on edit button click', async () => {
-    jest.spyOn(store, 'dispatch');
-    store.overrideSelector(select<%= resourceClassName%>DetailsViewModel, {
-      ...base<%= resourceClassName%>DetailsViewModel,
-      editMode: false,
-    });
-    store.refreshState();
-    const pageHeader = await <%= resourcePropertyName %>Details.getHeader();
-    const editAction = await pageHeader.getInlineActionButtonByLabel('Edit');
-    await editAction?.click();
-
-    expect(editAction).toBeTruthy();
-    expect(store.dispatch).toHaveBeenCalledTimes(1);
-    expect(store.dispatch).toHaveBeenCalledWith(
-      <%= resourcePropertyName%>DetailsActions.editButtonClicked()
-    );
-  });
-
-  it('should dispatch cancelButtonClicked action on edit button click', async () => {
-    jest.spyOn(store, 'dispatch');
-    const pageHeader = await <%= resourcePropertyName %>Details.getHeader();
-    const cancelAction = await pageHeader.getInlineActionButtonByLabel(
-      'Cancel'
-    );
-    await cancelAction?.click();
-
-    expect(cancelAction).toBeTruthy();
-    expect(store.dispatch).toHaveBeenCalledTimes(1);
-    expect(store.dispatch).toHaveBeenCalledWith(
-      <%= resourcePropertyName%>DetailsActions.cancelButtonClicked({
-        dirty: false,
-      })
-    );
-  });
-
-  it('should dispatch saveButtonClicked action on edit button click', async () => {
-    jest.spyOn(store, 'dispatch');
-    component.formGroup.setValue({ id: '123' });
-
-    const pageHeader = await <%= resourcePropertyName %>Details.getHeader();
-    const saveAction = await pageHeader.getInlineActionButtonByLabel('Save');
-    await saveAction?.click();
-
-    expect(saveAction).toBeTruthy();
-    expect(store.dispatch).toHaveBeenCalledTimes(1);
-    expect(store.dispatch).toHaveBeenCalledWith(
-      <%= resourcePropertyName%>DetailsActions.saveButtonClicked({ details: { id: '123' } })
-    );
-  });
-
-  it('should mark as pristine and disable form when editMode is false', async () => {
-    const markAsPristineSpy = jest.spyOn(component.formGroup, 'markAsPristine');
-    const disableSpy = jest.spyOn(component.formGroup, 'disable');
-
-    store.overrideSelector(select<%= resourceClassName%>DetailsViewModel, {
-      ...base<%= resourceClassName%>DetailsViewModel,
-      editMode: false,
-      details: { id: '123' },
-    });
-    store.refreshState();
-    fixture.detectChanges()
-
-    expect(markAsPristineSpy).toHaveBeenCalledTimes(1);
-    expect(disableSpy).toHaveBeenCalledTimes(1);
-    expect(component.formGroup.pristine).toBe(true);
-    expect(component.formGroup.disabled).toBe(true);
-    expect(component.formGroup.getRawValue()).toEqual({ id: '123' });
-  });
-  <% } %>
-
-
-  it('should dispatch no action on more button click', async () => {
-    jest.spyOn(store, 'dispatch');
-
-    const pageHeader = await <%= resourcePropertyName %>Details.getHeader();
-    const allActions = await pageHeader.getInlineActionButtons()
-    let moreAction = null
-    for (const btn of allActions) {
-      if ('getIconSpan' in btn) {
-        const iconSpan = await btn.getIconSpan()
-        if (iconSpan && await iconSpan.checkHasClass('pi-ellipsis-v')) {
-          moreAction = btn
-          break
-        }
-      }
-    }
-    await moreAction?.click();
-
-    expect(moreAction).toBeTruthy();
-    expect(store.dispatch).not.toHaveBeenCalled();
-  });
-
-  it('should display item details in page header', async () => {
-    component.headerLabels = signal([
-       {
-        label: '<%= resourceConstantName %>_DETAILS.FORM.ID',
-        labelPipe: TranslatePipe,
-        value: 'test id',
-      },
-      {
-        label: 'first',
-        value: 'first value',
-      },
-      {
-        label: 'second',
-        value: 'second value',
-      },
-      {
-        label: 'third',
-        icon: OpenngIcons.PLUS,
-      },
-      {
-        label: 'fourth',
-        value: 'fourth value',
-        icon: OpenngIcons.QUESTION,
-      },
-    ]);
-    fixture.debugElement.injector.get(ChangeDetectorRef).markForCheck();
-    fixture.detectChanges();
-
-    const pageHeader = await <%= resourcePropertyName %>Details.getHeader();
-    const objectDetails = await pageHeader.getObjectInfos();
-    expect(objectDetails.length).toBe(5);
-
-    const idLabel = TestBed.inject(TranslateService).instant('<%= resourceConstantName %>_DETAILS.FORM.ID');
-    const testDetailItem = await pageHeader.getObjectInfoByLabel(idLabel);
-    expect(await testDetailItem?.getLabel()).toEqual(idLabel);
-    expect(await testDetailItem?.getValue()).toEqual('test id');
-    expect(await testDetailItem?.getIcon()).toBeUndefined();
-
-    const firstDetailItem = await pageHeader.getObjectInfoByLabel('first');
-    expect(await firstDetailItem?.getLabel()).toEqual('first');
-    expect(await firstDetailItem?.getValue()).toEqual('first value');
-    expect(await firstDetailItem?.getIcon()).toBeUndefined();
-
-    const secondDetailItem = await pageHeader.getObjectInfoByLabel('second');
-    expect(await secondDetailItem?.getLabel()).toEqual('second');
-    expect(await secondDetailItem?.getValue()).toEqual('second value');
-    expect(await secondDetailItem?.getIcon()).toBeUndefined();
-
-    const thirdDetailItem = await pageHeader.getObjectInfoByLabel('third');
-    expect(await thirdDetailItem?.getLabel()).toEqual('third');
-    expect(await thirdDetailItem?.getValue()).toEqual('');
-    expect(await thirdDetailItem?.getIcon()).toEqual(OpenngIcons.PLUS);
-
-    const fourthDetailItem = await pageHeader.getObjectInfoByLabel('fourth');
-    expect(await fourthDetailItem?.getLabel()).toEqual('fourth');
-    expect(await fourthDetailItem?.getValue()).toEqual('fourth value');
-    expect(await fourthDetailItem?.getIcon()).toEqual(OpenngIcons.QUESTION);
-  });
+it('should display item details in page header', async () => {
+  const { component, fixture, details } = context;
+  component.headerLabels = signal([
+    { label: '<%= resourceConstantName %>_DETAILS.FORM.ID', labelPipe: TranslatePipe, value: 'test id' },
+    { label: 'first', value: 'first value' },
+    { label: 'second', value: 'second value' },
+    { label: 'third', icon: OpenngIcons.PLUS },
+    { label: 'fourth', value: 'fourth value', icon: OpenngIcons.QUESTION },
+  ]);
+  fixture.debugElement.injector.get(ChangeDetectorRef).markForCheck();
+  fixture.detectChanges();
+  const pageHeader = await details.getHeader();
+  const objectDetails = await pageHeader.getObjectInfos();
+  expect(objectDetails.length).toBe(5);
+  const idLabel = TestBed.inject(TranslateService).instant('<%= resourceConstantName %>_DETAILS.FORM.ID');
+  const expectedDetails = [
+    { label: idLabel, value: 'test id', icon: undefined },
+    { label: 'first', value: 'first value', icon: undefined },
+    { label: 'second', value: 'second value', icon: undefined },
+    { label: 'third', value: '', icon: OpenngIcons.PLUS },
+    { label: 'fourth', value: 'fourth value', icon: OpenngIcons.QUESTION },
+  ];
+  for (const expected of expectedDetails) {
+    const item = await pageHeader.getObjectInfoByLabel(expected.label);
+    expect(await item?.getLabel()).toEqual(expected.label);
+    expect(await item?.getValue()).toEqual(expected.value);
+    expect(await item?.getIcon()).toEqual(expected.icon);
+  }
 });

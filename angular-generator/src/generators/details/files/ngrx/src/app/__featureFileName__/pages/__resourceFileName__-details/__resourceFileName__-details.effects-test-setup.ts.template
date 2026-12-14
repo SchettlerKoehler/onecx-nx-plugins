@@ -1,0 +1,57 @@
+import { TestBed } from '@angular/core/testing';
+import { ActivatedRoute, provideRouter, Router } from '@angular/router';
+import { provideMockActions } from '@ngrx/effects/testing';
+import { provideMockStore, MockStore } from '@ngrx/store/testing';
+import { PortalDialogService } from '@onecx/angular-accelerator';
+import { PortalMessageService } from '@onecx/angular-integration-interface';
+import { jest } from '@jest/globals';
+import { of, ReplaySubject } from 'rxjs';
+import type { Action } from '@ngrx/store';
+import { <%= serviceName %> } from 'src/app/shared/generated';
+import { <%= resourceClassName %>DetailsEffects } from './<%= resourceFileName %>-details.effects';
+import { initialState } from './<%= resourceFileName %>-details.reducers';
+
+jest.mock('@onecx/ngrx-accelerator', () => {
+  const actual = jest.requireActual<typeof import('@onecx/ngrx-accelerator')>('@onecx/ngrx-accelerator');
+  return {
+    ...actual,
+    filterForNavigatedTo: () => (source: unknown) => source,
+    filterOutQueryParamsHaveNotChanged: () => (source: unknown) => source,
+  };
+});
+
+function createMocks() {
+  return {
+    actions$: new ReplaySubject<Action>(1),
+    service: { get<%= resource %>ById: jest.fn(), update<%= resource %>ById: jest.fn() },
+    router: { navigate: jest.fn().mockResolvedValue(true as never), parseUrl: jest.fn(), events: of() },
+    route: { queryParams: of({}), snapshot: { queryParams: {} } },
+    dialog: { openDialog: jest.fn() },
+    message: { success: jest.fn(), error: jest.fn() },
+  };
+}
+
+function providers(mocks: ReturnType<typeof createMocks>) {
+  return [
+    <%= resourceClassName %>DetailsEffects,
+    provideRouter([]),
+    provideMockStore({ initialState: { <%= resourcePropertyName %>Search: initialState } }),
+    provideMockActions(() => mocks.actions$),
+    { provide: ActivatedRoute, useValue: mocks.route },
+    { provide: Router, useValue: mocks.router },
+    { provide: <%= serviceName %>, useValue: mocks.service },
+    { provide: PortalDialogService, useValue: mocks.dialog },
+    { provide: PortalMessageService, useValue: mocks.message },
+  ];
+}
+
+export async function setup<%= resourceClassName %>DetailsEffects() {
+  jest.resetAllMocks();
+  const mocks = createMocks();
+  await TestBed.configureTestingModule({ providers: providers(mocks) }).compileComponents();
+  return {
+    ...mocks,
+    store: TestBed.inject(MockStore),
+    effects: TestBed.inject(<%= resourceClassName %>DetailsEffects),
+  };
+}

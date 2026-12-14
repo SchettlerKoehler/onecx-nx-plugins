@@ -8,7 +8,7 @@ import {
 import { <%= resourcePropertyName %>SearchActions } from './<%= resourceFileName %>-search.actions'
 import * as reducers from './<%= resourceFileName %>-search.reducers'
 
-describe('<%= resourcePropertyName %>SearchReducer', () => {
+describe('<%= resourcePropertyName %>SearchReducer search criteria', () => {
   it('should reset results and criteria on resetButtonClicked', () => {
     const preState = { ...reducers.initialState, results: [{ id: '1' }], criteria: { changeMe: 'val' } }
     const action = <%= resourcePropertyName %>SearchActions.resetButtonClicked()
@@ -27,6 +27,9 @@ describe('<%= resourcePropertyName %>SearchReducer', () => {
     expect(nextState.criteria).toEqual(searchCriteria)
   })
 
+})
+
+describe('<%= resourcePropertyName %>SearchReducer search results', () => {
   it('should set results on <%= resourcePropertyName %>SearchResultsReceived', () => {
     const stream = [{ id: '1' }, { id: '2' }]
     const action = <%= resourcePropertyName %>SearchActions.<%= resourcePropertyName %>SearchResultsReceived({
@@ -49,6 +52,9 @@ describe('<%= resourcePropertyName %>SearchReducer', () => {
     expect(nextState.results).toEqual([])
   })
 
+})
+
+describe('<%= resourcePropertyName %>SearchReducer chart visibility', () => {
   it('should toggle chartVisible on chartVisibilityToggled', () => {
     const initialStateWithChartHidden = { ...reducers.initialState, chartVisible: false }
     const action = <%= resourcePropertyName %>SearchActions.chartVisibilityToggled()
@@ -62,6 +68,9 @@ describe('<%= resourcePropertyName %>SearchReducer', () => {
     expect(nextState.chartVisible).toBe(false)
   })
 
+})
+
+describe('<%= resourcePropertyName %>SearchReducer data view state', () => {
   it('should update resultComponentState when resultComponentStateChanged', () => {
     const newComponentState: InteractiveDataViewComponentState = {}
     const action = <%= resourcePropertyName %>SearchActions.resultComponentStateChanged(newComponentState)
@@ -87,6 +96,9 @@ describe('<%= resourcePropertyName %>SearchReducer', () => {
     expect(nextState).not.toBe(reducers.initialState)
   })
 
+})
+
+describe('<%= resourcePropertyName %>SearchReducer diagram state', () => {
   it('should update diagramComponentState when diagramComponentStateChanged', () => {
     const newDiagramState: GroupByCountDiagramComponentState = {
       activeDiagramType: DiagramType.PIE
@@ -101,6 +113,9 @@ describe('<%= resourcePropertyName %>SearchReducer', () => {
     expect(nextState).not.toBe(reducers.initialState)
   })
 
+})
+
+describe('<%= resourcePropertyName %>SearchReducer route criteria', () => {
   it('should set criteria and searchLoadingIndicator=true when routerNavigatedAction succeeds and queryParams present', () => {
     const { routerNavigatedAction } = require('@ngrx/router-store')
     const mockSchema = require('./<%= resourceFileName %>-search.parameters')

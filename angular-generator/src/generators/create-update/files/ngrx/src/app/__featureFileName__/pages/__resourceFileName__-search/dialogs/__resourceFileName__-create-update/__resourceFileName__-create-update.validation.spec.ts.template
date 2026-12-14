@@ -1,0 +1,45 @@
+import { fakeAsync } from '@angular/core/testing';
+import type { ComponentFixture } from '@angular/core/testing';
+import { distinctUntilChanged } from 'rxjs';
+import type { <%= resourceClassName%>CreateUpdateComponent } from './<%= resourceFileName%>-create-update.component';
+import { createDialogFixture, mockDialogMatchMedia } from './<%= resourceFileName%>-create-update.test-setup';
+
+describe('<%= resourceClassName%>CreateUpdateComponent form validity', () => {
+  let fixture: ComponentFixture<<%= resourceClassName%>CreateUpdateComponent>;
+  let restoreMatchMedia: () => void;
+  beforeAll(() => {
+    restoreMatchMedia = mockDialogMatchMedia();
+  });
+  afterAll(() => restoreMatchMedia());
+  beforeEach(async () => {
+    fixture = await createDialogFixture({
+      de: require('../../../../../../assets/i18n/de.json'),
+      en: require('../../../../../../assets/i18n/en.json'),
+    });
+  });
+
+  it('should emit primaryButtonEnabled as true when form is valid', fakeAsync(() => {
+    const emissions: boolean[] = [];
+    fixture.componentInstance.primaryButtonEnabled.pipe(distinctUntilChanged()).subscribe((enabled) => emissions.push(enabled));
+    fixture.detectChanges();
+    fixture.componentInstance.formGroup.setValue({ changeMe: 'x'.repeat(256) });
+    fixture.detectChanges();
+    fixture.componentInstance.formGroup.setValue({ changeMe: 'valid value' });
+    fixture.detectChanges();
+    expect(emissions).toEqual([false, true]);
+  }));
+
+  it('should dynamically emit primaryButtonEnabled based on form validity changes', fakeAsync(() => {
+    fixture.componentInstance.formGroup.reset();
+    fixture.detectChanges();
+    const emissions: boolean[] = [];
+    fixture.componentInstance.primaryButtonEnabled.pipe(distinctUntilChanged()).subscribe((enabled) => emissions.push(enabled));
+    fixture.componentInstance.formGroup.setValue({ changeMe: 'initial valid' });
+    fixture.detectChanges();
+    fixture.componentInstance.formGroup.setValue({ changeMe: 'x'.repeat(256) });
+    fixture.detectChanges();
+    fixture.componentInstance.formGroup.setValue({ changeMe: 'valid' });
+    fixture.detectChanges();
+    expect(emissions).toEqual([true, false, true]);
+  }));
+});

@@ -3,6 +3,7 @@ import { Tree, names } from '@nx/devkit';
 import { GeneratorStep } from '../../shared/generator.utils';
 import { safeReplace } from '@onecx/generator-utils';
 import { DeleteGeneratorSchema } from '../schema';
+import { ensureRowListGridDataImport } from '../../search/steps/row-list-grid-data-import';
 
 export class SearchComponentStep
   implements GeneratorStep<DeleteGeneratorSchema>
@@ -14,10 +15,8 @@ export class SearchComponentStep
     const resourcePropertyName = names(options.resource).propertyName;
     const filePath = `src/app/${featureFileName}/pages/${resourceFileName}-search/${resourceFileName}-search.component.ts`;
 
-    const find = [`} from '@onecx/angular-accelerator';`, 'resetSearch'];
+    const find = ['resetSearch'];
     const replaceWith = [
-      `RowListGridData
-    } from '@onecx/angular-accelerator';`,
       `
     delete({ id }: RowListGridData) {
       this.store.dispatch(${resourcePropertyName}SearchActions.delete${resourceClassName}ButtonClicked({ id }));
@@ -33,6 +32,7 @@ export class SearchComponentStep
       replaceWith,
       tree
     );
+    ensureRowListGridDataImport(tree, filePath);
   }
   getTitle(): string {
     return 'Adapting Search Component';

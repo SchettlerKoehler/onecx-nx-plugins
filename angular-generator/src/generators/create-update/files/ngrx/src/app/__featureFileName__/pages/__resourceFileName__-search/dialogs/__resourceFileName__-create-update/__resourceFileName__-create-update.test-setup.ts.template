@@ -1,0 +1,63 @@
+import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
+import { LetDirective } from '@ngrx/component';
+import { AngularAcceleratorModule, BreadcrumbService } from '@onecx/angular-accelerator';
+import { TranslateModule } from '@ngx-translate/core';
+import { provideTranslateTestingService } from '@onecx/angular-accelerator/testing';
+import { FloatLabelModule } from '@openng/optimus-ui/floatlabel';
+import { InputTextModule } from '@openng/optimus-ui/inputtext';
+import { <%= resourceClassName%>CreateUpdateComponent } from './<%= resourceFileName%>-create-update.component';
+
+function createMediaQueryList(query: string): MediaQueryList {
+  return {
+    matches: false,
+    media: query,
+    onchange: null,
+    addListener: () => undefined,
+    removeListener: () => undefined,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+    dispatchEvent: () => true,
+  };
+}
+
+export function mockDialogMatchMedia() {
+  const descriptor = Object.getOwnPropertyDescriptor(window, 'matchMedia');
+  Object.defineProperty(window, 'matchMedia', {
+    configurable: descriptor?.configurable ?? true,
+    writable: descriptor && 'writable' in descriptor ? descriptor.writable : true,
+    value: createMediaQueryList,
+  });
+  return () => {
+    if (descriptor) Object.defineProperty(window, 'matchMedia', descriptor);
+    else Reflect.deleteProperty(window, 'matchMedia');
+  };
+}
+
+const dialogImports = [
+  <%= resourceClassName%>CreateUpdateComponent,
+  AngularAcceleratorModule,
+  FloatLabelModule,
+  InputTextModule,
+  FormsModule,
+  LetDirective,
+  ReactiveFormsModule,
+  TranslateModule.forRoot(),
+];
+
+export async function createDialogFixture(translations: Parameters<typeof provideTranslateTestingService>[0]) {
+  await TestBed.configureTestingModule({
+    imports: dialogImports,
+    providers: [
+      provideHttpClientTesting(),
+      BreadcrumbService,
+      { provide: ActivatedRoute, useValue: {} },
+      provideTranslateTestingService(translations),
+    ],
+  }).compileComponents();
+  const fixture = TestBed.createComponent(<%= resourceClassName%>CreateUpdateComponent);
+  fixture.detectChanges();
+  return fixture;
+}

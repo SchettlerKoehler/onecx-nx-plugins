@@ -1,0 +1,45 @@
+import { ActivatedRoute, Router } from '@angular/router';
+import { Actions, ofType } from '@ngrx/effects';
+import { concatLatestFrom } from '@ngrx/operators';
+import { routerNavigatedAction } from '@ngrx/router-store';
+import { Action, Store } from '@ngrx/store';
+import { filterForNavigatedTo, filterOutQueryParamsHaveNotChanged } from '@onecx/ngrx-accelerator';
+import equal from 'fast-deep-equal';
+import { Observable, switchMap, tap } from 'rxjs';
+import { <%= resourcePropertyName %>SearchActions } from './<%= resourceFileName %>-search.actions';
+import { <%= resourceClassName %>SearchComponent } from './<%= resourceFileName %>-search.component';
+import { <%= resourcePropertyName %>SearchCriteriasSchema } from './<%= resourceFileName %>-search.parameters';
+import { <%= resourcePropertyName %>SearchSelectors } from './<%= resourceFileName %>-search.selectors';
+
+type SearchCriteria = Record<string, string | number | boolean | Date | undefined>;
+
+export function syncSearchParams(actions$: Actions, store: Store, navigation: { route: ActivatedRoute; router: Router }) {
+  const { route, router } = navigation;
+  return actions$.pipe(
+    ofType(<%= resourcePropertyName %>SearchActions.searchButtonClicked, <%= resourcePropertyName %>SearchActions.resetButtonClicked),
+    concatLatestFrom(() => [store.select(<%= resourcePropertyName %>SearchSelectors.selectCriteria), route.queryParams]),
+    tap(([, criteria, queryParams]) => {
+      const results = <%= resourcePropertyName %>SearchCriteriasSchema.safeParse(queryParams);
+      if (results.success && !equal(criteria, results.data)) {
+        const params = {
+          ...criteria,
+          //TODO: Move to docs to explain how to only put the date part in the URL in case you have date and not datetime
+          //exampleDate: criteria.exampleDate?.toISOString()?.slice(0, 10)
+        };
+        router.navigate([], {
+          relativeTo: route, queryParams: params, replaceUrl: true, onSameUrlNavigation: 'ignore',
+        });
+      }
+    })
+  );
+}
+
+export function searchOnNavigation(actions$: Actions, store: Store, router: Router, search: (criteria: SearchCriteria) => Observable<Action>) {
+  return actions$.pipe(
+    ofType(routerNavigatedAction),
+    filterForNavigatedTo(router, <%= resourceClassName %>SearchComponent),
+    filterOutQueryParamsHaveNotChanged(router, <%= resourcePropertyName %>SearchCriteriasSchema, true),
+    concatLatestFrom(() => store.select(<%= resourcePropertyName %>SearchSelectors.selectCriteria)),
+    switchMap(([, criteria]) => search(criteria))
+  );
+}

@@ -1,0 +1,107 @@
+import { BreadcrumbService, ColumnType } from '@onecx/angular-accelerator';
+import { <%= resourcePropertyName %>SearchActions } from './<%= resourceFileName %>-search.actions';
+import { select<%= resourceClassName %>SearchViewModel } from './<%= resourceFileName %>-search.selectors';
+import { base<%= resourceClassName %>SearchViewModel, setupSearchComponent, setupSearchWindow } from './<%= resourceFileName %>-search.component-test-setup';
+
+let context: Awaited<ReturnType<typeof setupSearchComponent>>;
+let restoreWindow: () => void;
+beforeAll(() => { restoreWindow = setupSearchWindow(); });
+afterAll(() => { restoreWindow(); });
+beforeEach(async () => {
+  context = await setupSearchComponent({
+    de: require('../../../../assets/i18n/de.json'),
+    en: require('../../../../assets/i18n/en.json'),
+  });
+});
+
+it('should have 2 overFlow header actions when search config is disabled', async () => {
+  const searchHeader = await context.search.getHeader();
+  const pageHeader = await searchHeader.getPageHeader();
+  const overflowActionButton = await pageHeader.getOverflowActionMenuButton();
+  await overflowActionButton?.click();
+  const overflowMenuItems = await pageHeader.getOverFlowMenuItems();
+  expect(overflowMenuItems.length).toBe(2);
+  const exportAllActionItem = await pageHeader.getOverFlowMenuItem('Export all');
+  expect(exportAllActionItem).not.toBeNull();
+  if (exportAllActionItem) expect(await exportAllActionItem.getText()).toBe('Export all');
+  const showHideChartActionItem = await pageHeader.getOverFlowMenuItem('Show chart');
+  expect(showHideChartActionItem).not.toBeNull();
+  if (showHideChartActionItem) expect(await showHideChartActionItem.getText()).toBe('Show chart');
+});
+
+it('should display hide chart action if chart is visible', async () => {
+  const { store, search } = context;
+  store.overrideSelector(select<%= resourceClassName %>SearchViewModel, {
+    ...base<%= resourceClassName %>SearchViewModel, chartVisible: true,
+  });
+  store.refreshState();
+  const searchHeader = await search.getHeader();
+  const pageHeader = await searchHeader.getPageHeader();
+  const overflowActionButton = await pageHeader.getOverflowActionMenuButton();
+  await overflowActionButton?.click();
+  const overflowMenuItems = await pageHeader.getOverFlowMenuItems();
+  expect(overflowMenuItems.length).toBe(2);
+  const showHideChartActionItem = await pageHeader.getOverFlowMenuItem('Hide chart');
+  expect(showHideChartActionItem).not.toBeNull();
+  if (showHideChartActionItem) expect(await showHideChartActionItem.getText()).toEqual('Hide chart');
+});
+
+it('should display correct breadcrumbs', async () => {
+  const { fixture, component, search } = context;
+  const breadcrumbService = fixture.debugElement.injector.get(BreadcrumbService);
+  jest.spyOn(breadcrumbService, 'setItems');
+  component.ngOnInit();
+  fixture.detectChanges();
+  expect(breadcrumbService.setItems).toHaveBeenCalledTimes(1);
+  const pageHeader = await (await search.getHeader()).getPageHeader();
+  const searchBreadcrumbItem = await pageHeader.getBreadcrumbItem('Search');
+  if (searchBreadcrumbItem) expect(await searchBreadcrumbItem.getText()).toEqual('Search');
+});
+
+it('should dispatch chartVisibilityToggled on show/hide chart header', async () => {
+  const { store, search } = context;
+  jest.spyOn(store, 'dispatch');
+  store.overrideSelector(select<%= resourceClassName %>SearchViewModel, {
+    ...base<%= resourceClassName %>SearchViewModel, chartVisible: false,
+  });
+  store.refreshState();
+  const pageHeader = await (await search.getHeader()).getPageHeader();
+  const overflowActionButton = await pageHeader.getOverflowActionMenuButton();
+  await overflowActionButton?.click();
+  const showChartActionItem = await pageHeader.getOverFlowMenuItem('Show chart');
+  if (showChartActionItem) {
+    await showChartActionItem.selectItem();
+    expect(store.dispatch).toHaveBeenCalledWith(<%= resourcePropertyName %>SearchActions.chartVisibilityToggled());
+  }
+});
+
+it('should display translated headers', async () => {
+  const pageHeader = await (await context.search.getHeader()).getPageHeader();
+  expect(await pageHeader.getHeaderText()).toEqual('<%= resourceClassName %> Search');
+  expect(await pageHeader.getSubheaderText()).toEqual('Searching and displaying of <%= resourceClassName %>s');
+});
+
+it('should export csv data on export action click', async () => {
+  const { store, search } = context;
+  jest.spyOn(store, 'dispatch');
+  const results = [{ id: '1', imagePath: '', changeMe: 'val_1' }];
+  const columns = [{
+    columnType: ColumnType.STRING, id: 'changeMe',
+    nameKey: '<%= resourceConstantName %>_SEARCH.RESULTS.CHANGE_ME', filterable: true, sortable: true,
+    predefinedGroupKeys: [
+      '<%= resourceConstantName %>_SEARCH.PREDEFINED_GROUP.DEFAULT',
+      '<%= resourceConstantName %>_SEARCH.PREDEFINED_GROUP.EXTENDED',
+      '<%= resourceConstantName %>_SEARCH.PREDEFINED_GROUP.FULL',
+    ],
+  }];
+  store.overrideSelector(select<%= resourceClassName %>SearchViewModel, {
+    ...base<%= resourceClassName %>SearchViewModel, results, columns, displayedColumns: columns,
+  });
+  store.refreshState();
+  const pageHeader = await (await search.getHeader()).getPageHeader();
+  const overflowActionButton = await pageHeader.getOverflowActionMenuButton();
+  await overflowActionButton?.click();
+  const exportAllActionItem = await pageHeader.getOverFlowMenuItem('Export all');
+  if (exportAllActionItem) await exportAllActionItem.selectItem();
+  expect(store.dispatch).toHaveBeenCalledWith(<%= resourcePropertyName %>SearchActions.exportButtonClicked());
+});

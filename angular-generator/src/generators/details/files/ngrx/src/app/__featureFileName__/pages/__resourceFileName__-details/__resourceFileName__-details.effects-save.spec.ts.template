@@ -1,0 +1,53 @@
+<%_ if(editMode){ _%>
+import { firstValueFrom, of, throwError } from 'rxjs';
+import type { <%= resource %> } from 'src/app/shared/generated';
+import { <%= resourcePropertyName %>DetailsActions } from './<%= resourceFileName %>-details.actions';
+import { setup<%= resourceClassName %>DetailsEffects } from './<%= resourceFileName %>-details.effects-test-setup';
+
+let context: Awaited<ReturnType<typeof setup<%= resourceClassName %>DetailsEffects>>;
+beforeEach(async () => { context = await setup<%= resourceClassName %>DetailsEffects(); });
+
+it('should dispatch update<%= resource %>Succeeded', async () => {
+  const mockDetails = { id: '123' } as <%= resource %>;
+  const selectSpy = jest.spyOn(context.store, 'select').mockReturnValueOnce(of(mockDetails));
+  context.service.update<%= resource %>ById.mockReturnValueOnce(of({}));
+  context.actions$.next(<%= resourcePropertyName %>DetailsActions.saveButtonClicked({ details: mockDetails }));
+  const action = await firstValueFrom(context.effects.saveButtonClicked$);
+  expect(action).toEqual(<%= resourcePropertyName %>DetailsActions.update<%= resource %>Succeeded());
+  expect(selectSpy).toHaveBeenCalledTimes(1);
+  expect(context.service.update<%= resource %>ById).toHaveBeenCalledTimes(1);
+  expect(context.message.success).toHaveBeenCalledWith({ summaryKey: '<%= resourceConstantName%>_DETAILS.UPDATE.SUCCESS' });
+});
+
+it('should dispatch update<%= resource %>Cancelled', async () => {
+  const mockDetails = { id: '123' } as <%= resource %>;
+  const selectSpy = jest.spyOn(context.store, 'select').mockReturnValueOnce(of(undefined));
+  context.service.update<%= resource %>ById.mockReturnValueOnce(of({}));
+  context.actions$.next(<%= resourcePropertyName %>DetailsActions.saveButtonClicked({ details: mockDetails }));
+  const action = await firstValueFrom(context.effects.saveButtonClicked$);
+  expect(action).toEqual(<%= resourcePropertyName %>DetailsActions.update<%= resourceClassName %>Cancelled());
+  expect(selectSpy).toHaveBeenCalledTimes(1);
+  expect(context.service.update<%= resource %>ById).not.toHaveBeenCalled();
+  expect(context.message.success).not.toHaveBeenCalled();
+});
+
+it('should dispatch update<%= resourceClassName %>Failed', async () => {
+  const mockError = 'update<%= resourceClassName %> failed';
+  const mockDetails = { id: '123' } as <%= resource %>;
+  const selectSpy = jest.spyOn(context.store, 'select').mockReturnValueOnce(of(mockDetails));
+  context.service.update<%= resource %>ById.mockReturnValueOnce(throwError(() => mockError));
+  context.actions$.next(<%= resourcePropertyName %>DetailsActions.saveButtonClicked({ details: mockDetails }));
+  const action = await firstValueFrom(context.effects.saveButtonClicked$);
+  expect(action).toEqual(<%= resourcePropertyName %>DetailsActions.update<%= resourceClassName %>Failed({ error: mockError }));
+  expect(selectSpy).toHaveBeenCalledTimes(1);
+  expect(context.service.update<%= resource %>ById).toHaveBeenCalledTimes(1);
+  expect(context.message.error).toHaveBeenCalledWith({ summaryKey: '<%= resourceConstantName%>_DETAILS.UPDATE.ERROR' });
+});
+<%_ } else { _%>
+import { setup<%= resourceClassName %>DetailsEffects } from './<%= resourceFileName %>-details.effects-test-setup';
+
+it('does not register the save effect when editing is disabled', async () => {
+  const { effects } = await setup<%= resourceClassName %>DetailsEffects();
+  expect('saveButtonClicked$' in effects).toBe(false);
+});
+<%_ } _%>

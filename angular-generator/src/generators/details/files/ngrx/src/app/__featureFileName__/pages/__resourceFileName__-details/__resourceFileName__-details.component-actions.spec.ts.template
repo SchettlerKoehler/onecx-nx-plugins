@@ -1,0 +1,138 @@
+import { ofType } from '@ngrx/effects';
+import { OpenngIcons } from '@openng/optimus-ui/api';
+import { mockWindowEvents } from '../../../testing/window-message.mock';
+import { <%= resourcePropertyName %>DetailsActions } from './<%= resourceFileName %>-details.actions';
+import { select<%= resourceClassName %>DetailsViewModel } from './<%= resourceFileName %>-details.selectors';
+import { baseDetailsViewModel, setupDetailsComponent } from './<%= resourceFileName %>-details.component-test-setup';
+
+let context: Awaited<ReturnType<typeof setupDetailsComponent>>;
+let restoreWindowEvents: () => void;
+beforeAll(() => { restoreWindowEvents = mockWindowEvents(() => jest.fn()); });
+afterAll(() => { restoreWindowEvents(); });
+beforeEach(async () => {
+  context = await setupDetailsComponent({
+    de: require('../../../../assets/i18n/de.json'),
+    en: require('../../../../assets/i18n/en.json'),
+  });
+});
+
+<% if(editMode) { %>
+it('should have 4 inline actions', async () => {
+  const pageHeader = await context.details.getHeader();
+  const inlineActions = await pageHeader.getInlineActionButtons();
+  expect(inlineActions.length).toBe(4);
+  const backAction = await pageHeader.getInlineActionButtonByLabel('Back');
+  expect(backAction).toBeTruthy();
+  let moreAction = null;
+  for (const btn of inlineActions) {
+    if ('getIconSpan' in btn) {
+      const iconSpan = await btn.getIconSpan();
+      if (iconSpan && await iconSpan.checkHasClass('pi-ellipsis-v')) {
+        moreAction = btn;
+        break;
+      }
+    }
+  }
+  expect(moreAction).toBeTruthy();
+});
+<% }else{ %>
+it('should have 2 inline actions', async () => {
+  const pageHeader = await context.details.getHeader();
+  const inlineActions = await pageHeader.getInlineActionButtons();
+  expect(inlineActions.length).toBe(2);
+  const backAction = await pageHeader.getInlineActionButtonByLabel('Back');
+  expect(backAction).toBeTruthy();
+  const moreAction = await pageHeader.getInlineActionButtonByIcon(OpenngIcons.ELLIPSIS_V);
+  expect(moreAction).toBeTruthy();
+});
+<% } %>
+
+it('should dispatch navigateBackButtonClicked action on back button click', async () => {
+  const historyBack = jest.spyOn(window.history, 'back');
+  try {
+    const doneFn = jest.fn();
+    const pageHeader = await context.details.getHeader();
+    const backAction = await pageHeader.getInlineActionButtonByLabel('Back');
+    context.store.scannedActions$
+      .pipe(ofType(<%= resourcePropertyName %>DetailsActions.navigateBackButtonClicked))
+      .subscribe(() => { doneFn(); });
+    await backAction?.click();
+    expect(doneFn).toHaveBeenCalledTimes(1);
+  } finally {
+    historyBack.mockRestore();
+  }
+});
+
+<% if(editMode) { %>
+it('should dispatch editButtonClicked action on edit button click', async () => {
+  const { store, details } = context;
+  jest.spyOn(store, 'dispatch');
+  store.overrideSelector(select<%= resourceClassName%>DetailsViewModel, { ...baseDetailsViewModel, editMode: false });
+  store.refreshState();
+  const pageHeader = await details.getHeader();
+  const editAction = await pageHeader.getInlineActionButtonByLabel('Edit');
+  await editAction?.click();
+  expect(editAction).toBeTruthy();
+  expect(store.dispatch).toHaveBeenCalledTimes(1);
+  expect(store.dispatch).toHaveBeenCalledWith(<%= resourcePropertyName%>DetailsActions.editButtonClicked());
+});
+
+it('should dispatch cancelButtonClicked action on edit button click', async () => {
+  const { store, details } = context;
+  jest.spyOn(store, 'dispatch');
+  const pageHeader = await details.getHeader();
+  const cancelAction = await pageHeader.getInlineActionButtonByLabel('Cancel');
+  await cancelAction?.click();
+  expect(cancelAction).toBeTruthy();
+  expect(store.dispatch).toHaveBeenCalledTimes(1);
+  expect(store.dispatch).toHaveBeenCalledWith(<%= resourcePropertyName%>DetailsActions.cancelButtonClicked({ dirty: false }));
+});
+
+it('should dispatch saveButtonClicked action on edit button click', async () => {
+  const { store, component, details } = context;
+  jest.spyOn(store, 'dispatch');
+  component.formGroup.setValue({ id: '123' });
+  const pageHeader = await details.getHeader();
+  const saveAction = await pageHeader.getInlineActionButtonByLabel('Save');
+  await saveAction?.click();
+  expect(saveAction).toBeTruthy();
+  expect(store.dispatch).toHaveBeenCalledTimes(1);
+  expect(store.dispatch).toHaveBeenCalledWith(<%= resourcePropertyName%>DetailsActions.saveButtonClicked({ details: { id: '123' } }));
+});
+
+it('should mark as pristine and disable form when editMode is false', async () => {
+  const { store, component, fixture } = context;
+  const markAsPristineSpy = jest.spyOn(component.formGroup, 'markAsPristine');
+  const disableSpy = jest.spyOn(component.formGroup, 'disable');
+  store.overrideSelector(select<%= resourceClassName%>DetailsViewModel, {
+    ...baseDetailsViewModel, editMode: false, details: { id: '123' },
+  });
+  store.refreshState();
+  fixture.detectChanges();
+  expect(markAsPristineSpy).toHaveBeenCalledTimes(1);
+  expect(disableSpy).toHaveBeenCalledTimes(1);
+  expect(component.formGroup.pristine).toBe(true);
+  expect(component.formGroup.disabled).toBe(true);
+  expect(component.formGroup.getRawValue()).toEqual({ id: '123' });
+});
+<% } %>
+
+it('should dispatch no action on more button click', async () => {
+  const { store, details } = context;
+  jest.spyOn(store, 'dispatch');
+  const pageHeader = await details.getHeader();
+  const allActions = await pageHeader.getInlineActionButtons();
+  let moreAction = null;
+  for (const btn of allActions) {
+    if ('getIconSpan' in btn) {
+      const iconSpan = await btn.getIconSpan();
+      if (iconSpan && await iconSpan.checkHasClass('pi-ellipsis-v')) {
+        moreAction = btn;
+        break;
+      }
+    }
+  }
+  await moreAction?.click();
+  expect(moreAction).toBeTruthy();
+  expect(store.dispatch).not.toHaveBeenCalled();
+});

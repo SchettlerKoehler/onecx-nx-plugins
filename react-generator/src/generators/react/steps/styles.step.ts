@@ -3,6 +3,7 @@ import {
   Tree,
   generateFiles,
   joinPathFragments,
+  names,
 } from '@nx/devkit';
 import { GeneratorStep } from '../../shared/generator.utils';
 import { ReactGeneratorSchema } from '../schema';
@@ -16,6 +17,7 @@ export class StylesStep implements GeneratorStep<ReactGeneratorSchema> {
         '.',
         {
           ...options,
+          className: names(options.name).className,
         }
       );
 

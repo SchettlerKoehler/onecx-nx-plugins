@@ -1,0 +1,50 @@
+import { Router } from '@angular/router';
+import { Actions, ofType } from '@ngrx/effects';
+import { concatLatestFrom } from '@ngrx/operators';
+import { routerNavigatedAction } from '@ngrx/router-store';
+import { Store } from '@ngrx/store';
+import { filterForNavigatedTo } from '@onecx/ngrx-accelerator';
+import { map, of, switchMap<% if(allowDelete){ %>, tap<% } %> } from 'rxjs';
+import { selectBackNavigationPossible } from 'src/app/shared/selectors/onecx.selectors';
+import { selectRouteParam<% if(allowDelete){ %>, selectUrl<% } %> } from 'src/app/shared/selectors/router.selectors';
+import { <%= resourcePropertyName %>DetailsActions } from './<%= resourceFileName %>-details.actions';
+import { <%= resourceClassName %>DetailsComponent } from './<%= resourceFileName %>-details.component';
+
+export function navigatedToDetails(actions$: Actions, store: Store, router: Router) {
+  return actions$.pipe(
+    ofType(routerNavigatedAction),
+    filterForNavigatedTo(router, <%= resourceClassName %>DetailsComponent),
+    concatLatestFrom(() => store.select(selectRouteParam('id'))),
+    map(([, id]) => <%= resourcePropertyName %>DetailsActions.navigatedToDetailsPage({ id: id as string | undefined }))
+  );
+}
+
+export function navigateBack(actions$: Actions, store: Store) {
+  return actions$.pipe(
+    ofType(<%= resourcePropertyName %>DetailsActions.navigateBackButtonClicked),
+    concatLatestFrom(() => [store.select(selectBackNavigationPossible)]),
+    switchMap(([, backNavigationPossible]) => {
+      if (!backNavigationPossible) {
+        return of(<%= resourcePropertyName %>DetailsActions.backNavigationFailed());
+      }
+      window.history.back();
+      return of(<%= resourcePropertyName %>DetailsActions.backNavigationStarted());
+    })
+  );
+}
+
+<%_ if(allowDelete){ _%>
+export function navigateAfterDelete(actions$: Actions, store: Store, router: Router) {
+  return actions$.pipe(
+    ofType(<%= resourcePropertyName %>DetailsActions.delete<%= resourceClassName %>Succeeded),
+    concatLatestFrom(() => store.select(selectUrl)),
+    tap(([, currentUrl]) => {
+      const urlTree = router.parseUrl(currentUrl as string);
+      urlTree.queryParams = {};
+      urlTree.fragment = null;
+      const targetUrl = urlTree.toString().split('/').slice(0, -2).join('/');
+      router.navigate([targetUrl]);
+    })
+  );
+}
+<%_ } _%>

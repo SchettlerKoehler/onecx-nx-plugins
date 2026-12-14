@@ -1,0 +1,36 @@
+import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
+import { inject, provideAppInitializer } from '@angular/core';
+import { Router } from '@angular/router';
+import { provideMissingTranslationHandler, provideTranslateLoader, provideTranslateService } from '@ngx-translate/core';
+import { AppStateService, ConfigurationService } from '@onecx/angular-integration-interface';
+import { MultiLanguageMissingTranslationHandler, OnecxTranslateLoader, provideAngularUtils } from '@onecx/angular-utils';
+import { provideThemeConfig } from '@onecx/angular-utils/theme/optimus';
+import { initializeRouter } from '@onecx/angular-webcomponents';
+import { provideNavigatedEventStoreConnector } from '@onecx/ngrx-integration-interface';
+import { Configuration } from 'src/app/shared/generated';
+import { apiConfigProvider } from 'src/app/shared/utils/apiConfigProvider.utils';
+import { provideTranslationPathFromPublicPath } from 'src/app/shared/utils/translation-path-from-public-path.provider';
+
+export function provideRemoteApplication() {
+  return [
+    {
+      provide: Configuration,
+      useFactory: apiConfigProvider,
+      deps: [ConfigurationService, AppStateService],
+    },
+    provideHttpClient(withInterceptorsFromDi()),
+    provideTranslationPathFromPublicPath('assets/i18n/'),
+    provideAppInitializer(() => {
+      const initializerFn = initializeRouter(inject(Router), inject(AppStateService));
+      return initializerFn();
+    }),
+    provideNavigatedEventStoreConnector(),
+    provideThemeConfig(),
+    provideAngularUtils(),
+    provideTranslateService({
+      defaultLanguage: 'en',
+      loader: provideTranslateLoader(OnecxTranslateLoader),
+      missingTranslationHandler: provideMissingTranslationHandler(MultiLanguageMissingTranslationHandler),
+    }),
+  ];
+}

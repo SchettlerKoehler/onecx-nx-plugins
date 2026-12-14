@@ -1,0 +1,33 @@
+import { firstValueFrom, of } from 'rxjs';
+import { routerNavigatedAction } from '@ngrx/router-store';
+import type { RouterNavigatedPayload, SerializedRouterStateSnapshot } from '@ngrx/router-store';
+import { selectBackNavigationPossible } from 'src/app/shared/selectors/onecx.selectors';
+import { <%= resourcePropertyName %>DetailsActions } from './<%= resourceFileName %>-details.actions';
+import { setup<%= resourceClassName %>DetailsEffects } from './<%= resourceFileName %>-details.effects-test-setup';
+
+let context: Awaited<ReturnType<typeof setup<%= resourceClassName %>DetailsEffects>>;
+beforeEach(async () => { context = await setup<%= resourceClassName %>DetailsEffects(); });
+
+it('should dispatch navigatedToDetailsPage with the route id', async () => {
+  const selectSpy = jest.spyOn(context.store, 'select').mockReturnValueOnce(of('test-123'));
+  context.actions$.next(routerNavigatedAction({ payload: {} as RouterNavigatedPayload<SerializedRouterStateSnapshot> }));
+  const action = await firstValueFrom(context.effects.navigatedToDetailsPage$);
+  expect(action).toEqual(<%= resourcePropertyName %>DetailsActions.navigatedToDetailsPage({ id: 'test-123' }));
+  expect(selectSpy).toHaveBeenCalledTimes(1);
+});
+
+it('should dispatch backNavigationStarted', async () => {
+  const selectSpy = jest.spyOn(context.store, 'select').mockReturnValueOnce(of(selectBackNavigationPossible));
+  context.actions$.next(<%= resourcePropertyName %>DetailsActions.navigateBackButtonClicked());
+  const action = await firstValueFrom(context.effects.navigateBack$);
+  expect(action).toEqual(<%= resourcePropertyName %>DetailsActions.backNavigationStarted());
+  expect(selectSpy).toHaveBeenCalledTimes(1);
+});
+
+it('should dispatch backNavigationFailed', async () => {
+  const selectSpy = jest.spyOn(context.store, 'select').mockReturnValueOnce(of(false));
+  context.actions$.next(<%= resourcePropertyName %>DetailsActions.navigateBackButtonClicked());
+  const action = await firstValueFrom(context.effects.navigateBack$);
+  expect(action).toEqual(<%= resourcePropertyName %>DetailsActions.backNavigationFailed());
+  expect(selectSpy).toHaveBeenCalledTimes(1);
+});

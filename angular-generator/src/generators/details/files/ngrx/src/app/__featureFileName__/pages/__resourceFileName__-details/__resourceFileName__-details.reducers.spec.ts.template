@@ -1,7 +1,7 @@
 import { <%= resourcePropertyName %>DetailsActions } from './<%= resourceFileName %>-details.actions';
 import { <%= resourcePropertyName %>DetailsReducer, initialState } from './<%= resourceFileName %>-details.reducers';
 
-describe('<%= resourcePropertyName %>DetailsReducer', () => {
+describe('<%= resourcePropertyName %>DetailsReducer loading', () => {
   it('should set details on <%= resourcePropertyName %>DetailsReceived', () => {
     const details = { id: '1' };
     const action = <%= resourcePropertyName %>DetailsActions.<%= resourcePropertyName %>DetailsReceived({
@@ -40,7 +40,10 @@ describe('<%= resourcePropertyName %>DetailsReducer', () => {
     });
   });
 
-  <%_ if(editMode){ _%>
+});
+
+<%_ if(editMode){ _%>
+describe('<%= resourcePropertyName %>DetailsReducer entering edit mode', () => {
   it('should set editMode true on editButtonClicked', () => {
     const action = <%= resourcePropertyName %>DetailsActions.editButtonClicked();
     const nextState = <%= resourcePropertyName %>DetailsReducer(initialState, action);
@@ -62,6 +65,9 @@ describe('<%= resourcePropertyName %>DetailsReducer', () => {
     });
   });
 
+});
+
+describe('<%= resourcePropertyName %>DetailsReducer cancelling edit', () => {
   it('should set editMode false on cancelEditConfirmClicked', () => {
     const newState = { ...initialState, editMode: true };
     const action = <%= resourcePropertyName %>DetailsActions.cancelEditConfirmClicked();
@@ -95,6 +101,9 @@ describe('<%= resourcePropertyName %>DetailsReducer', () => {
     });
   });
 
+});
+
+describe('<%= resourcePropertyName %>DetailsReducer update outcome', () => {
   it('should set editMode false on update<%= resourceClassName %>Succeeded', () => {
     const newState = { ...initialState, editMode: true };
     const action = <%= resourcePropertyName %>DetailsActions.update<%= resourceClassName %>Succeeded();
@@ -118,5 +127,5 @@ describe('<%= resourcePropertyName %>DetailsReducer', () => {
       isSubmitting: false,
     });
   });
-  <%_ } _%>
 });
+<%_ } _%>
