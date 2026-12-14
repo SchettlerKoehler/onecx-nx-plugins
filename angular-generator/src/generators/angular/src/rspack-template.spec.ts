@@ -1,5 +1,5 @@
 /** @jest-environment node */
-import { loadRspackConfig } from './rspack-template.spec-helpers';
+import { loadRspackConfig } from './rspack-template.test-utils';
 
 describe('Rspack configuration template', () => {
   it.each([

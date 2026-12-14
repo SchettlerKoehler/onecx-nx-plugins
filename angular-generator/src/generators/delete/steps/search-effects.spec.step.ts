@@ -133,7 +133,7 @@ function updateLegacyImports(
   context: LegacyImportsContext
 ): void {
   if (context.splitSpecs) return;
-  const { content, filePath, resourceClassName, resource, serviceName } = context;
+  const { content, filePath, resourceClassName, serviceName } = context;
   if (!content.includes(`import { ${resourceClassName},`) && content.includes(`from 'src/app/shared/generated'`)) {
     safeReplace(`Add ${resourceClassName} import`, filePath, [serviceName], [`${resourceClassName}, ${serviceName}`], tree);
   }

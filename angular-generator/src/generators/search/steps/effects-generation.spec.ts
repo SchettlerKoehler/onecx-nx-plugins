@@ -3,7 +3,7 @@ import * as ts from 'typescript';
 import { SearchEffectsStep as DetailsStep } from '../../details/steps/search-effects.step';
 import { SearchEffectsStep as CreateUpdateStep } from '../../create-update/steps/search-effects.step';
 import { SearchEffectsStep as DeleteStep } from '../../delete/steps/search-effects.step';
-import { expectDetailsActionReferencesToTypeCheck } from './details-actions-typecheck';
+import { expectDetailsActionReferencesToTypeCheck } from './details-actions-typecheck.test-utils';
 import {
   effectsPath,
   expectUniqueActionEvents,
@@ -13,7 +13,7 @@ import {
   renderDetailsActions,
   renderEffects,
   StepName,
-} from './effects-generation-test-helpers';
+} from './effects-generation.test-utils';
 
 it.each<[string, StepName[]]>([
   ['details alone', ['details']],

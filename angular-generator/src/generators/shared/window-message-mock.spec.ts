@@ -1,7 +1,7 @@
 import { createTree } from '@nx/devkit/testing';
 import * as ts from 'typescript';
 import { generateWindowMessageMock } from './window-message-mock';
-import { readTreeFile } from './window-message-mock-test-helpers';
+import { readTreeFile } from './window-message-mock.test-utils';
 
 type MethodOwnership = 'inherited' | 'own';
 type MediaDescriptor = 'absent' | 'configurable' | 'non-configurable';

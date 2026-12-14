@@ -2,7 +2,7 @@ import { joinPathFragments } from '@nx/devkit';
 import { createTree } from '@nx/devkit/testing';
 import * as ts from 'typescript';
 import { generateWindowMessageMock } from './window-message-mock';
-import { readTreeFile } from './window-message-mock-test-helpers';
+import { readTreeFile } from './window-message-mock.test-utils';
 
 describe('generated window event mock types', () => {
   it('generates a type-checking helper', () => {

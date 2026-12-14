@@ -5,7 +5,7 @@ import {
   assertValidTypeScript,
   getNamedImportNames,
   readTreeFile,
-} from './window-message-mock-test-helpers';
+} from './window-message-mock.test-utils';
 
 const featureOptions = {
   featureFileName: 'books',

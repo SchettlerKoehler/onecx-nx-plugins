@@ -14,5 +14,5 @@
     "src/generators/ngrx/files/src/app/_name_/_name_.module.ts.template",
     "src/generators/angular/files/src/polyfills.ts.template"
   ],
-  "exclude": ["jest.config.ts", "src/**/*.spec.ts", "src/**/*.test.ts"]
+  "exclude": ["jest.config.ts", "src/**/*.spec.ts", "src/**/*.test.ts", "src/**/*.test-utils.ts"]
 }

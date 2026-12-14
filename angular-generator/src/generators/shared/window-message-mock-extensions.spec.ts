@@ -8,7 +8,7 @@ import {
   expectImportedOnce,
   getNamedImportNames,
   readTreeFile,
-} from './window-message-mock-test-helpers';
+} from './window-message-mock.test-utils';
 
 const searchOptions = {
   featureName: 'books',
