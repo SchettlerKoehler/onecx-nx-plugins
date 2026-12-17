@@ -5,7 +5,9 @@ import { ReactGeneratorSchema } from '../schema';
 export class AIStep implements GeneratorStep<ReactGeneratorSchema> {
   process(tree: Tree, options: ReactGeneratorSchema): void {
     const directory =
-      options.aiTool === 'copilot' ? '../files-ai-copilot' : '../files-ai-none';
+      options.aiTool === 'copilot'
+        ? '../files-ai-copilot'
+        : '../files-ai-none';
     generateFiles(tree, joinPathFragments(__dirname, directory), '.', {
       ...options,
     });
@@ -15,11 +17,7 @@ export class AIStep implements GeneratorStep<ReactGeneratorSchema> {
   }
 
   private removeUnusedStyleRule(tree: Tree, styles: string): void {
-    if (styles === 'tailwind') {
-      tree.delete(
-        '.github/instructions/frontend-styling-primeflex.instructions.md'
-      );
-    } else {
+    if (styles !== 'tailwind') {
       tree.delete(
         '.github/instructions/frontend-styling-tailwind.instructions.md'
       );

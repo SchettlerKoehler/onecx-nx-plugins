@@ -41,6 +41,10 @@ function ensureSearchTestImports(
   ensureSearchTestSetupImport(tree, filePath, options);
 }
 
+function editTestTitle(resourceClassName: string): string {
+  return `it('should dispatch edit${resourceClassName}ButtonClicked action on item edit click'`;
+}
+
 export class SearchTestsStep
   implements GeneratorStep<CreateUpdateGeneratorSchema> {
   process(tree: Tree, options: CreateUpdateGeneratorSchema): void {
@@ -51,7 +55,7 @@ export class SearchTestsStep
     const filePath = `src/app/${featureFileName}/pages/${resourceFileName}-search/${resourceFileName}-search.component.spec.ts`;
 
     const content = tree.read(filePath, 'utf8') ?? '';
-    if (content.includes(`edit${resourceClassName}ButtonClicked action on item edit click`)) {
+    if (content.includes(editTestTitle(resourceClassName))) {
       return;
     }
 
@@ -120,7 +124,7 @@ export class SearchTestsStep
     `;
 
     safeReplace(
-      `Add create/update effect tests to search effects spec file. Look for the marker comment '// <<SPEC-EXTENSIONS-MARKER-!!!-DO-NOT-REMOVE-!!!>>' in ${filePath} and insert the test code above it.`,
+      `Add create/update search component tests to the search component spec file. Look for the marker comment '// <<SPEC-EXTENSIONS-MARKER-!!!-DO-NOT-REMOVE-!!!>>' in ${filePath} and insert the test code above it.`,
       filePath,
       ['// <<SPEC-EXTENSIONS-MARKER-!!!-DO-NOT-REMOVE-!!!>>'],
       [snippet + '  // <<SPEC-EXTENSIONS-MARKER-!!!-DO-NOT-REMOVE-!!!>>'],

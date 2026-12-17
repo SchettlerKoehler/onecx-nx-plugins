@@ -3,17 +3,148 @@ import * as ts from 'typescript';
 import { SearchEffectsStep as DetailsStep } from '../../details/steps/search-effects.step';
 import { SearchEffectsStep as CreateUpdateStep } from '../../create-update/steps/search-effects.step';
 import { SearchEffectsStep as DeleteStep } from '../../delete/steps/search-effects.step';
+import { GeneratorStep } from '../../shared/generator.utils';
 import { expectDetailsActionReferencesToTypeCheck } from './details-actions-typecheck.test-utils';
 import {
   effectsPath,
   expectUniqueActionEvents,
   expectValidTypescript,
   generateNavigation,
+  importedNames,
   options,
   renderDetailsActions,
   renderEffects,
   StepName,
 } from './effects-generation.test-utils';
+
+const requestSymbols = ['Book', 'CreateBookRequest', 'UpdateBookRequest'];
+
+/** Symbols the create/update step imports, plus the shared effect helpers. */
+const createStepSymbols = [
+  'Book',
+  'CreateBookRequest',
+  'UpdateBookRequest',
+  'BookCreateUpdateComponent',
+  'createEffect',
+  'ofType',
+  'concatLatestFrom',
+];
+
+/** Symbols the delete step imports, plus the shared effect helpers. */
+const deleteStepSymbols = [
+  'Book',
+  'OpenngIcons',
+  'createEffect',
+  'ofType',
+  'concatLatestFrom',
+];
+
+/** Sibling statements already supplying the create/update step's symbols. */
+const createSupplied = [
+  "import type { Book, CreateBookRequest, UpdateBookRequest } from 'src/app/shared/generated';",
+  "import type { DialogState } from '@onecx/angular-accelerator';",
+  "import { BookCreateUpdateComponent } from './dialogs/book-create-update/book-create-update.component';",
+  '',
+].join('\n');
+
+/**
+ * Sibling statements already supplying the delete step's symbols. `Book` is
+ * aliased here, so the step still binds the plain name its effects reference.
+ */
+const deleteSupplied = [
+  "import type { Book as PreBook } from 'src/app/shared/generated';",
+  "import type { DialogState } from '@onecx/angular-accelerator';",
+  "import { OpenngIcons } from '@openng/optimus-ui/api';",
+  '',
+].join('\n');
+
+const requestImportBlock = /import type \{[^}]*\} from 'src\/app\/shared\/generated';/;
+
+/** Applies a step to a tree, formatting the file before each further run. */
+function applyStep(
+  step: GeneratorStep<unknown>,
+  prefix = '',
+  runs = 1
+): string {
+  const tree = createTree();
+  tree.write(effectsPath, `${prefix}${renderEffects('search')}`);
+  for (let run = 0; run < runs; run += 1) {
+    tree.write(effectsPath, printSource(tree.read(effectsPath, 'utf8')));
+    step.process(tree, options);
+  }
+  return tree.read(effectsPath, 'utf8');
+}
+
+/** Formats generated source the way a generator re-reads it. */
+function printSource(source: string): string {
+  const file = ts.createSourceFile(
+    effectsPath,
+    source,
+    ts.ScriptTarget.Latest,
+    true
+  );
+  return ts.createPrinter().printFile(file);
+}
+
+function expectImportedTimes(source: string, symbols: string[], times: number) {
+  for (const symbol of symbols) {
+    expect(importedNames(source, symbol)).toHaveLength(times);
+  }
+}
+
+it.each([
+  ['create/update', new CreateUpdateStep(), createStepSymbols],
+  ['delete', new DeleteStep(), deleteStepSymbols],
+])(
+  'given the %s step ran twice, when effects are regenerated, then every import identifier stays unique',
+  (_label, step, symbols) => {
+    const source = applyStep(step, '', 2);
+    expectValidTypescript(source);
+    expectImportedTimes(source, symbols, 1);
+  }
+);
+
+it('given create/update ran twice, when the request import block is read, then each symbol occurs once', () => {
+  const source = applyStep(new CreateUpdateStep(), '', 2);
+  const blocks = source.match(new RegExp(requestImportBlock, 'g'));
+  expect(blocks).toHaveLength(1);
+  expect(blocks?.[0].replace(/\s+/g, ' ')).toBe(
+    "import type { Book, CreateBookRequest, UpdateBookRequest, } from 'src/app/shared/generated';"
+  );
+  expect(requestSymbols.map((s) => importedNames(source, s))).toEqual([
+    ['Book'],
+    ['CreateBookRequest'],
+    ['UpdateBookRequest'],
+  ]);
+});
+
+it(
+  'given a sibling statement supplies Book under another name, when the delete step is generated, then Book is still emitted once',
+  () => {
+    const source = applyStep(new DeleteStep(), deleteSupplied);
+    expectValidTypescript(source);
+    expect(source).toContain(deleteSupplied);
+    expect(importedNames(source, 'Book')).toEqual(['Book']);
+    expect(importedNames(source, 'OpenngIcons')).toHaveLength(1);
+    expect(importedNames(source, 'DialogState')).toHaveLength(1);
+  }
+);
+
+it(
+  'given sibling statements supply every create/update symbol, when the step is generated, then no import is added',
+  () => {
+    const source = applyStep(new CreateUpdateStep(), createSupplied);
+    expectValidTypescript(source);
+    expect(source).toContain(createSupplied.trimEnd());
+    expect(importedNames(source, 'Book')).toHaveLength(1);
+    expect(importedNames(source, 'CreateBookRequest')).toHaveLength(1);
+    expect(importedNames(source, 'UpdateBookRequest')).toHaveLength(1);
+    expect(importedNames(source, 'BookCreateUpdateComponent')).toHaveLength(1);
+    expect(importedNames(source, 'DialogState')).toHaveLength(1);
+    expect(importedNames(source, 'PortalDialogService')).toHaveLength(1);
+  }
+);
+
 
 it.each<[string, StepName[]]>([
   ['details alone', ['details']],
@@ -90,7 +221,6 @@ it.each([
   );
   expect(source).toContain('this.performSearch(searchCriteria)');
 });
-
 it.each([
   [false, false],
   [true, false],

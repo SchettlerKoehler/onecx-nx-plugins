@@ -1,9 +1,24 @@
 import { Tree, names } from '@nx/devkit';
+import * as ts from 'typescript';
 
 import { safeReplace } from '@onecx/generator-utils';
 import { GeneratorStep } from '../../shared/generator.utils';
-import { missingSearchEffectsImports } from '../../shared/search-effects-imports';
+import {
+  missingSearchEffectsImports,
+  suppliedSymbols,
+} from '../../shared/search-effects-imports';
 import { CreateUpdateGeneratorSchema } from '../schema';
+import { createUpdateEffectsTemplate } from './search-effects-template';
+
+/** Module specifier the generated request types are imported under. */
+const generatedModule = 'src/app/shared/generated';
+
+/** Module specifiers the generated API barrel is imported under in effects files. */
+const generatedModules = [
+  generatedModule,
+  '../../../shared/generated',
+  '../../../../shared/generated',
+];
 
 interface SearchEffectsContext {
   featureFileName: string;
@@ -16,145 +31,6 @@ interface SearchEffectsContext {
   createRequestPropertyName: string;
   updateRequestPropertyName: string;
 }
-
-const createUpdateEffects = `
-      refreshSearchAfterCreateUpdate$ = createEffect(() => {
-        return this.actions$.pipe(
-          ofType(
-            {{resourcePropertyName}}SearchActions.create{{resourceClassName}}Succeeded,
-            {{resourcePropertyName}}SearchActions.update{{resourceClassName}}Succeeded
-          ),
-          concatLatestFrom(() => this.store.select({{resourcePropertyName}}SearchSelectors.selectCriteria)),
-          switchMap(([, searchCriteria]) => this.performSearch(searchCriteria))
-        );
-      });
-
-      editButtonClicked$ = createEffect(() => {
-      return this.actions$.pipe(
-        ofType({{resourcePropertyName}}SearchActions.edit{{resourceClassName}}ButtonClicked),
-        concatLatestFrom(() =>
-          this.store.select({{resourcePropertyName}}SearchSelectors.selectResults)
-        ),
-        map(([action, results]) => {
-          return results.find((item) => item.id == action.id);
-        }),
-        mergeMap((itemToEdit) => this.openEditDialog(itemToEdit)),
-        switchMap((dialogResult) => this.updateFromDialog(dialogResult)),
-        catchError((error) => {
-          this.messageService.error({
-            summaryKey: '{{resourceConstantName}}_CREATE_UPDATE.UPDATE.ERROR',
-          });
-          return of(
-            {{resourcePropertyName}}SearchActions.update{{resourceClassName}}Failed({
-              error,
-            })
-          );
-        })
-      );
-    });
-
-    private openEditDialog(itemToEdit: {{resourceClassName}} | undefined) {
-      return this.portalDialogService.openDialog<{{resourceClassName}} | undefined>(
-            '{{resourceConstantName}}_CREATE_UPDATE.UPDATE.HEADER',
-            {
-              type: {{resourceClassName}}CreateUpdateComponent,
-              inputs: {
-                vm: {
-                  itemToEdit,
-                }
-              },
-            },
-            '{{resourceConstantName}}_CREATE_UPDATE.UPDATE.FORM.SAVE',
-            '{{resourceConstantName}}_CREATE_UPDATE.UPDATE.FORM.CANCEL', {
-              baseZIndex: 100
-            }
-      );
-    }
-
-    private updateFromDialog(dialogResult: DialogState<{{resourceClassName}} | undefined> | null) {
-          if (!dialogResult || dialogResult.button == 'secondary') {
-            return of({{resourcePropertyName}}SearchActions.update{{resourceClassName}}Cancelled());
-          }
-          if (!dialogResult?.result) {
-            throw new Error('DialogResult was not set as expected!');
-          }
-          const itemToEditId = dialogResult.result.id;
-          const itemToEdit = {
-              dataObject: dialogResult.result
-          } as {{updateRequestName}};
-          return this.{{resourcePropertyName}}Service
-            .update{{resourceClassName}}ById({id: itemToEditId, {{updateRequestPropertyName}}: itemToEdit})
-            .pipe(
-              map(() => {
-                this.messageService.success({
-                  summaryKey: '{{resourceConstantName}}_CREATE_UPDATE.UPDATE.SUCCESS',
-                });
-                return {{resourcePropertyName}}SearchActions.update{{resourceClassName}}Succeeded();
-              })
-            );
-    }
-
-    createButtonClicked$ = createEffect(
-      () => {
-        return this.actions$.pipe(
-          ofType({{resourcePropertyName}}SearchActions.create{{resourceClassName}}ButtonClicked),
-          switchMap(() => this.openCreateDialog()),
-          switchMap((dialogResult) => this.createFromDialog(dialogResult)),
-          catchError((error) => {
-            this.messageService.error({
-              summaryKey: '{{resourceConstantName}}_CREATE_UPDATE.CREATE.ERROR',
-            });
-            return of(
-              {{resourcePropertyName}}SearchActions.create{{resourceClassName}}Failed({
-                error,
-              })
-            );
-          })
-        );
-      }
-    );
-
-    private openCreateDialog() {
-      return this.portalDialogService.openDialog<{{resourceClassName}} | undefined>(
-              '{{resourceConstantName}}_CREATE_UPDATE.CREATE.HEADER',
-              {
-                type: {{resourceClassName}}CreateUpdateComponent,
-                inputs: {
-                  vm: {
-                    itemToEdit: {},
-                  }
-                },
-              },
-              '{{resourceConstantName}}_CREATE_UPDATE.CREATE.FORM.SAVE',
-              '{{resourceConstantName}}_CREATE_UPDATE.CREATE.FORM.CANCEL', {
-                baseZIndex: 100
-              }
-      );
-    }
-
-    private createFromDialog(dialogResult: DialogState<{{resourceClassName}} | undefined> | null) {
-            if (!dialogResult || dialogResult.button == 'secondary') {
-              return of({{resourcePropertyName}}SearchActions.create{{resourceClassName}}Cancelled());
-            }
-            if (!dialogResult?.result) {
-              throw new Error('DialogResult was not set as expected!');
-            }
-            const toCreateItem = {
-              dataObject: dialogResult.result
-            } as {{createRequestName}};
-            return this.{{resourcePropertyName}}Service
-              .create{{resourceClassName}}({@@createRequestPropertyName@@: toCreateItem})
-              .pipe(
-                map(() => {
-                  this.messageService.success({
-                    summaryKey: '{{resourceConstantName}}_CREATE_UPDATE.CREATE.SUCCESS',
-                  });
-                  return {{resourcePropertyName}}SearchActions.create{{resourceClassName}}Succeeded();
-                })
-              );
-    }
-
-      searchByUrl$`;
 
 export class SearchEffectsStep
   implements GeneratorStep<CreateUpdateGeneratorSchema>
@@ -210,27 +86,72 @@ function getImports(
   content: string,
   context: SearchEffectsContext
 ): string {
-  const source = content;
-  const dialogImport = source.includes('inject(PortalDialogService)')
+  const source = parse(content);
+  const dialogImport = content.includes('inject(PortalDialogService)')
     ? ''
     : `import { PortalDialogService } from '@onecx/angular-accelerator';\n`;
-  const dialogStateImport = /import\s+(?:type\s*)?\{[^}]*\bDialogState\b[^}]*\}\s*from\s*['"]@onecx\/angular-accelerator['"]/.test(source)
+  const dialogStateImport = supplied(source, 'DialogState')
     ? ''
     : `import type { DialogState } from '@onecx/angular-accelerator';\n`;
-  const importExists = new RegExp(
-    `import\\s+(?:type\\s*)?\\{[^}]*\\b${context.resourceClassName}\\b[^}]*\\}\\s*from\\s*['"](?:src/app/shared/generated|\\.\\./\\.\\./\\.\\./shared/generated)['"]`
-  ).test(source);
-  const resourceImport = importExists ? '' : `${context.resourceClassName},`;
-  const effectsImports = missingSearchEffectsImports(source, context);
-  return effectsImports + dialogImport + dialogStateImport + `import type {
-        ${resourceImport}
-        ${context.createRequestName},
-        ${context.updateRequestName},
-      } from 'src/app/shared/generated';` + `import { ${context.resourceClassName}CreateUpdateComponent } from './dialogs/${context.resourceFileName}-create-update/${context.resourceFileName}-create-update.component';`;
+  return (
+    missingSearchEffectsImports(content, context) +
+    dialogImport +
+    dialogStateImport +
+    getRequestImport(source, context) +
+    getComponentImport(content, context)
+  );
+}
+
+/** Emits only the request symbols no existing import statement supplies yet. */
+function getRequestImport(
+  source: ts.SourceFile,
+  context: SearchEffectsContext
+): string {
+  const supplied = generatedSymbols(source);
+  const missing = [
+    context.resourceClassName,
+    context.createRequestName,
+    context.updateRequestName,
+  ].filter((symbol) => !supplied.has(symbol));
+  return missing.length
+    ? `import type {\n        ${missing.join(',\n        ')},\n      } from '${generatedModule}';`
+    : '';
+}
+
+function getComponentImport(
+  content: string,
+  context: SearchEffectsContext
+): string {
+  const component = `${context.resourceClassName}CreateUpdateComponent`;
+  return content.includes(`import { ${component} } from`)
+    ? ''
+    : `import { ${component} } from './dialogs/${context.resourceFileName}-create-update/${context.resourceFileName}-create-update.component';`;
+}
+
+function parse(content: string): ts.SourceFile {
+  return ts.createSourceFile(
+    'effects.ts',
+    content,
+    ts.ScriptTarget.Latest,
+    true
+  );
+}
+
+/** Symbols the generated module already provides, however the module is spelled. */
+function generatedSymbols(source: ts.SourceFile): Set<string> {
+  const supplied = new Set<string>();
+  for (const module of generatedModules) {
+    for (const symbol of suppliedSymbols(source, module)) supplied.add(symbol);
+  }
+  return supplied;
+}
+
+function supplied(source: ts.SourceFile, symbol: string): boolean {
+  return suppliedSymbols(source, '@onecx/angular-accelerator').has(symbol);
 }
 
 function getGeneratedEffects(context: SearchEffectsContext): string {
-  return createUpdateEffects
+  return createUpdateEffectsTemplate
     .replace(/\{\{(\w+)\}\}/g, (_match, key: string) => {
       return context[key as keyof SearchEffectsContext] ?? '';
     })

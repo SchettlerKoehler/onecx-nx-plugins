@@ -17,7 +17,7 @@ export function searchTestProviders(translations: Parameters<typeof provideTrans
     provideHttpClientTesting(),
     DialogService,
     PermissionService,
-    provideMockStore({ initialState: { <%= resourcePropertyName %>: { search: initialState } } }),
+    provideMockStore({ initialState: { <%= featurePropertyName %>: { search: initialState } } }),
     FormBuilder,
     provideUserServiceMock(),
     { provide: HAS_PERMISSION_CHECKER, useExisting: UserService },

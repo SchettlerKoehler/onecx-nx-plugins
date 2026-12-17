@@ -14,7 +14,7 @@ export function detailsTestProviders(translations: Parameters<typeof provideTran
     provideHttpClient(),
     provideHttpClientTesting(),
     PermissionService,
-    provideMockStore({ initialState: { <%= resourcePropertyName %>: { details: initialState } } }),
+    provideMockStore({ initialState: { <%= featurePropertyName %>: { details: initialState } } }),
     BreadcrumbService,
     { provide: ActivatedRoute, useValue: { snapshot: { data: {} } } },
     provideUserServiceMock(),

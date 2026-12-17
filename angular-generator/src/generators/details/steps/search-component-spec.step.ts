@@ -3,23 +3,8 @@ import { Tree, names } from '@nx/devkit';
 import { safeReplace } from '@onecx/generator-utils';
 import { GeneratorStep } from '../../shared/generator.utils';
 import { SearchGeneratorSchema } from '../../search/schema';
+import { ensureRowListGridDataImport } from '../../search/steps/row-list-grid-data-import';
 import { ensureSpecImport } from '../../shared/spec-import';
-
-function ensureRowListGridDataImport(
-  tree: Tree,
-  filePath: string,
-  resourceClassName: string
-): void {
-  const content = tree.exists(filePath) ? tree.read(filePath, 'utf8') : '';
-  if (content.includes('RowListGridData')) return;
-  safeReplace(
-    `Add RowListGridData import to ${resourceClassName}SearchComponent spec`,
-    filePath,
-    [/^/],
-    [`import { RowListGridData } from '@onecx/angular-accelerator';\n`],
-    tree
-  );
-}
 
 function createDetailsTestSnippet(resourcePropertyName: string): string {
   return `
@@ -58,7 +43,6 @@ export class SearchComponentTestsStep implements GeneratorStep<SearchGeneratorSc
   process(tree: Tree, options: SearchGeneratorSchema): void {
     const featureFileName = names(options.featureName).fileName;
     const resourceFileName = names(options.resource).fileName;
-    const resourceClassName = names(options.resource).className;
     const resourcePropertyName = names(options.resource).propertyName;
     const filePath = `src/app/${featureFileName}/pages/${resourceFileName}-search/${resourceFileName}-search.component.spec.ts`;
 
@@ -66,7 +50,7 @@ export class SearchComponentTestsStep implements GeneratorStep<SearchGeneratorSc
       symbol: `${resourcePropertyName}SearchActions`,
       module: `./${resourceFileName}-search.actions`,
     });
-    ensureRowListGridDataImport(tree, filePath, resourceClassName);
+    ensureRowListGridDataImport(tree, filePath);
     appendDetailsTest(tree, filePath, resourcePropertyName);
   }
   getTitle(): string {

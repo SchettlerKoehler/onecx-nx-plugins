@@ -11,30 +11,41 @@ function missingImport(
   source: ts.SourceFile,
   required: RequiredImport
 ): string {
-  const imported = new Set(
-    source.statements.flatMap((statement) =>
-      valueImports(statement, required.module)
-    )
-  );
+  const imported = suppliedSymbols(source, required.module);
   const missing = required.symbols.filter((symbol) => !imported.has(symbol));
   return missing.length
     ? `import { ${missing.join(', ')} } from '${required.module}';\n`
     : '';
 }
 
-function valueImports(statement: ts.Statement, module: string): string[] {
-  if (
-    !ts.isImportDeclaration(statement) ||
-    !ts.isStringLiteral(statement.moduleSpecifier) ||
-    statement.moduleSpecifier.text !== module ||
-    statement.importClause?.isTypeOnly
-  )
-    return [];
+/** Collects every symbol a module already provides, type-only and aliased included. */
+export function suppliedSymbols(
+  source: ts.SourceFile,
+  module: string
+): Set<string> {
+  const supplied = new Set<string>();
+  for (const statement of source.statements) {
+    if (ts.isImportDeclaration(statement) && importsFrom(statement, module)) {
+      for (const name of namedImports(statement)) supplied.add(name);
+    }
+  }
+  return supplied;
+}
+
+function importsFrom(
+  statement: ts.ImportDeclaration,
+  module: string
+): boolean {
+  return (
+    ts.isStringLiteral(statement.moduleSpecifier) &&
+    statement.moduleSpecifier.text === module
+  );
+}
+
+function namedImports(statement: ts.ImportDeclaration): string[] {
   const bindings = statement.importClause?.namedBindings;
   return bindings && ts.isNamedImports(bindings)
-    ? bindings.elements
-        .filter((element) => !element.isTypeOnly)
-        .map((element) => element.name.text)
+    ? bindings.elements.map((element) => element.name.text)
     : [];
 }
 

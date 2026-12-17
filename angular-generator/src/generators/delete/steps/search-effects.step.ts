@@ -1,9 +1,22 @@
 import { Tree, names } from '@nx/devkit';
+import * as ts from 'typescript';
 
 import { safeReplace } from '@onecx/generator-utils';
 import { GeneratorStep } from '../../shared/generator.utils';
-import { missingSearchEffectsImports } from '../../shared/search-effects-imports';
+import {
+  missingSearchEffectsImports,
+  suppliedSymbols,
+} from '../../shared/search-effects-imports';
 import { DeleteGeneratorSchema } from '../schema';
+
+const iconsModule = '@openng/optimus-ui/api';
+
+/** Module specifiers the generated API barrel is imported under in effects files. */
+const generatedModules = [
+  'src/app/shared/generated',
+  '../../../shared/generated',
+  '../../../../shared/generated',
+];
 
 interface SearchEffectsContext {
   featureFileName: string;
@@ -132,17 +145,14 @@ function getEffectsPath(context: SearchEffectsContext): string {
   return `src/app/${context.featureFileName}/pages/${context.resourceFileName}-search/${context.resourceFileName}-search.effects.ts`;
 }
 
-function getImports(
-  content: string,
-  context: SearchEffectsContext
-): string {
-  const source = content;
+function getImports(content: string, context: SearchEffectsContext): string {
+  const source = parse(content);
   return (
-    missingSearchEffectsImports(source, context, ['filter']) +
-    getDialogImport(source) +
+    missingSearchEffectsImports(content, context, ['filter']) +
+    getDialogImport(content) +
     getDialogStateImport(source) +
     getResourceImport(source, context) +
-    `import { OpenngIcons } from '@openng/optimus-ui/api';`
+    getIconImport(source)
   );
 }
 
@@ -152,24 +162,45 @@ function getDialogImport(content: string): string {
     : `import { PortalDialogService } from '@onecx/angular-accelerator';\n`;
 }
 
-function getDialogStateImport(content: string): string {
-  return /import\s+(?:type\s*)?\{[^}]*\bDialogState\b[^}]*\}\s*from\s*['"]@onecx\/angular-accelerator['"]/.test(
-    content
-  )
+function getDialogStateImport(source: ts.SourceFile): string {
+  return acceleratorSupplies(source, 'DialogState')
     ? ''
     : `import type { DialogState } from '@onecx/angular-accelerator';\n`;
 }
 
 function getResourceImport(
-  content: string,
+  source: ts.SourceFile,
   context: SearchEffectsContext
 ): string {
-  const resourceExists = new RegExp(
-    `import\\s+(?:type\\s*)?\\{[^}]*\\b${context.resourceName}\\b[^}]*\\}\\s*from\\s*['"](?:src/app/shared/generated|\\.\\./\\.\\./\\.\\./shared/generated)['"]`
-  ).test(content);
-  return resourceExists
+  return generatedSupplies(source, context.resourceName)
     ? ''
     : `import type { ${context.resourceName} } from 'src/app/shared/generated';`;
+}
+
+function getIconImport(source: ts.SourceFile): string {
+  return suppliedSymbols(source, iconsModule).has('OpenngIcons')
+    ? ''
+    : `import { OpenngIcons } from '${iconsModule}';`;
+}
+
+function parse(content: string): ts.SourceFile {
+  return ts.createSourceFile(
+    'effects.ts',
+    content,
+    ts.ScriptTarget.Latest,
+    true
+  );
+}
+
+/** True when any import statement of the generated barrel supplies the symbol. */
+function generatedSupplies(source: ts.SourceFile, symbol: string): boolean {
+  return generatedModules.some((module) =>
+    suppliedSymbols(source, module).has(symbol)
+  );
+}
+
+function acceleratorSupplies(source: ts.SourceFile, symbol: string): boolean {
+  return suppliedSymbols(source, '@onecx/angular-accelerator').has(symbol);
 }
 
 function getGeneratedEffects(context: SearchEffectsContext): string {

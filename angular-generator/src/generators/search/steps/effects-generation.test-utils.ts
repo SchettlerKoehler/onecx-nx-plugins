@@ -115,6 +115,28 @@ export function expectValidTypescript(source: string) {
   expect(importedNames.length).toBe(new Set(importedNames).size);
 }
 
+/** Returns the names bound by named import statements for a symbol. */
+export function importedNames(source: string, symbol: string): string[] {
+  const file = ts.createSourceFile(
+    'effects.ts',
+    source,
+    ts.ScriptTarget.Latest,
+    true
+  );
+  const bound: string[] = [];
+  for (const statement of file.statements) {
+    if (!ts.isImportDeclaration(statement)) continue;
+    const named = statement.importClause?.namedBindings;
+    if (!named || !ts.isNamedImports(named)) continue;
+    bound.push(
+      ...named.elements
+        .filter((element) => element.name.text === symbol)
+        .map((element) => element.name.text)
+    );
+  }
+  return bound;
+}
+
 /** Checks generated action event names are present and unique. */
 export function expectUniqueActionEvents(actions: string) {
   const target = ts.ScriptTarget.Latest;

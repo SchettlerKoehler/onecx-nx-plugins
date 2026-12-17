@@ -7,7 +7,7 @@ import {
   readTreeFile,
 } from './window-message-mock.test-utils';
 
-const featureOptions = {
+export const featureOptions = {
   featureFileName: 'books',
   featurePropertyName: 'books',
   featureClassName: 'Books',

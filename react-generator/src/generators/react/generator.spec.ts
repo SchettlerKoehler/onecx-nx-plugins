@@ -200,3 +200,37 @@ it('given Copilot and PrimeFlex, when generated, then Tailwind guidance is omitt
     )
   ).toBe(false);
 }, 60000);
+
+it('given Copilot and Tailwind styling, when generated, then the Tailwind styling rule ships', async () => {
+  const tree = createTreeWithEmptyWorkspace();
+  await reactGenerator(tree, {
+    name: 'example',
+    styles: 'tailwind',
+    aiTool: 'copilot',
+  });
+  expect(
+    tree.read(
+      '.github/instructions/frontend-styling-tailwind.instructions.md',
+      'utf8'
+    )
+  ).toContain('## FRONTEND');
+}, 60000);
+
+it('given Copilot and PrimeFlex styling, when generated, then no styling rule ships', async () => {
+  const tree = createTreeWithEmptyWorkspace();
+  await reactGenerator(tree, {
+    name: 'example',
+    styles: 'primeflex',
+    aiTool: 'copilot',
+  });
+  expect(
+    tree.exists(
+      '.github/instructions/frontend-styling-tailwind.instructions.md'
+    )
+  ).toBe(false);
+  expect(
+    tree.exists(
+      '.github/instructions/frontend-styling-primeflex.instructions.md'
+    )
+  ).toBe(false);
+}, 60000);

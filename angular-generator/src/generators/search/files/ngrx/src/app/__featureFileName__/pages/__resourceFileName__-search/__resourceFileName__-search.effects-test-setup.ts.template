@@ -43,7 +43,7 @@ function providers(mocks: ReturnType<typeof createMocks>) {
   return [
     <%= resourceClassName %>SearchEffects,
     provideRouter([]),
-    provideMockStore({ initialState: { <%= resourceClassName %>Search: initialState } }),
+    provideMockStore({ initialState: { <%= featurePropertyName %>: { search: initialState } } }),
     provideMockActions(() => mocks.actions$),
     { provide: ActivatedRoute, useValue: mocks.route },
     { provide: Router, useValue: mocks.router },
