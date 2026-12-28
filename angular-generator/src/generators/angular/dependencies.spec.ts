@@ -1,0 +1,40 @@
+import { Tree, readJson } from '@nx/devkit';
+import { createTreeWithEmptyWorkspace } from '@nx/devkit/testing';
+
+import ngrxGenerator from '../ngrx/generator';
+import { addGeneratorDependencies } from './dependencies';
+
+/**
+ * NgRx versions independently of Angular. This is a published release of the
+ * line supporting Angular 22; an Angular patch version such as 22.2.x is not.
+ */
+const PUBLISHED_NGRX_RANGE = '^22.0.1';
+
+describe('NgRx versions of the generated application', () => {
+  it('are installable when declared by the angular generator', () => {
+    const tree = createTreeWithEmptyWorkspace();
+
+    addGeneratorDependencies(tree, { name: 'test-app', standalone: false });
+
+    expectInstallableNgrx(tree, 6);
+  });
+
+  it('are installable when the ngrx generator extends an existing app', async () => {
+    const tree = createTreeWithEmptyWorkspace();
+
+    await ngrxGenerator(tree, { name: 'test-app', skipInitAngular: true });
+
+    expectInstallableNgrx(tree, 5);
+  });
+});
+
+function expectInstallableNgrx(tree: Tree, packageCount: number): void {
+  const ranges = Object.entries<string>(
+    readJson(tree, 'package.json').dependencies
+  ).filter(([name]) => name.startsWith('@ngrx/'));
+
+  expect(ranges).toHaveLength(packageCount);
+  for (const [name, range] of ranges) {
+    expect([name, range]).toEqual([name, PUBLISHED_NGRX_RANGE]);
+  }
+}

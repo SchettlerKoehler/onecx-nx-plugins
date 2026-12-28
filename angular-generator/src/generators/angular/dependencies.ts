@@ -6,6 +6,8 @@ const ONECX_LIBRARY_VERSION = '^9.2.0';
 const OPTIMUS_VERSION = '^2.0.2';
 const ANGULAR_VERSION = '^22.2.3';
 const NX_VERSION = '24.1.1';
+// NgRx releases independently of Angular, so ANGULAR_VERSION does not apply.
+export const NGRX_VERSION = '^22.0.1';
 
 /**
  * The dependencies the generated application declares, grouped by what they
@@ -59,7 +61,7 @@ function platformDependencies(): Record<string, string> {
 function angularRuntimeDependencies(): Record<string, string> {
   return {
     ...familyDependencies(ANGULAR_PACKAGES, '@angular/', ANGULAR_VERSION),
-    ...familyDependencies(NGRX_PACKAGES, '@ngrx/', ANGULAR_VERSION),
+    ...familyDependencies(NGRX_PACKAGES, '@ngrx/', NGRX_VERSION),
     ...familyDependencies(OPTIMUS_PACKAGES, '@openng/', OPTIMUS_VERSION),
     ...uiDependencies(),
   };
