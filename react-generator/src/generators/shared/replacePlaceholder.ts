@@ -3,13 +3,6 @@ import { tsquery } from '@phenomnomnominal/tsquery';
 import { Node, ScriptKind } from 'typescript';
 import { GeneratorStepError } from './generator.utils';
 
-interface ReplacePlaceholderOptions {
-  routePath?: string;
-  find?: string | RegExp;
-  replaceWith?: string;
-  goal?: string;
-}
-
 const featurePlaceholderRegex =
   /<div>\s*[^<]*feature - add pages using search generator or other generators\s*<\/div>/;
 
@@ -43,138 +36,99 @@ function findRouteArray(ast: Node): Node | undefined {
   );
 }
 
-/**
- * Registers a generated page in a feature's `index.tsx` barrel file by adding the
- * page import and replacing the `<div>` placeholder with the page component.
- *
- * @param tree - The Nx `Tree`.
- * @param indexFilePath - Path to the feature `index.tsx`.
- * @param pageComponent - The page component name to render (e.g. `BookSearchPage`).
- * @param importLine - The full import statement for the page component.
- */
-export function replacePlaceholder(
+/** The page to show and how the file imports it. */
+interface Page {
+  component: string;
+  importLine: string;
+}
+
+interface Route extends Page {
+  path: string;
+}
+
+interface Failure {
+  content: string;
+  goal: string;
+  problem: string;
+}
+
+function withImport(content: string, importLine: string): string {
+  return content.includes(importLine) ? content : `${importLine}\n${content}`;
+}
+
+/** Keeps the content and puts a request to finish the change by hand on top. */
+function annotateFailure(tree: Tree, path: string, failure: Failure): void {
+  const comment = `// Generator Failure occurred!\n// The goal of the generation was to: ${failure.goal}\n//\n// ${failure.problem}\n//\n// Please perform the replacement manually.\n`;
+  tree.write(path, `${comment}\n${failure.content}`);
+}
+
+/** Shows the page in place of the placeholder of a feature barrel. */
+export function replaceFeaturePlaceholder(
   tree: Tree,
   indexFilePath: string,
-  pageComponent: string,
-  importLine: string,
-  optionsOrRoutePath?: string | ReplacePlaceholderOptions
+  page: Page
 ): void {
-  if (!tree.exists(indexFilePath)) {
-    return;
-  }
-
-  const content = tree.read(indexFilePath, 'utf8');
-  if (!content) {
-    return;
-  }
-
-  const options: ReplacePlaceholderOptions =
-    typeof optionsOrRoutePath === 'string'
-      ? { routePath: optionsOrRoutePath }
-      : optionsOrRoutePath ?? {};
-
-  const routePath = options.routePath;
-
-  const withImport = importLine
-    ? content.includes(importLine)
-      ? content
-      : `${importLine}\n${content}`
-    : content;
-
-  if (options.find && options.replaceWith !== undefined) {
-    const updatedContent = withImport.replace(options.find, options.replaceWith);
-    if (updatedContent === withImport) {
-      const goal = options.goal ?? 'Apply replacement';
-      const comment = `// Generator Failure occurred!\n// The goal of the generation was to: ${goal}\n//\n// Could not find expected pattern for replacement.\n//\n// Please perform the replacement manually.\n`;
-      tree.write(indexFilePath, `${comment}\n${withImport}`);
-      return;
-    }
-
-    tree.write(indexFilePath, updatedContent);
-    return;
-  }
-
-  if (routePath) {
-    const ast = tsquery.ast(withImport, indexFilePath, ScriptKind.TSX);
-    const routeArray = findRouteArray(ast);
-
-    if (!routeArray) {
-      const comment = `// Generator Failure occurred!\n// The goal of the generation was to: Add route for ${pageComponent}\n//\n// Could not find the route array.\n//\n// Please perform the replacement manually.\n`;
-      tree.write(indexFilePath, `${comment}\n${withImport}`);
-      return;
-    }
-
-    const routeArrayText = routeArray.getText();
-    if (
-      routeArrayText.includes(`path: \`\${href}/${routePath}\``) ||
-      routeArrayText.includes(`element: <${pageComponent} />`)
-    ) {
-      tree.write(indexFilePath, withImport);
-      return;
-    }
-
-    const routeToAdd = `    {\n      path: \`\${href}/${routePath}\`,\n      element: <${pageComponent} />,\n      handle: {},\n    }`;
-    const routeArrayEnd = routeArray.getEnd();
-    const beforeArray = withImport.substring(0, routeArrayEnd);
-    const afterArray = withImport.substring(routeArrayEnd);
-    const closingBracketPos = beforeArray.lastIndexOf(']');
-    const beforeElement = beforeArray.substring(0, closingBracketPos);
-    const afterElement = beforeArray.substring(closingBracketPos);
-    const needsComma =
-      !beforeElement.trim().endsWith(',') &&
-      !beforeElement.trim().endsWith('[');
-    const separator = needsComma ? ',\n' : '\n';
-
-    tree.write(
-      indexFilePath,
-      `${beforeElement}${separator}${routeToAdd}${afterElement}${afterArray}`
-    );
-    return;
-  }
-
-  if (withImport.includes(`<${pageComponent}`)) {
-    return;
-  }
-
-  if (featurePlaceholderRegex.test(withImport)) {
-    const replaced = withImport.replace(
-      featurePlaceholderRegex,
-      `<${pageComponent} />`
-    );
-    tree.write(indexFilePath, replaced);
-    return;
-  }
-
-  const ast = tsquery.ast(withImport, indexFilePath, ScriptKind.TSX);
-  const strictPlaceholders = tsquery(
-    ast,
-    'JsxElement:has(> JsxOpeningElement > Identifier[name="div"])'
+  const content = withImport(tree.read(indexFilePath, 'utf8'), page.importLine);
+  tree.write(
+    indexFilePath,
+    content.replace(featurePlaceholderRegex, `<${page.component} />`)
   );
-  const broadPlaceholders = tsquery(
-    ast,
-    'JsxElement:has(JsxOpeningElement Identifier[name="div"])'
-  );
-  const placeholder = strictPlaceholders[0] ?? broadPlaceholders[0];
+}
 
-  if (!placeholder) {
-    const comment = `// Generator Failure occurred!
-// The goal of the generation was to: Replace the <div> placeholder with ${pageComponent}
-//
-// Could not find the <div> placeholder element to replace.
-//
-// Please perform the replacement manually.
-`;
-    tree.write(indexFilePath, `${comment}\n${withImport}`);
-    console.error(
-      `Error: Could not replace the placeholder. Review the file for more information: ${indexFilePath}`
-    );
+/** Replaces `find`, or annotates the file if there is nothing to replace. */
+export function replaceOrAnnotate(
+  tree: Tree,
+  path: string,
+  change: { find: string | RegExp; replaceWith: string; goal: string }
+): void {
+  const content = tree.read(path, 'utf8');
+  const updated = content.replace(change.find, change.replaceWith);
+  if (updated === content) {
+    const problem = 'Could not find expected pattern for replacement.';
+    annotateFailure(tree, path, { content, goal: change.goal, problem });
+    return;
+  }
+  tree.write(path, updated);
+}
+
+function appendRoute(content: string, routes: Node, route: Route): string {
+  const entry = `    {\n      path: \`\${href}/${route.path}\`,\n      element: <${route.component} />,\n      handle: {},\n    }`;
+  const closingBracket = content.lastIndexOf(']', routes.getEnd());
+  const before = content.substring(0, closingBracket);
+  const separator = /[,[]\s*$/.test(before) ? '\n' : ',\n';
+  return `${before}${separator}${entry}${content.substring(closingBracket)}`;
+}
+
+function isRegistered(routes: Node, route: Route): boolean {
+  const text = routes.getText();
+  return (
+    text.includes(`path: \`\${href}/${route.path}\``) ||
+    text.includes(`element: <${route.component} />`)
+  );
+}
+
+/**
+ * Registers a page in the routes of the router, unless the router already has
+ * its path or element. Does nothing without a router.
+ */
+export function addRoute(tree: Tree, routerPath: string, route: Route): void {
+  const current = tree.read(routerPath, 'utf8');
+  if (!current) {
     return;
   }
 
-  const updatedContent =
-    withImport.slice(0, placeholder.getStart(ast)) +
-    `<${pageComponent} />` +
-    withImport.slice(placeholder.getEnd());
+  const content = withImport(current, route.importLine);
+  const ast = tsquery.ast(content, routerPath, ScriptKind.TSX);
+  const routes = findRouteArray(ast);
+  if (!routes) {
+    const goal = `Add route for ${route.component}`;
+    const problem = 'Could not find the route array.';
+    annotateFailure(tree, routerPath, { content, goal, problem });
+    return;
+  }
 
-  tree.write(indexFilePath, updatedContent);
+  tree.write(
+    routerPath,
+    isRegistered(routes, route) ? content : appendRoute(content, routes, route)
+  );
 }

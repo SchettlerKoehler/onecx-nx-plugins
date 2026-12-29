@@ -17,53 +17,41 @@ export class GeneralOpenAPIStep
     const apiUtil = openBffContract(tree);
     apiUtil
       .tags()
-      .add(
-        `${propertyName}`,
-        {
-          name: `${propertyName}`,
-          description: `Managing ${resource} items`,
-        },
-        {
-          existStrategy: 'skip',
-        }
-      )
+      .add(`${propertyName}`, {
+        name: `${propertyName}`,
+        description: `Managing ${resource} items`,
+      })
       .done()
       .schemas()
-      .set(
-        `${resource}`,
-        {
-          type: 'object',
-          required: ['id'],
-          properties: {
-            modificationCount: {
-              type: 'integer',
-              format: 'int32',
-            },
-            creationDate: {
-              $ref: '#/components/schemas/OffsetDateTime',
-            },
-            creationUser: {
-              type: 'string',
-              readOnly: true,
-            },
-            modificationDate: {
-              $ref: '#/components/schemas/OffsetDateTime',
-            },
-            modificationUser: {
-              type: 'string',
-              readOnly: true,
-            },
-            id: {
-              type: 'string',
-              readOnly: true,
-            },
-            [COMMENT_KEY]: 'ACTION E: Add entity properties',
+      .set(`${resource}`, {
+        type: 'object',
+        required: ['id'],
+        properties: {
+          modificationCount: {
+            type: 'integer',
+            format: 'int32',
           },
+          creationDate: {
+            $ref: '#/components/schemas/OffsetDateTime',
+          },
+          creationUser: {
+            type: 'string',
+            readOnly: true,
+          },
+          modificationDate: {
+            $ref: '#/components/schemas/OffsetDateTime',
+          },
+          modificationUser: {
+            type: 'string',
+            readOnly: true,
+          },
+          id: {
+            type: 'string',
+            readOnly: true,
+          },
+          [COMMENT_KEY]: 'ACTION E: Add entity properties',
         },
-        {
-          existStrategy: 'skip',
-        }
-      )
+      })
       .done();
 
     saveBffContract(tree, apiUtil);

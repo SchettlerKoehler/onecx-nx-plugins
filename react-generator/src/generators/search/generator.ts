@@ -4,7 +4,6 @@ import {
   GeneratorCallback,
   joinPathFragments,
   names,
-  readJson,
   Tree,
 } from '@nx/devkit';
 import * as ora from 'ora';
@@ -17,9 +16,8 @@ import {
   addPostGenerationTools,
   runPostGeneration,
 } from '../shared/post-generation';
-import processParams, {
-  GeneratorParameter,
-} from '../shared/parameters.utils';
+import { assertReactProject } from '../shared/assert-react-project';
+import processParams, { GeneratorParameter } from '../shared/parameters.utils';
 import { GeneralOpenAPIStep } from './steps/general-openapi.step';
 import { GeneralPermissionsStep } from './steps/general-permissions.step';
 import { GeneralTranslationsStep } from './steps/general-translations.step';
@@ -94,17 +92,7 @@ export async function searchGenerator(
     `Adding React search to feature "${options.featureName}"`
   ).start();
 
-  const pkg = readJson(tree, 'package.json');
-  const deps = {
-    ...(pkg.dependencies ?? {}),
-    ...(pkg.devDependencies ?? {}),
-  };
-  const isReact = !!Object.keys(deps).find((k) => k.includes('react'));
-
-  if (!isReact) {
-    spinner.fail('Currently only React projects are supported.');
-    throw new Error('Currently only React projects are supported.');
-  }
+  assertReactProject(tree, spinner);
 
   const directory = '.';
   const featureNames = names(options.featureName);
@@ -169,7 +157,7 @@ export async function searchGenerator(
   generatorProcessor.addStep(new GeneralTranslationsStep());
   generatorProcessor.addStep(new GeneralOpenAPIStep());
   generatorProcessor.addStep(new GeneralPermissionsStep());
-  await generatorProcessor.run(tree, options, spinner, true);
+  await generatorProcessor.run(tree, options, spinner);
 
   addPostGenerationTools(tree);
   await formatFiles(tree);

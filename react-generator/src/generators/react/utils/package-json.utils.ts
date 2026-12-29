@@ -12,10 +12,9 @@ export function addBaseToPackageJson(
     pkgJson.license = 'Apache-2.0';
 
     const pluginKey = '@onecx/react-generator';
-    const pluginVersion = pkgJson.dependencies?.[pluginKey];
+    const pluginVersion = pkgJson.dependencies[pluginKey];
     if (pluginVersion) {
       delete pkgJson.dependencies[pluginKey];
-      pkgJson.devDependencies = pkgJson.devDependencies ?? {};
       pkgJson.devDependencies[pluginKey] = pluginVersion;
     }
 
@@ -32,7 +31,7 @@ export function overrideWithDirectDependency(tree: Tree, name: string) {
   updateJson(tree, 'package.json', (pkgJson) => {
     pkgJson.overrides = {
       ...pkgJson.overrides,
-      [name]: pkgJson.dependencies?.[name] ?? pkgJson.devDependencies[name],
+      [name]: pkgJson.dependencies[name] ?? pkgJson.devDependencies[name],
     };
     return pkgJson;
   });

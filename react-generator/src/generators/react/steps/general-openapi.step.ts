@@ -13,10 +13,6 @@ export class GeneralOpenAPIStep implements GeneratorStep<ReactGeneratorSchema> {
       'utf8'
     );
 
-    if (!bffOpenApiContent) {
-      return;
-    }
-
     const { bffName } = applicationNames(options);
 
     const apiUtil = new OpenAPIUtil(bffOpenApiContent);
@@ -32,9 +28,5 @@ export class GeneralOpenAPIStep implements GeneratorStep<ReactGeneratorSchema> {
   }
   getTitle(): string {
     return 'Adapting OpenAPI';
-  }
-
-  isApplicable(): boolean {
-    return true;
   }
 }

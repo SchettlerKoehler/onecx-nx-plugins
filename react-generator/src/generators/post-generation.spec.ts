@@ -5,6 +5,7 @@ import { execSync } from 'child_process';
 
 import reactGenerator from './react/generator';
 import featureGenerator from './feature/generator';
+import detailsGenerator from './detail/generator';
 import pageGenerator from './page/generator';
 import searchGenerator from './search/generator';
 
@@ -106,6 +107,18 @@ describe('steps after generation', () => {
 
     const run = commands(
       await searchGenerator(committed, { featureName: 'book' } as never)
+    );
+
+    expect(run[0]).toBe('npm run apigen');
+  });
+
+  it('given a generated client, when details change the contract, then the client is generated again', async () => {
+    const tree = await createApp();
+    await featureGenerator(tree, { name: 'book' } as never);
+    const committed = committedState(tree);
+
+    const run = commands(
+      await detailsGenerator(committed, { featureName: 'book' } as never)
     );
 
     expect(run[0]).toBe('npm run apigen');

@@ -3,7 +3,7 @@ import { Tree, names } from '@nx/devkit';
 import { GeneratorStep } from '../../shared/generator.utils';
 import {
   hasFeaturePlaceholder,
-  replacePlaceholder,
+  replaceFeaturePlaceholder,
 } from '../../shared/replacePlaceholder';
 import { ReactPageGeneratorSchema } from '../schema';
 
@@ -20,8 +20,11 @@ export class ReactFeaturePageRegistrationStep
     const importLine = `import { ${pageComponent} } from './${pageFileName}/${pageFileName}.page';`;
 
     // The page has its own route; it only takes over an unused feature start view
-    if (hasFeaturePlaceholder(tree.read(indexFilePath, 'utf8') ?? '')) {
-      replacePlaceholder(tree, indexFilePath, pageComponent, importLine);
+    if (hasFeaturePlaceholder(tree.read(indexFilePath, 'utf8'))) {
+      replaceFeaturePlaceholder(tree, indexFilePath, {
+        component: pageComponent,
+        importLine,
+      });
     }
   }
 
