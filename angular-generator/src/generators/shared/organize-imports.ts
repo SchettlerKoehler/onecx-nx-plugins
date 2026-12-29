@@ -36,7 +36,8 @@ function organizeImports(fileName: string, content: string): string {
   });
   const [changes] = service.organizeImports(
     { type: 'file', fileName },
-    {},
+    // Without settings, merged imports lose the space after each comma.
+    ts.getDefaultFormatCodeSettings('\n'),
     { quotePreference: 'single' }
   );
   service.dispose();
