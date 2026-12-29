@@ -4,6 +4,7 @@ import { GeneratorStep } from '../../shared/generator.utils';
 import { safeReplace } from '@onecx/generator-utils';
 import { CreateUpdateGeneratorSchema } from '../schema';
 import { ensureSpecImport } from '../../shared/spec-import';
+import { ensureSpecVariables } from '../../shared/spec-variables';
 
 function ensureSearchTestSetupImport(
   tree: Tree,
@@ -43,6 +44,10 @@ function ensureSearchTestImports(
     module: `./${fileName}-search.selectors`,
   });
   ensureSearchTestSetupImport(tree, filePath, options);
+  ensureSpecVariables(tree, filePath, {
+    store: 'store',
+    [`${propertyName}Search`]: 'search',
+  });
 }
 
 export class SearchTestsStep

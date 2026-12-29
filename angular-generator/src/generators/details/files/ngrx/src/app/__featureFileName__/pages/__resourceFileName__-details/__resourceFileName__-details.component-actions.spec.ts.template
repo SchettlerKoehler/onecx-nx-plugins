@@ -2,8 +2,8 @@ import { ofType } from '@ngrx/effects';
 import { OpenngIcons } from '@openng/optimus-ui/api';
 import { mockWindowEvents } from '../../../testing/window-message.mock';
 import { <%= resourcePropertyName %>DetailsActions } from './<%= resourceFileName %>-details.actions';
-import { select<%= resourceClassName %>DetailsViewModel } from './<%= resourceFileName %>-details.selectors';
-import { baseDetailsViewModel, setupDetailsComponent } from './<%= resourceFileName %>-details.component-test-setup';
+<% if(editMode) { %>import { select<%= resourceClassName %>DetailsViewModel } from './<%= resourceFileName %>-details.selectors';
+<% } %>import { <% if(editMode) { %>baseDetailsViewModel, <% } %>setupDetailsComponent } from './<%= resourceFileName %>-details.component-test-setup';
 
 let context: Awaited<ReturnType<typeof setupDetailsComponent>>;
 let restoreWindowEvents: () => void;

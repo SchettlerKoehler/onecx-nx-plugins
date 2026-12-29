@@ -4,10 +4,23 @@ import { GeneratorStep } from '../../shared/generator.utils';
 import { safeReplace } from '@onecx/generator-utils';
 import { SearchGeneratorSchema } from '../../search/schema';
 import { writeSearchEffectSuites } from '../../shared/search-effects-spec';
+import {
+  isAlreadyGenerated,
+  searchPageFile,
+} from '../../shared/already-generated';
 
 export class SearchEffectsSpecStep
   implements GeneratorStep<SearchGeneratorSchema>
 {
+  isApplied(tree: Tree, options: SearchGeneratorSchema): boolean {
+    // Split suites are never overwritten, so only the single spec can repeat.
+    return isAlreadyGenerated(
+      tree,
+      searchPageFile(options, 'effects.spec.ts'),
+      "describe('navigateToOrderDetailsPage$'"
+    );
+  }
+
   process(tree: Tree, options: SearchGeneratorSchema): void {
     const featureFileName = names(options.featureName).fileName;
     const resourceFileName = names(options.resource).fileName;

@@ -4,7 +4,7 @@ import { AngularGeneratorSchema } from './schema';
 
 const ONECX_LIBRARY_VERSION = '^9.2.0';
 const OPTIMUS_VERSION = '^2.0.2';
-const ANGULAR_VERSION = '^22.2.3';
+export const ANGULAR_VERSION = '^22.2.3';
 const NX_VERSION = '24.1.1';
 // NgRx releases independently of Angular, so ANGULAR_VERSION does not apply.
 export const NGRX_VERSION = '^22.0.1';

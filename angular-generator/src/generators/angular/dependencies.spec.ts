@@ -2,7 +2,7 @@ import { Tree, readJson } from '@nx/devkit';
 import { createTreeWithEmptyWorkspace } from '@nx/devkit/testing';
 
 import ngrxGenerator from '../ngrx/generator';
-import { addGeneratorDependencies } from './dependencies';
+import { ANGULAR_VERSION, addGeneratorDependencies } from './dependencies';
 
 /**
  * NgRx versions independently of Angular. This is a published release of the
@@ -46,5 +46,5 @@ it('given the builder schematics, when dependencies are declared, then only patc
 
   expect(
     readJson(tree, 'package.json').devDependencies['@schematics/angular']
-  ).toBe('~22.2.3');
+  ).toBe(`~${ANGULAR_VERSION.replace('^', '')}`);
 });

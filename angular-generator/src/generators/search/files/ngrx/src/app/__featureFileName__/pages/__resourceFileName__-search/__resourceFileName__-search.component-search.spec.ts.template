@@ -1,9 +1,8 @@
 import { ofType } from '@ngrx/effects';
-import { ColumnType, DiagramType } from '@onecx/angular-accelerator';
+import { DiagramType } from '@onecx/angular-accelerator';
 import type { DiagramComponentState, InteractiveDataViewComponentState } from '@onecx/angular-accelerator';
 import { <%= resourcePropertyName %>SearchActions } from './<%= resourceFileName %>-search.actions';
-import { select<%= resourceClassName %>SearchViewModel } from './<%= resourceFileName %>-search.selectors';
-import { base<%= resourceClassName %>SearchViewModel, setupSearchComponent, setupSearchWindow } from './<%= resourceFileName %>-search.component-test-setup';
+import { setupSearchComponent, setupSearchWindow } from './<%= resourceFileName %>-search.component-test-setup';
 
 let context: Awaited<ReturnType<typeof setupSearchComponent>>;
 let restoreWindow: () => void;
