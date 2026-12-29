@@ -444,19 +444,21 @@ describe('react app', () => {
     expect(contradictions).toEqual([]);
   });
 
-  it('given a generated app, when its versions are upgraded, then only axios and vitest have an override to change too', async () => {
+  // the plugin depends on an older Nx, which would otherwise be installed too
+  it('given a generated app, when installed, then every Nx package of the plugin uses the version of the app', async () => {
     const tree = await createApp();
-    await feature(tree);
-    await search(tree);
 
-    const pkg = readJson(tree, 'package.json');
+    const { overrides, devDependencies } = readJson(tree, 'package.json');
 
-    const direct = { ...pkg.dependencies, ...pkg.devDependencies };
-    expect(
-      Object.keys(pkg.overrides)
-        .filter((name) => direct[name])
-        .sort()
-    ).toEqual(['axios', 'vitest']);
+    const nx = Object.keys(overrides).filter((name) => name.startsWith('@nx/'));
+    expect(nx.sort()).toEqual(
+      ['devkit', 'eslint', 'eslint-plugin', 'js', 'react', 'vite', 'web'].map(
+        (name) => `@nx/${name}`
+      )
+    );
+    expect(new Set(nx.map((name) => overrides[name]))).toEqual(
+      new Set([devDependencies.nx])
+    );
   });
 
   it('given a newer axios in the app, when a search is added, then the override follows it', async () => {
@@ -478,12 +480,12 @@ describe('react app', () => {
     ['AGENTS.md', 'copilot'],
     ['AGENTS.md', 'none'],
   ] as const)(
-    'given %s for %s, when read, then it says to change the override with axios or vitest',
+    'given %s for %s, when read, then it says to change the override with Nx, axios or vitest',
     async (file, aiTool) => {
       const tree = await createApp({ aiTool });
 
       expect(read(tree, file)).toMatch(
-        /version of `axios` or `vitest`.*`overrides`/
+        /version of .*`@nx\/\*`, `axios` or `vitest`.*`overrides`/
       );
     }
   );

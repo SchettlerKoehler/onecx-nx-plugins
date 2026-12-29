@@ -21,16 +21,36 @@ const PATCHED_VERSIONS = {
   tmp: '^0.2.7',
 };
 
+/**
+ * The plugin itself depends on an older Nx. Without these overrides the app
+ * installs that one too, including its vulnerable dependencies.
+ */
+const NX_PACKAGES = [
+  'devkit',
+  'eslint',
+  'eslint-plugin',
+  'js',
+  'react',
+  'vite',
+  'web',
+];
+
 /** npm rejects an override that differs from the app's own dependency. */
-export function addSecurityOverrides(tree: Tree): void {
+export function addSecurityOverrides(tree: Tree, nxVersion: string): void {
   updateJson(tree, 'package.json', (pkgJson) => {
     const direct = { ...pkgJson.dependencies, ...pkgJson.devDependencies };
+    const patched = {
+      ...Object.fromEntries(
+        NX_PACKAGES.map((name) => [`@nx/${name}`, nxVersion])
+      ),
+      ...PATCHED_VERSIONS,
+    };
     pkgJson.overrides = {
       ...pkgJson.overrides,
       ...Object.fromEntries(
-        Object.entries(PATCHED_VERSIONS).map(([name, patched]) => [
+        Object.entries(patched).map(([name, version]) => [
           name,
-          direct[name] ?? patched,
+          direct[name] ?? version,
         ])
       ),
     };

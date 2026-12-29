@@ -2,11 +2,12 @@
 
 ## Dependencies
 
-- To change the version of `axios` or `vitest` (update, upgrade or downgrade), edit `package.json` by hand, including `overrides`, in these steps:
-  1. In `dependencies`, `devDependencies` and `overrides` (including nested objects inside `overrides`), find every existing key with the package name and set it to the new version.
-  2. Only if the package is `vitest`: also set the existing `@vitest/ui` and `@vitest/coverage-v8` keys to the same version. If the package is `axios`, do not change them.
-  3. Run `npm install` with no arguments.
-- Never run `npm install`, `npm i`, `npm add` or `npm update` with `axios`, `vitest`, `@vitest/ui` or `@vitest/coverage-v8` as an argument.
+- To change the version of `@vitest/ui`, `@vitest/coverage-v8`, `nx`, `@nx/*`, `axios` or `vitest` (update, upgrade or downgrade), edit `package.json` by hand, including `overrides`, in these steps:
+  1. In `dependencies`, `devDependencies` and `overrides` (including nested objects inside `overrides`), find every existing key with the package name and set it to the new version. If no key with that name exists, change nothing and tell the user.
+  2. Only if the package is `nx` or its name starts with `@nx/`: set `nx` and every existing key that starts with `@nx/` to that same version.
+  3. Only if the package is `vitest`, `@vitest/ui` or `@vitest/coverage-v8`: set every existing `vitest`, `@vitest/ui` and `@vitest/coverage-v8` key to that same version.
+  4. Run `npm install` with no arguments. If it fails, show the user the error and stop. Never add `--force` or `--legacy-peer-deps`.
+- Never run `npm install`, `npm i`, `npm add`, `npm update` or `nx migrate` to change the version of `nx`, a package that starts with `@nx/`, `axios`, `vitest`, `@vitest/ui` or `@vitest/coverage-v8`.
 
 ## Completion
 

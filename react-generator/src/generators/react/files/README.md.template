@@ -17,7 +17,7 @@ npm run sonar:scan # Run SonarQube analysis
 
 ## Dependencies
 
-To change the version of `axios` or `vitest`, set the same new version in every entry of that name in `package.json` (`dependencies`, `devDependencies`, `overrides`), then run `npm install`. When you change `vitest`, set `@vitest/ui` and `@vitest/coverage-v8` to the same version.
+To change the version of `nx`, `@nx/*`, `axios` or `vitest`, set the same new version in every entry of that name in `package.json` (`dependencies`, `devDependencies`, `overrides`), then run `npm install`. `nx` and all `@nx/*` entries share one version. When you change `vitest`, set `@vitest/ui` and `@vitest/coverage-v8` to the same version.
 
 ## Project structure
 
