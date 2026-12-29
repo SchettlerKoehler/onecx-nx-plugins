@@ -68,6 +68,26 @@ describe('known vulnerabilities of the generated application', () => {
     expect(manifest.devDependencies['angular-eslint']).toBe('22.9.0');
   });
 
+  it('given Nx already pinned a vulnerable Jest, when dependencies are declared, then Jest is raised', () => {
+    const tree = createTreeWithEmptyWorkspace();
+    updateJson(tree, 'package.json', (json) => ({
+      ...json,
+      devDependencies: {
+        jest: '~30.3.0',
+        'jest-environment-jsdom': '~30.3.0',
+        'jest-util': '~30.3.0',
+      },
+    }));
+
+    addGeneratorDependencies(tree, { name: 'test-app', standalone: false });
+
+    expect(readJson(tree, 'package.json').devDependencies).toMatchObject({
+      jest: '^30.5.2',
+      'jest-environment-jsdom': '^30.5.2',
+      'jest-util': '^30.5.1',
+    });
+  });
+
   it('given the app already overrides a package, when dependencies are declared, then that override is kept', () => {
     const tree = createTreeWithEmptyWorkspace();
     updateJson(tree, 'package.json', (json) => ({

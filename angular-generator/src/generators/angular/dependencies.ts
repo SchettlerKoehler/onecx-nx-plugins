@@ -140,8 +140,10 @@ function toolingDependencies(): Record<string, string> {
 
 function testDependencies(): Record<string, string> {
   return {
-    jest: '^30.0.0',
-    'jest-environment-jsdom': '^30.0.0',
+    // Raises Nx's ~30.3 pin: Jest up to 30.4 pulls a vulnerable glob.
+    jest: '^30.5.2',
+    'jest-environment-jsdom': '^30.5.2',
+    'jest-util': '^30.5.1',
     // 16.x caps @angular/core at < 22, which conflicts with the pinned Angular 22;
     // 17.x is the first line supporting Angular 22 (peers ">= 20 < 23").
     'jest-preset-angular': '^17.0.3',
