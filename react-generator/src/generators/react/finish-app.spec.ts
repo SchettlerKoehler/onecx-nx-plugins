@@ -31,7 +31,11 @@ describe('finishApp', () => {
 
     await finish();
 
-    expect(ran()).toEqual(['npm run apigen ', 'npm run format', 'npm install']);
+    expect(ran()).toEqual([
+      'npm run apigen ',
+      'npm run format',
+      'npm install --legacy-peer-deps=false',
+    ]);
   });
 
   it('given no package-lock.json, when finished, then npm is not asked to install', async () => {

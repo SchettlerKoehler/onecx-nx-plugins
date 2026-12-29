@@ -4,13 +4,13 @@ import { existsSync } from 'fs';
 import { join } from 'path';
 
 /**
- * The first install resolves incrementally on top of the workspace lockfile and
- * leaves peer dependencies out of it, so `npm ci` rejects the lockfile. One more
- * install completes it. Other package managers have no package-lock.json.
+ * The preset runs with legacy peer resolution, which leaves peer dependencies out
+ * of the lockfile, so `npm ci` rejects it. One install with strict resolution
+ * completes it. Other package managers have no package-lock.json.
  */
 function completeLockfile(tree: Tree): string[] {
   return existsSync(join(tree.root, 'package-lock.json'))
-    ? ['npm install']
+    ? ['npm install --legacy-peer-deps=false']
     : [];
 }
 
