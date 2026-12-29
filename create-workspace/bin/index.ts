@@ -16,7 +16,25 @@ function resolvePlugin(flavor: string): string {
   return PLUGIN_MAP[flavor] ?? '@onecx/angular-generator';
 }
 
-const FORWARDED_OPTIONS = ['appPrefix', 'styles', 'aiTool', 'stateManagement'];
+const FORWARDED_OPTIONS = [
+  'appPrefix',
+  'styles',
+  'aiTool',
+  'stateManagement',
+  'ci',
+];
+
+/** The values of `CI_PROVIDERS` in generator-utils, which this package does not depend on. */
+const CI_VALUES = ['none', 'github', 'gitlab'];
+
+/** Checked here because the preset only runs after the workspace is written. */
+function assertCiValue(value = 'none'): void {
+  if (!CI_VALUES.includes(value)) {
+    throw new Error(
+      `Invalid value "${value}" for --ci. Use one of: ${CI_VALUES.join(', ')}.`
+    );
+  }
+}
 
 /** Reads `--name=value` and `--name value` for the options of the preset. */
 function parsePresetOptions(args: string[]): Record<string, string> {
@@ -36,6 +54,7 @@ function parsePresetOptions(args: string[]): Record<string, string> {
     }
     options[name] = value;
   }
+  assertCiValue(options['ci']);
   return options;
 }
 

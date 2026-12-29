@@ -48,9 +48,9 @@ describe('workspace prefix forwarding', () => {
         );
         expect(otherCreate).not.toHaveBeenCalled();
         if (expected === undefined) {
-          expect(
-            jest.mocked(create).mock.lastCall?.[1]
-          ).not.toHaveProperty('appPrefix');
+          expect(jest.mocked(create).mock.lastCall?.[1]).not.toHaveProperty(
+            'appPrefix'
+          );
         }
         expect(execFileSync).toHaveBeenLastCalledWith(
           'npm',
@@ -89,6 +89,35 @@ describe('react app option forwarding', () => {
         expect.stringContaining('@onecx/react-generator@'),
         expect.objectContaining(expected)
       );
+    }
+  );
+});
+
+describe('ci option forwarding', () => {
+  beforeEach(() => jest.clearAllMocks());
+
+  it.each(['none', 'github', 'gitlab'])(
+    'given --ci=%s, when the workspace is created, then the preset receives it',
+    async (ci) => {
+      await main(['ngrx', 'orders', `--ci=${ci}`]);
+
+      expect(createWorkspace).toHaveBeenCalledWith(
+        expect.any(String),
+        expect.objectContaining({ ci })
+      );
+    }
+  );
+
+  it.each(['angular', 'react'])(
+    'given an unknown --ci for %s, when started, then no workspace is created',
+    async (flavor) => {
+      const creation = main([flavor, 'orders', '--ci', 'jenkins']);
+
+      await expect(creation).rejects.toThrow(
+        'Invalid value "jenkins" for --ci. Use one of: none, github, gitlab.'
+      );
+      expect(createWorkspace).not.toHaveBeenCalled();
+      expect(createReactWorkspace).not.toHaveBeenCalled();
     }
   );
 });

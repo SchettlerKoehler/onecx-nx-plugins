@@ -21,6 +21,7 @@
 
 ** xref:documentation:onecx-nx-plugins:angular/create-ngrx-page.adoc[Create NgRx Page]
 ** xref:documentation:onecx-nx-plugins:ngrx/pre-commit-validation.adoc[Pre-Commit Validation]
+** xref:documentation:onecx-nx-plugins:continuous-integration.adoc[Continuous Integration]
 
 ** React Generators
 *** xref:documentation:onecx-nx-plugins:react/create-feature.adoc[Create React Feature Module]

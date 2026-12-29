@@ -17,6 +17,11 @@
     application naming, `+--appPrefix=acme+` for a custom prefix, or
     `+--appPrefix=""+` for explicitly empty. Do not include a trailing separator.
 # end::appPrefix[]
+# tag::ci[]
+  _--ci_::
+    Optional pipeline for the new repository: `none` (default), `github` or `gitlab`.
+    See xref:documentation:onecx-nx-plugins:continuous-integration.adoc[Continuous Integration].
+# end::ci[]
 # tag::feature[]
   _<feature>_::
     The name of the generated feature module. +

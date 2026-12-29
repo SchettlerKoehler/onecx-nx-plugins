@@ -5,7 +5,7 @@ This library was generated with [Nx](https://nx.dev).
 ## Creating a workspace
 
 ```sh
-npx @onecx/create-workspace <flavor> <product> [--appPrefix=<prefix>]
+npx @onecx/create-workspace <flavor> <product> [--appPrefix=<prefix>] [--ci=<none|github|gitlab>]
 ```
 
 Flavors: `angular`, `ngrx`, `standalone-ngrx`, `react`. The positional product
@@ -52,6 +52,11 @@ its product-based `/mfe/<product>/` route (the existing camelCase Helm route
 behavior is unchanged), while React retains `onecx-<product>` product registration,
 `/onecx-<product>` product base path and `/mfe/onecx-<product>/` asset base.
 Framework packages, APIs, sharing scopes and OneCX branding are unchanged.
+
+`--ci` adds a pipeline to the new repository: `github` calls the shared OneCX
+workflows, `gitlab` writes a `.gitlab-ci.yml`, `none` (default) adds nothing.
+Any other value stops before the workspace is created. The README of the new
+repository lists the secrets and settings the pipeline needs.
 
 ## Building
 

@@ -30,6 +30,19 @@ npx @onecx/create-workspace angular orders --appPrefix=""
 See the [workspace CLI guide](create-workspace/README.md#creating-a-workspace)
 for exact syntax, direct-generator usage and derived deployment identifiers.
 
+## Continuous integration for new applications
+
+The app generators of all flavors and `create-workspace` accept
+`--ci=none|github|gitlab` (default `none`, which adds nothing):
+
+```sh
+npx @onecx/create-workspace ngrx orders --ci=github
+npx @onecx/create-workspace react orders --ci=gitlab
+```
+
+The shared implementation is in `generator-utils/src/lib/ci`. See the
+[CI guide](docs/modules/onecx-nx-plugins/pages/continuous-integration.adoc).
+
 ## Local Development
 
 The Angular workspace creator, Angular generator, and repository
