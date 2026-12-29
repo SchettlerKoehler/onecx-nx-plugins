@@ -1,0 +1,38 @@
+import { firstValueFrom, of } from 'rxjs';
+import { <%= resourcePropertyName %>DetailsActions } from './<%= resourceFileName %>-details.actions';
+import { setup<%= resourceClassName %>DetailsEffects } from './<%= resourceFileName %>-details.effects-test-setup';
+
+let context: Awaited<ReturnType<typeof setup<%= resourceClassName %>DetailsEffects>>;
+beforeEach(async () => { context = await setup<%= resourceClassName %>DetailsEffects(); });
+
+it('given an unchanged form, when cancel is clicked, then editing ends without confirmation', async () => {
+  context.actions$.next(<%= resourcePropertyName %>DetailsActions.cancelButtonClicked({ dirty: false }));
+  const action = await firstValueFrom(context.effects.cancelButtonNotDirty$);
+  expect(action).toEqual(<%= resourcePropertyName %>DetailsActions.cancelEditNotDirty());
+});
+
+it('given a changed form, when cancelling is confirmed, then the confirmation is dispatched', async () => {
+  context.dialog.openDialog.mockReturnValueOnce(of({ button: 'primary' }));
+  context.actions$.next(<%= resourcePropertyName %>DetailsActions.cancelButtonClicked({ dirty: true }));
+  const action = await firstValueFrom(context.effects.cancelButtonClickedDirty$);
+  expect(action).toEqual(<%= resourcePropertyName %>DetailsActions.cancelEditConfirmClicked());
+  expect(context.dialog.openDialog).toHaveBeenCalledTimes(1);
+  expect(context.dialog.openDialog).toHaveBeenCalledWith(
+    '<%= resourceConstantName%>_DETAILS.CANCEL.HEADER',
+    '<%= resourceConstantName%>_DETAILS.CANCEL.MESSAGE',
+    '<%= resourceConstantName%>_DETAILS.CANCEL.CONFIRM'
+  );
+});
+
+it('given a changed form, when the user goes back, then editing continues', async () => {
+  context.dialog.openDialog.mockReturnValueOnce(of({ button: 'secondary' }));
+  context.actions$.next(<%= resourcePropertyName %>DetailsActions.cancelButtonClicked({ dirty: true }));
+  const action = await firstValueFrom(context.effects.cancelButtonClickedDirty$);
+  expect(action).toEqual(<%= resourcePropertyName %>DetailsActions.cancelEditBackClicked());
+  expect(context.dialog.openDialog).toHaveBeenCalledTimes(1);
+  expect(context.dialog.openDialog).toHaveBeenCalledWith(
+    '<%= resourceConstantName%>_DETAILS.CANCEL.HEADER',
+    '<%= resourceConstantName%>_DETAILS.CANCEL.MESSAGE',
+    '<%= resourceConstantName%>_DETAILS.CANCEL.CONFIRM'
+  );
+});

@@ -32,7 +32,7 @@ describe('AppComponent', () => {
     }).compileComponents();
   });
 
-  it('should create the app', () => {
+  it('given the application, when it is bootstrapped, then the root component exists', () => {
     const fixture = TestBed.createComponent(AppComponent)
     const app = fixture.componentInstance
     

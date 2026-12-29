@@ -1,0 +1,29 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { FormBuilder } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
+import { provideMockStore } from '@ngrx/store/testing';
+import { providePortalDialogService } from '@onecx/angular-accelerator';
+import { provideTranslateTestingService } from '@onecx/angular-accelerator/testing';
+import { UserService } from '@onecx/angular-integration-interface';
+import { provideUserServiceMock } from '@onecx/angular-integration-interface/mocks';
+import { PermissionService, TranslationConnectionService, HAS_PERMISSION_CHECKER } from '@onecx/angular-utils';
+import { DialogService } from '@openng/optimus-ui/dynamicdialog';
+import { initialState } from './<%= resourceFileName %>-search.reducers';
+
+export function searchTestProviders(translations: Parameters<typeof provideTranslateTestingService>[0]) {
+  return [
+    provideHttpClient(),
+    provideHttpClientTesting(),
+    DialogService,
+    PermissionService,
+    provideMockStore({ initialState: { <%= featurePropertyName %>: { search: initialState } } }),
+    FormBuilder,
+    provideUserServiceMock(),
+    { provide: HAS_PERMISSION_CHECKER, useExisting: UserService },
+    providePortalDialogService(),
+    { provide: ActivatedRoute, useValue: { snapshot: { data: {} } } },
+    { provide: TranslationConnectionService, useValue: { init: () => undefined, destroy: () => undefined } },
+    provideTranslateTestingService(translations),
+  ];
+}

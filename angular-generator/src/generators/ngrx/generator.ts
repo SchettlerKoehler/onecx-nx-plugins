@@ -13,6 +13,7 @@ import * as ora from 'ora';
 
 import processParams, { GeneratorParameter } from '../shared/parameters.utils';
 import angularGenerator from '../angular/generator';
+import { NGRX_VERSION } from '../angular/dependencies';
 import { safeReplace } from '@onecx/generator-utils';
 import { NgrxGeneratorSchema } from './schema';
 
@@ -71,11 +72,11 @@ export async function ngrxGenerator(
   addDependenciesToPackageJson(
     tree,
     {
-      '@ngrx/effects': '21.1.0',
-      '@ngrx/router-store': '21.1.0',
-      '@ngrx/store': '21.1.0',
-      '@ngrx/component': '21.1.0',
-      '@ngrx/store-devtools': '21.1.0',
+      '@ngrx/effects': NGRX_VERSION,
+      '@ngrx/router-store': NGRX_VERSION,
+      '@ngrx/store': NGRX_VERSION,
+      '@ngrx/component': NGRX_VERSION,
+      '@ngrx/store-devtools': NGRX_VERSION,
       zod: '^4.0.0',
     },
     {}

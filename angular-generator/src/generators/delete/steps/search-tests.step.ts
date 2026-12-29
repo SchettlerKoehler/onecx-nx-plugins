@@ -3,6 +3,40 @@ import { Tree, names } from '@nx/devkit';
 import { safeReplace } from '@onecx/generator-utils';
 import { GeneratorStep } from '../../shared/generator.utils';
 import { DeleteGeneratorSchema } from '../schema';
+import { ensureSpecImport } from '../../shared/spec-import';
+import { ensureSpecVariables } from '../../shared/spec-variables';
+
+const SPEC_EXTENSIONS_MARKER =
+  '// <<SPEC-EXTENSIONS-MARKER-!!!-DO-NOT-REMOVE-!!!>>';
+
+function deleteTestSnippet(resourceClassName: string, propertyName: string) {
+  return `
+      it('given a result row, when it is deleted, then deleting that row is requested', () => {
+        jest.spyOn(store, 'dispatch');
+        const row = { id: '1' } as Parameters<typeof component.delete>[0];
+        component.delete(row);
+        expect(store.dispatch).toHaveBeenCalledWith(
+          ${propertyName}SearchActions.delete${resourceClassName}ButtonClicked({ id: '1' })
+        );
+      });
+    `;
+}
+
+function ensureDeleteTestDependencies(
+  tree: Tree,
+  filePath: string,
+  resource: string
+): void {
+  const { fileName, propertyName } = names(resource);
+  ensureSpecImport(tree, filePath, {
+    symbol: `${propertyName}SearchActions`,
+    module: `./${fileName}-search.actions`,
+  });
+  ensureSpecVariables(tree, filePath, {
+    store: 'store',
+    component: 'component',
+  });
+}
 
 export class SearchTestsStep implements GeneratorStep<DeleteGeneratorSchema> {
   process(tree: Tree, options: DeleteGeneratorSchema): void {
@@ -12,33 +46,22 @@ export class SearchTestsStep implements GeneratorStep<DeleteGeneratorSchema> {
     const resourcePropertyName = names(options.resource).propertyName;
     const filePath = `src/app/${featureFileName}/pages/${resourceFileName}-search/${resourceFileName}-search.component.spec.ts`;
 
-    const content = tree.exists(filePath) ? tree.read(filePath, 'utf8') : '';
-    if (!content.includes(`import { RowListGridData } from '@onecx/angular-accelerator'`)) {
-      safeReplace(
-        `Add RowListGridData import to ${resourceClassName}SearchComponent spec`,
-        filePath,
-        [/^/],
-        [`import { RowListGridData } from '@onecx/angular-accelerator';`],
-        tree
-      );
+    const content = tree.read(filePath, 'utf8') ?? '';
+    if (content.includes(`delete${resourceClassName}ButtonClicked(`)) {
+      return;
     }
 
-    const snippet = `
-      it('should dispatch delete${resourceClassName}ButtonClicked on delete(row)', () => {
-        jest.spyOn(store, 'dispatch');
-        const row = { id: '1' } as any;
-        component.delete(row);
-        expect(store.dispatch).toHaveBeenCalledWith(
-          ${resourcePropertyName}SearchActions.delete${resourceClassName}ButtonClicked({ id: '1' })
-        );
-      });
-    `;
+    ensureDeleteTestDependencies(tree, filePath, options.resource);
 
     safeReplace(
-      `Add details effect tests to search effects spec file. Look for the marker comment '// <<SPEC-EXTENSIONS-MARKER-!!!-DO-NOT-REMOVE-!!!>>' in ${filePath} and insert the test code above it.`,
+      `Add delete search component tests to the search component spec file. Look for the marker comment '${SPEC_EXTENSIONS_MARKER}' in ${filePath} and insert the test code above it.`,
       filePath,
-      ['// <<SPEC-EXTENSIONS-MARKER-!!!-DO-NOT-REMOVE-!!!>>'],
-      [snippet + '  // <<SPEC-EXTENSIONS-MARKER-!!!-DO-NOT-REMOVE-!!!>>'],
+      [SPEC_EXTENSIONS_MARKER],
+      [
+        deleteTestSnippet(resourceClassName, resourcePropertyName) +
+          '  ' +
+          SPEC_EXTENSIONS_MARKER,
+      ],
       tree
     );
   }

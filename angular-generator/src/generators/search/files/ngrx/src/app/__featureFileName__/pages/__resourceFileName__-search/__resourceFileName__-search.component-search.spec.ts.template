@@ -1,0 +1,92 @@
+import { ofType } from '@ngrx/effects';
+import { DiagramType } from '@onecx/angular-accelerator';
+import type { DiagramComponentState, InteractiveDataViewComponentState } from '@onecx/angular-accelerator';
+import { <%= resourcePropertyName %>SearchActions } from './<%= resourceFileName %>-search.actions';
+import { setupSearchComponent, setupSearchWindow } from './<%= resourceFileName %>-search.component-test-setup';
+
+let context: Awaited<ReturnType<typeof setupSearchComponent>>;
+let restoreWindow: () => void;
+beforeAll(() => { restoreWindow = setupSearchWindow(); });
+afterAll(() => { restoreWindow(); });
+beforeEach(async () => {
+  context = await setupSearchComponent({
+    de: require('../../../../assets/i18n/de.json'),
+    en: require('../../../../assets/i18n/en.json'),
+  });
+});
+
+it('given the search page, when the search is reset, then the reset is dispatched', (done) => {
+  const { store, component } = context;
+  store.scannedActions$.pipe(ofType(<%= resourcePropertyName %>SearchActions.resetButtonClicked)).subscribe(() => {
+    done();
+  });
+  component.resetSearch();
+});
+
+it('given form values, when searching, then the criteria are dispatched', (done) => {
+  const { formBuilder, component, store } = context;
+  const formValue = formBuilder.group({ changeMe: '123' });
+  component.<%= resourcePropertyName %>SearchFormGroup = formValue;
+  store.scannedActions$.pipe(ofType(<%= resourcePropertyName %>SearchActions.searchButtonClicked)).subscribe((a) => {
+    expect(a.searchCriteria).toEqual({ changeMe: '123' });
+    done();
+  });
+  component.search(formValue);
+});
+
+it('given a new view mode, when the header state changes, then it is dispatched', async () => {
+  const { store, component } = context;
+  jest.spyOn(store, 'dispatch');
+  component.searchHeaderComponentStateChanged({ activeViewMode: 'advanced' });
+  expect(store.dispatch).toHaveBeenCalledWith(
+    <%= resourcePropertyName %>SearchActions.searchHeaderComponentStateChanged({ activeViewMode: 'advanced' })
+  );
+});
+
+const criteriaCases = [
+  {
+    value: 'a date',
+    formValue: { changeMe: new Date(2024, 4, 15) },
+    expected: { changeMe: new Date(Date.UTC(2024, 4, 15)) },
+  },
+  {
+    value: 'a text',
+    formValue: { changeMe: 'testName' },
+    expected: { changeMe: 'testName' },
+  },
+  {
+    value: 'an empty',
+    formValue: { changeMe: null },
+    expected: { changeMe: undefined },
+  },
+];
+it.each(criteriaCases)('given $value form value, when searching, then the matching criteria are dispatched', ({ formValue, expected }) => {
+  const { store, component, formBuilder } = context;
+  jest.spyOn(store, 'dispatch');
+  component.<%= resourcePropertyName %>SearchFormGroup = formBuilder.group(formValue);
+  component.search(component.<%= resourcePropertyName %>SearchFormGroup);
+  expect(store.dispatch).toHaveBeenLastCalledWith(
+    { type: <%= resourcePropertyName %>SearchActions.searchButtonClicked.type, searchCriteria: expected }
+  );
+});
+
+it('given a new component state, when resultComponentStateChanged is called, then it is dispatched', () => {
+  jest.spyOn(context.store, 'dispatch');
+  const payload: InteractiveDataViewComponentState = { activeColumnGroupKey: 'test-group' };
+  context.component.resultComponentStateChanged(payload);
+  expect(context.store.dispatch).toHaveBeenCalledWith(<%= resourcePropertyName %>SearchActions.resultComponentStateChanged(payload));
+});
+
+it('given a new component state, when searchHeaderComponentStateChanged is called, then it is dispatched', () => {
+  jest.spyOn(context.store, 'dispatch');
+  const payload = { activeViewMode: 'basic' as const, selectedSearchConfig: 'config1' };
+  context.component.searchHeaderComponentStateChanged(payload);
+  expect(context.store.dispatch).toHaveBeenCalledWith(<%= resourcePropertyName %>SearchActions.searchHeaderComponentStateChanged(payload));
+});
+
+it('given a new component state, when diagramComponentStateChanged is called, then it is dispatched', () => {
+  jest.spyOn(context.store, 'dispatch');
+  const payload: DiagramComponentState = { activeDiagramType: DiagramType.PIE };
+  context.component.diagramComponentStateChanged(payload);
+  expect(context.store.dispatch).toHaveBeenCalledWith(<%= resourcePropertyName %>SearchActions.diagramComponentStateChanged(payload));
+});

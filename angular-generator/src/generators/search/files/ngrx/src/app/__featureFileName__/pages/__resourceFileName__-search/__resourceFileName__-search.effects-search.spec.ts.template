@@ -1,0 +1,58 @@
+import type { HttpEvent } from '@angular/common/http';
+import { routerNavigatedAction } from '@ngrx/router-store';
+import { of, throwError } from 'rxjs';
+import { take } from 'rxjs/operators';
+import type { <%= searchResponseName %> } from 'src/app/shared/generated';
+import type { <%= resourceClassName %>SearchCriteria } from './<%= resourceFileName %>-search.parameters';
+import { <%= resourcePropertyName %>SearchActions } from './<%= resourceFileName %>-search.actions';
+import { <%= resourcePropertyName %>SearchSelectors } from './<%= resourceFileName %>-search.selectors';
+import { setup<%= resourceClassName %>SearchEffects } from './<%= resourceFileName %>-search.effects-test-setup';
+
+let context: Awaited<ReturnType<typeof setup<%= resourceClassName %>SearchEffects>>;
+const mockCriteria: <%= resourceClassName %>SearchCriteria = { changeMe: 'test' };
+beforeEach(async () => {
+  context = await setup<%= resourceClassName %>SearchEffects();
+  context.store.overrideSelector(<%= resourcePropertyName %>SearchSelectors.selectCriteria, mockCriteria);
+  context.store.refreshState();
+  context.service.search<%= apiModelPascal %>Items.mockReturnValue(
+    of({
+      stream: [{ id: '1', name: 'Item 1', description: '', imagePath: '' }],
+      content: [{ id: '1', name: 'Item 1', description: '', imagePath: '' }],
+      size: 10, number: 0, totalElements: 1, totalPages: 1,
+    } as unknown as HttpEvent<<%= searchResponseName %>>)
+  );
+});
+
+it('given a failing service, when searching, then a loading failure is dispatched', (done) => {
+  const mockError = 'Search failed';
+  context.service.search<%= apiModelPascal %>Items.mockReturnValueOnce(throwError(() => mockError));
+  context.effects.performSearch(mockCriteria).pipe(take(1)).subscribe((action) => {
+    expect(action.type).toEqual(<%= resourcePropertyName %>SearchActions.<%= resourcePropertyName %>SearchResultsLoadingFailed.type);
+    expect(action).toEqual(<%= resourcePropertyName %>SearchActions.<%= resourcePropertyName %>SearchResultsLoadingFailed({ error: mockError }));
+    done();
+  });
+});
+
+it('given date criteria, when searching, then the service receives ISO strings', (done) => {
+  const criteriaWithDate = { ...mockCriteria, startDate: new Date('2023-01-01'), endDate: new Date('2023-12-31') };
+  const searchSpy = jest.spyOn(context.service, 'search<%= apiModelPascal %>Items');
+  context.effects.performSearch(criteriaWithDate).pipe(take(1)).subscribe(() => {
+    expect(searchSpy).toHaveBeenCalledWith(expect.objectContaining({
+      startDate: '2023-01-01T00:00:00.000Z',
+      endDate: '2023-12-31T00:00:00.000Z',
+    }));
+    done();
+  });
+});
+
+it('given criteria in the store, when navigation completes, then the service is searched with them', (done) => {
+  const criteriaFromStore = { changeMe: 'fromStore' };
+  context.store.overrideSelector(<%= resourcePropertyName %>SearchSelectors.selectCriteria, criteriaFromStore);
+  context.store.refreshState();
+  context.effects.searchByUrl$.pipe(take(1)).subscribe((action) => {
+    expect(context.service.search<%= apiModelPascal %>Items).toHaveBeenCalledWith(expect.objectContaining(criteriaFromStore));
+    expect(action.type).toBe(<%= resourcePropertyName %>SearchActions.<%= resourcePropertyName %>SearchResultsReceived.type);
+    done();
+  });
+  context.actions$.next({ type: routerNavigatedAction.type });
+});
