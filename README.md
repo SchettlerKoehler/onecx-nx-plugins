@@ -48,16 +48,14 @@ The shared implementation is in `generator-utils/src/lib/ci`. See the
 Working on this repository requires Node 24 and npm 11 or newer (`npm ci` fails with npm 10).
 
 The Angular workspace creator, Angular generator, and repository
-Angular tooling use Nx 24.1.1. Keep their Nx versions aligned: fresh workspace creation
+Angular tooling use Nx 24.2.1. Keep their Nx versions aligned: fresh workspace creation
 installs the published generator before applying its application dependencies.
 Upgrading only the generated application's Nx packages leaves an incompatible
 bootstrap dependency tree.
-React creation uses a separate `create-nx-workspace` 19.8.14 npm alias, preserving
-its pre-migration bootstrap and Nx 19 generator dependencies. Its generated
-application dependencies remain on Nx 22.7.4. Shared generator utilities consume
-the caller's compatible devkit through a peer dependency rather than installing
-Nx 24 into React workspaces. Repository lint and Jest inference still use Nx 24;
-this does not migrate the generated React application tooling.
+The React generator, the generated React applications and the workspace creator use
+the same Nx version. Generated React apps infer their `build`, `serve`, `test` and
+`lint` targets from `vite.config.ts` and `eslint.config.js`. Shared generator
+utilities consume the caller's devkit through a peer dependency.
 
 Angular and React generator repository tests and lint use Nx inference plugins.
 Test targets enable Node's VM modules for Nx's dynamic imports; run them through

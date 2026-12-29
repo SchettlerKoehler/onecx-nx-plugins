@@ -87,8 +87,11 @@ const createPlugins = (mode: string) => [
 ];
 
 const serverConfig = {
+  host: '0.0.0.0',
+  port: 4200,
   hmr: false,
   headers: {
+    Allow: 'GET, POST, PUT, DELETE, PATCH, OPTIONS',
     'Access-Control-Allow-Origin': '*',
     'Access-Control-Allow-Headers': '*',
     'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, PATCH, OPTIONS'
@@ -103,6 +106,7 @@ const serverConfig = {
 };
 
 const testConfig = {
+  watch: false,
   globals: true,
   testTimeout: 10000,
   environment: "jsdom" as const,
@@ -113,6 +117,7 @@ const testConfig = {
   ],<% } %><% if (ci === 'gitlab') { %>
   reporters: ["default", ["junit", { outputFile: "reports/junit.xml" }]],<% } %>
   coverage: {
+    reportsDirectory: "<%= ci === 'none' ? `coverage/${applicationName}` : 'reports/coverage' %>",
     reporter: ["text", "html", "cobertura"<% if (ci !== 'none') { %>, "lcov"<% } %>],
     all: true,
     include: ["src/**/*.{ts,tsx}"],

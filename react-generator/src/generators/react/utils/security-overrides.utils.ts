@@ -15,7 +15,9 @@ const PATCHED_VERSIONS = {
   svgo: { 'css-what': '^8.1.0' },
   'follow-redirects': '^1.16.2',
   'form-data@^4': '^4.0.6',
-  'minimatch@^9': '9.0.9',
+  // nx pins 11.0.8 and others ask for 9 or 10; the patched releases start at
+  // 11.0.10 and keep the named exports of those majors
+  'minimatch@>=7.0.0 <11.0.10': '^11.0.10',
   'semver@^7': '^7.8.6',
   'smol-toml': '^1.9.0',
   tmp: '^0.2.7',
@@ -32,6 +34,7 @@ const NX_PACKAGES = [
   'js',
   'react',
   'vite',
+  'vitest',
   'web',
 ];
 

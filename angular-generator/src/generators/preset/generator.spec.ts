@@ -52,7 +52,7 @@ describe('preset quality guardrails', () => {
       Object.keys(pkg.overrides ?? {}).filter((name) => name.startsWith('@nx/'))
     ).toEqual([]);
     expect(pkg.devDependencies).toMatchObject({
-      nx: '24.1.1',
+      nx: '24.2.1',
       '@rspack/cli': '1.6.8',
       '@babel/core': '^7.29.6',
       eslint: '^9.28.0',
@@ -62,7 +62,7 @@ describe('preset quality guardrails', () => {
       '@typescript-eslint/eslint-plugin': '^8.33.1',
     });
     for (const [name, version] of Object.entries(pkg.devDependencies)) {
-      if (name.startsWith('@nx/')) expect(version).toBe('24.1.1');
+      if (name.startsWith('@nx/')) expect(version).toBe('24.2.1');
     }
     expect(readJson(tree, 'nx.json').plugins).toContainEqual({
       plugin: '@nx/rspack/plugin',

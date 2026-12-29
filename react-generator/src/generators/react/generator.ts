@@ -32,7 +32,7 @@ import { addSecurityOverrides } from './utils/security-overrides.utils';
 import { addReactDependencies, NX_VERSION } from './utils/dependencies.utils';
 import { finishApp } from './finish-app';
 import { adaptTsConfig } from './utils/ts-config.utils';
-import { adaptProjectConfiguration } from './utils/project-config.utils';
+import { removeReplacedNxFiles } from './utils/nx-files.utils';
 
 const PARAMETERS: GeneratorParameter<ReactGeneratorSchema>[] = [
   {
@@ -88,6 +88,9 @@ export async function reactGenerator(
   const spinner = ora('Adding React').start();
   const directory = '.';
 
+  // first, so the Nx application generator keeps these versions of the tools
+  addReactDependencies(tree);
+
   const { applicationGenerator } = await import('@nx/react');
 
   const applicationGeneratorCallback = await applicationGenerator(tree, {
@@ -95,7 +98,6 @@ export async function reactGenerator(
     directory: directory,
     style: 'css',
     tags: ``,
-    projectNameAndRootFormat: 'as-provided',
     e2eTestRunner: 'none',
     bundler: 'vite',
     unitTestRunner: 'vitest',
@@ -108,6 +110,7 @@ export async function reactGenerator(
   tree.delete(`${directory}/src/app/app.module.css`);
 
   tree.delete(`${directory}/src/app/nx-welcome.tsx`);
+  removeReplacedNxFiles(tree);
 
   generateFiles(
     tree,
@@ -139,8 +142,6 @@ export async function reactGenerator(
     joinPathFragments(__dirname, '../pre-commit-validation/files-upstream')
   );
 
-  addReactDependencies(tree);
-
   addPostGenerationTools(tree);
   configureCi(tree, { provider: options.ci, framework: 'react' });
   addSecurityOverrides(tree, NX_VERSION);
@@ -149,7 +150,6 @@ export async function reactGenerator(
   overrideWithDirectDependency(tree, 'vitest');
 
   adaptTsConfig(tree);
-  adaptProjectConfiguration(tree, options);
 
   await formatFiles(tree);
 

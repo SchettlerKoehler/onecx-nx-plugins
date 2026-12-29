@@ -86,7 +86,6 @@ describe('React quality guardrails', () => {
       ).toBeDefined();
       const project = readJson(tree, 'project.json');
       expect(project.name).toBe(appName);
-      expect(project.targets.build.options.outputPath).toBe(`dist/${appName}`);
       const vite = normalizeSource(content('vite.config.ts'));
       expect(vite).toContain(`name: '${remoteName}'`);
       expect(vite).toContain(`'./${moduleName}': './src/bootstrap.ts'`);
