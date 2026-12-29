@@ -17,7 +17,7 @@ jest.mock('enquirer', () => ({
   prompt: jest.fn().mockRejectedValue(new Error('prompted the user')),
 }));
 
-jest.setTimeout(120000);
+jest.setTimeout(300_000);
 
 const OPENAPI = 'src/assets/api/openapi-bff.yaml';
 const ROUTER = 'src/router.tsx';

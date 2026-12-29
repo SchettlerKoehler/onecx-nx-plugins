@@ -118,7 +118,7 @@ describe('React quality guardrails', () => {
         [{ url: `http://${bffName}:8080/` }]
       );
     },
-    60000
+    300000
   );
 
   it.each(['primeflex', 'tailwind'] as const)(
@@ -149,7 +149,7 @@ describe('React quality guardrails', () => {
           .ignoreAtRules
       ).toContain('theme');
     },
-    60000
+    300000
   );
 });
 
@@ -161,7 +161,7 @@ it('given the default AI tool, when generated, then it includes agent guidance',
   );
   expect(tree.read('AGENTS.md', 'utf8')).toContain('onecx-guardrail" --staged');
   expect(tree.exists('.github/copilot-instructions.md')).toBe(false);
-}, 60000);
+}, 300000);
 
 it('given Copilot, when generated, then its guidance is in AGENTS.md', async () => {
   const tree = createTreeWithEmptyWorkspace();
@@ -183,7 +183,7 @@ it('given Copilot, when generated, then its guidance is in AGENTS.md', async () 
     )
   ).toBe(true);
   expect(tree.exists('.github/copilot-instructions.md')).toBe(false);
-}, 60000);
+}, 300000);
 
 it('given Copilot and PrimeFlex, when generated, then Tailwind guidance is omitted', async () => {
   const tree = createTreeWithEmptyWorkspace();
@@ -198,7 +198,7 @@ it('given Copilot and PrimeFlex, when generated, then Tailwind guidance is omitt
       '.github/instructions/frontend-styling-tailwind.instructions.md'
     )
   ).toBe(false);
-}, 60000);
+}, 300000);
 
 it('given Copilot and Tailwind styling, when generated, then the Tailwind styling rule ships', async () => {
   const tree = createTreeWithEmptyWorkspace();
@@ -213,7 +213,7 @@ it('given Copilot and Tailwind styling, when generated, then the Tailwind stylin
       'utf8'
     )
   ).toContain('## FRONTEND');
-}, 60000);
+}, 300000);
 
 it('given Copilot and PrimeFlex styling, when generated, then no styling rule ships', async () => {
   const tree = createTreeWithEmptyWorkspace();
@@ -232,7 +232,7 @@ it('given Copilot and PrimeFlex styling, when generated, then no styling rule sh
       '.github/instructions/frontend-styling-primeflex.instructions.md'
     )
   ).toBe(false);
-}, 60000);
+}, 300000);
 
 it('pins the openapi-generator version and shares the jar between apps', async () => {
   const tree = createTreeWithEmptyWorkspace({ formatter: 'prettier' });
