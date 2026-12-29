@@ -2,6 +2,9 @@
 import { Tree } from '@nx/devkit';
 import { createTreeWithEmptyWorkspace } from '@nx/devkit/testing';
 import { execSync } from 'child_process';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'fs';
+import { tmpdir } from 'os';
+import { join } from 'path';
 import featureGenerator from '../feature/generator';
 import presetGenerator from '../preset/generator';
 import searchGenerator from '../search/generator';
@@ -44,4 +47,22 @@ it('given a search was generated, when its task runs, then nothing is downloaded
   expect(commands.filter((c) => c.includes('npx --yes'))).toEqual([]);
   expect(process.env['npm_config_audit']).toBe('false');
   expect(process.env['npm_config_fund']).toBe('false');
+});
+
+it('given npm already installed the workspace, when the preset task installs, then npm resolves it again with the overrides', async () => {
+  const tree: Tree = createTreeWithEmptyWorkspace({ formatter: 'prettier' });
+  const task = await presetGenerator(tree, {
+    name: 'example',
+    flavor: 'angular',
+  });
+  const root = mkdtempSync(join(tmpdir(), 'preset-task-'));
+  writeFileSync(join(root, 'package-lock.json'), '{}');
+  mkdirSync(join(root, 'node_modules', 'glob'), { recursive: true });
+  tree.root = root;
+
+  await task();
+
+  expect(existsSync(join(root, 'package-lock.json'))).toBe(false);
+  expect(existsSync(join(root, 'node_modules'))).toBe(false);
+  rmSync(root, { recursive: true, force: true });
 });
