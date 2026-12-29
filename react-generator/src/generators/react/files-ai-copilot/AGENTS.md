@@ -61,6 +61,7 @@
 ---
 
 <% if (styles === 'tailwind') { %>
+
 ## Tailwind CSS
 
 - Use Tailwind utility classes for layout, spacing, and responsive behavior instead of bespoke CSS when possible.
@@ -68,9 +69,11 @@
 - Keep custom CSS minimal and focused on component-specific visuals that Tailwind cannot express.
 - Use Tailwind's spacing scale consistently (`p-`, `m-`, `gap-`) to avoid arbitrary pixel values.
 - Apply responsive prefixes (`sm:`, `md:`, `lg:`, `xl:`, `2xl:`) for adaptive layouts.
-- Configure custom design tokens in `tailwind.config.ts` to maintain design consistency across the codebase.
+- Define custom design tokens in an `@theme` block in `src/styles.css`.
 - Prefer `@apply` in component CSS only for repeated utility combinations – avoid overusing it.
+
 <% } else { %>
+
 ## PrimeFlex
 
 - Use PrimeFlex utility classes for layout, spacing, and responsive behavior instead of bespoke CSS when possible.
@@ -78,6 +81,7 @@
 - Keep custom CSS focused on component-specific visuals that PrimeFlex cannot express.
 - Use PrimeFlex spacing scale consistently (`p-`, `m-`, `gap-`) to avoid arbitrary pixel values.
 - Apply responsive variants (`sm:`, `md:`, `lg:`, `xl:`) for adaptive layouts.
+
 <% } %>
 
 ---
@@ -102,11 +106,43 @@
 
 ---
 
+## Dependencies
+
+- To change the version of `@vitest/ui`, `@vitest/coverage-v8`, `nx`, `@nx/*`, `axios` or `vitest` (update, upgrade or downgrade), edit `package.json` by hand, including `overrides`, in these steps:
+  1. In `dependencies`, `devDependencies` and `overrides` (including nested objects inside `overrides`), find every existing key with the package name and set it to the new version. If no key with that name exists, change nothing and tell the user.
+  2. Only if the package is `nx` or its name starts with `@nx/`: set `nx` and every existing key that starts with `@nx/` to that same version.
+  3. Only if the package is `vitest`, `@vitest/ui` or `@vitest/coverage-v8`: set every existing `vitest`, `@vitest/ui` and `@vitest/coverage-v8` key to that same version.
+  4. Run `npm install` with no arguments. If it fails, show the user the error and stop. Never add `--force` or `--legacy-peer-deps`.
+- Never run `npm install`, `npm i`, `npm add`, `npm update` or `nx migrate` to change the version of `nx`, a package that starts with `@nx/`, `axios`, `vitest`, `@vitest/ui` or `@vitest/coverage-v8`.
+
+## Completion
+
+Run these commands from the app root, in this order, after your last change:
+
+1. `npm run apigen`
+2. `npm run lint`
+3. `npm run prettier`
+4. `npx tsc -p tsconfig.app.json --noEmit`
+5. `npx tsc -p tsconfig.spec.json --noEmit`
+6. `npm run test:ci`
+7. `npm run build`
+
+- A command passes only when it exits with code 0. The task is complete only when all seven commands pass.
+- If step 3 fails, run `npm run format`, then start again at step 1. If `npm run format` fails, fix the file named in its error, then start again at step 1.
+- If step 1, 2, 4, 5, 6 or 7 fails, fix the code, then start again at step 1. Exceptions: in the next three bullets, stop instead.
+- If the output contains `command not found`, `java: not found`, `ENOTFOUND`, `ECONNREFUSED` or `ETIMEDOUT`, stop. Report the command and its error. Do not report the task as complete.
+- If the same command still fails with the same error after 3 fixes, stop. Report the command and its error. Do not report the task as complete.
+- Never edit files in `src/api/generated`; step 1 writes them. If an error names a file in `src/api/generated`, stop. Report the command and its error. Do not report the task as complete.
+- Never skip a command, add `|| true`, use `git commit --no-verify`, delete or skip a test, change an expected test result unless the task changes that behaviour, add `eslint-disable`, `stylelint-disable`, `@ts-ignore`, `@ts-expect-error` or `jscpd:ignore`, or change `package.json` scripts or lint, type check, test or build configuration to make a command pass.
+- After the seven commands pass, run the check in "Skill — React Doctor". Before every commit, also run "Guardrail before committing". If you change a file because of either check, start again at step 1.
+
+---
+
 ## Testing — Vitest
 
 - Use `vi.fn()` for function mocks, `vi.spyOn()` for collaborator methods, and `vi.stubGlobal()` for global mocks.
 - Place `vi.mock()` factory functions at the top level of test files; remember the factory runs before imports are processed.
-- Define global mocks, custom matchers, and environment setup in dedicated setup files referenced in `vitest.config.ts`.
+- Define global mocks, custom matchers, and environment setup in dedicated setup files listed in `setupFiles` in `vite.config.ts` (`src/setupTests.ts`).
 - Use inline snapshots (`toMatchInlineSnapshot()`) for readable assertions.
 - Run `vitest --watch` during development for instant feedback.
 - Set `environment: 'jsdom'` for frontend component tests; combine with testing-library for realistic interaction simulation.
@@ -129,7 +165,7 @@
 - New files and functions must meet these limits: 25 non-blank, non-comment lines per function or method (50 in `*.spec.ts`, `*.test.ts`, `*.spec.tsx` and `*.test.tsx` files), 250 lines per file, cyclomatic complexity 10, cognitive complexity 15, nesting depth 3, 5 cases per switch, 3 parameters, and 15 non-type imports per file. Avoid boolean flag parameters, new dependency cycles, and copy-paste.
 - For existing violations, do not increase an already exceeded metric or newly cross a limit relative to `HEAD` or `.guardrail-baseline.json`. An over-250-line legacy file cannot grow; place new code elsewhere. Improve touched legacy code with behavior-neutral, tested refactoring.
 - Work toward `--strict`: compare strict violations on touched legacy files before and after changes, reduce their count, and fix violations on changed lines, functions, or classes. Pure renames, moves, and import-path-only edits are exempt. Existing strict violations need not all be fixed at once.
-- Resolve ESLint and SonarQube errors and code smells. Fix the design instead of adding suppression comments (such as `eslint-disable`, `@ts-ignore`, `@ts-expect-error`, or `jscpd:ignore`) or changing guardrail configuration or baselines to pass checks.
+- Resolve ESLint and SonarQube errors and code smells by fixing the design; see "Completion" for forbidden shortcuts. Never change guardrail configuration or baselines to pass checks.
 
 ### Guardrail before committing
 
@@ -178,4 +214,4 @@ npx -y react-doctor@latest . --verbose --diff
 - Without `--diff` — scans full codebase (use for general cleanup)
 - `--score` — outputs only the numeric score (0–100)
 
-If the score dropped after your changes, fix regressions before committing. Fix errors first, then warnings.
+Fix every error and warning that the output reports for files you changed, errors first.

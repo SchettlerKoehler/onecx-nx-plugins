@@ -1,7 +1,11 @@
-import { Tree, joinPathFragments, names } from '@nx/devkit';
+import { Tree, names } from '@nx/devkit';
 
 import { GeneratorStep } from '../../shared/generator.utils';
-import { COMMENT_KEY, OpenAPIUtil } from '../../shared/openapi/openapi.utils';
+import {
+  openBffContract,
+  saveBffContract,
+} from '../../shared/openapi/bff-contract';
+import { COMMENT_KEY } from '../../shared/openapi/openapi.utils';
 import { SearchGeneratorSchema } from '../schema';
 import { createSearchEndpoint } from '../endpoint.util';
 
@@ -9,32 +13,14 @@ export class GeneralOpenAPIStep
   implements GeneratorStep<SearchGeneratorSchema>
 {
   process(tree: Tree, options: SearchGeneratorSchema): void {
-    const openApiFolderPath = 'src/assets/api';
-    const bffOpenApiPath = 'openapi-bff.yaml';
-    let bffOpenApiContent = tree.read(
-      joinPathFragments(openApiFolderPath, bffOpenApiPath),
-      'utf8'
-    );
-
-    // Create the file if it doesn't exist
-    if (!bffOpenApiContent) {
-      const templatePath = joinPathFragments(
-        'react-generator/src/generators/files/src/assets/api',
-        'openapi-bff.yaml.template'
-      );
-      const defaultOpenApiContent = tree.read(templatePath, 'utf8');
-      tree.write(joinPathFragments(openApiFolderPath, bffOpenApiPath), defaultOpenApiContent);
-      bffOpenApiContent = defaultOpenApiContent;
-    }
-
     const resource = options.resource;
     const className = names(options.resource).className;
     const propertyName = names(options.resource).propertyName;
     const searchRequestName = options.searchRequestName;
     const searchResponseName = options.searchResponseName;
 
-    const apiUtil = new OpenAPIUtil(bffOpenApiContent);
-    const res = apiUtil
+    const apiUtil = openBffContract(tree);
+    apiUtil
       .paths()
       .set(
         `/${propertyName}s/search`,
@@ -148,10 +134,9 @@ export class GeneralOpenAPIStep
           },
         },
       })
-      .done()
-      .finalize();
+      .done();
 
-    tree.write(joinPathFragments(openApiFolderPath, bffOpenApiPath), res);
+    saveBffContract(tree, apiUtil);
   }
   getTitle(): string {
     return 'Adapting OpenAPI (search)';

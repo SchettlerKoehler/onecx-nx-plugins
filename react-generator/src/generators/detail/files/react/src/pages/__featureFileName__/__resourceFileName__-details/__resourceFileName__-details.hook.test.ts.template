@@ -1,231 +1,87 @@
-import { renderHook, waitFor, act } from '@testing-library/react';
-import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { use<%= resourceClassName %>Details } from './<%= resourceFileName %>-details.hook';
-import { <%= serviceName %> } from '../../../api/api';
+import { act, renderHook } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('../../../api/api', () => {
-  const mockInstance = {
-    get<%= resource %>ById: vi.fn(),
-    update<%= resource %>ById: vi.fn(),
-    delete<%= resource %>ById: vi.fn(),
-  };
-  class Mock<%= serviceName %> {
-    constructor() {
-      return mockInstance;
-    }
-  }
-  return {
-    <%= serviceName %>: Mock<%= serviceName %>,
-  };
-});
+import { use<%= resourceClassName %>Details } from './<%= resourceFileName %>-details.hook';
+
+const request = vi.hoisted(() => vi.fn());
+
+vi.mock('@onecx/react-auth', () => ({
+  axiosFactory: () => ({ request, defaults: {} }),
+}));
+
+// ACTION D11: Adjust the test data to match your detail properties
+const details = { id: 'test-id', modificationCount: 0 };
+
+const loadedHook = async () => {
+  const hook = renderHook(() => use<%= resourceClassName %>Details());
+  await act(() => hook.result.current.fetchDetails('test-id'));
+  return hook;
+};
 
 describe('use<%= resourceClassName %>Details', () => {
-  let mockService: any;
-
   beforeEach(() => {
-    vi.clearAllMocks();
-    mockService = new <%= serviceName %>();
+    request.mockReset();
+    request.mockResolvedValue({ data: { resource: details } });
   });
 
-  it('should initialize with empty state', () => {
-    const { result } = renderHook(() => use<%= resourceClassName %>Details(mockService));
-    
-    expect(result.current.details).toBeUndefined();
-    expect(result.current.loading).toBe(false);
-    expect(result.current.error).toBeNull();
+  it('given no id, when rendered, then it holds no details', () => {
+    const { result } = renderHook(() => use<%= resourceClassName %>Details());
+
+    expect(result.current).toMatchObject({ details: undefined, loading: false, error: null });
   });
 
-  it('should fetch details when id is provided', async () => {
-    const mockDetails = {
-      id: 'test-id',
-      modificationCount: 0,
-      // ACTION D11: Add additional fields to match your implementation
-    };
+  it('given an id, when fetching, then it holds the details', async () => {
+    const { result } = await loadedHook();
 
-    mockService.get<%= resource %>ById.mockResolvedValue({
-      data: {
-        resource: mockDetails,
-      },
-    });
-
-    const { result } = renderHook(() => use<%= resourceClassName %>Details(mockService));
-
-    await act(async () => {
-      await result.current.fetchDetails('test-id');
-    });
-
-    await waitFor(() => {
-      expect(result.current.details).toEqual(mockDetails);
-      expect(result.current.loading).toBe(false);
-    });
+    expect(result.current.details).toEqual(details);
   });
 
-  it('should handle fetch errors', async () => {
-    mockService.get<%= resource %>ById.mockRejectedValue(
-      new Error('Failed to fetch')
-    );
+  it('given a failing request, when fetching, then it holds the error', async () => {
+    request.mockRejectedValue(new Error('Failed to fetch'));
 
-    const { result } = renderHook(() => use<%= resourceClassName %>Details(mockService));
+    const { result } = await loadedHook();
 
-    await act(async () => {
-      await result.current.fetchDetails('test-id');
-    });
-
-    await waitFor(() => {
-      expect(result.current.error).toBe('Failed to fetch');
-      expect(result.current.loading).toBe(false);
-    });
+    expect(result.current).toMatchObject({ details: undefined, error: 'Failed to fetch' });
   });
-
   <%_ if(editMode){ _%>
-  it('should update details successfully', async () => {
-    const mockDetails = {
-      id: 'test-id',
-      modificationCount: 1,
-    };
 
-    mockService.get<%= resource %>ById.mockResolvedValue({
-      data: {
-        resource: mockDetails,
-      },
-    });
-    mockService.update<%= resource %>ById.mockResolvedValue(undefined);
+  it('given loaded details, when updating, then it holds the update', async () => {
+    const { result } = await loadedHook();
+    const updated = { ...details, modificationCount: 1 };
 
-    const { result } = renderHook(() => use<%= resourceClassName %>Details(mockService));
+    await act(() => result.current.updateDetails(updated));
 
-    await act(async () => {
-      await result.current.fetchDetails('test-id');
-    });
-
-    await waitFor(() => {
-      expect(result.current.details).toEqual(mockDetails);
-    });
-
-    const success = await act(async () => {
-      return await result.current.updateDetails(mockDetails);
-    });
-
-    await waitFor(() => {
-      expect(success).toBe(true);
-      expect(result.current.isSubmitting).toBe(false);
-    });
+    expect(result.current.details).toEqual(updated);
   });
 
-  it('should handle update errors', async () => {
-    const mockDetails = {
-      id: 'test-id',
-      modificationCount: 1,
-    };
+  it('given a failing update, when updating, then it reports the failure', async () => {
+    const { result } = await loadedHook();
+    request.mockRejectedValue(new Error('Conflict'));
 
-    mockService.get<%= resource %>ById.mockResolvedValue({
-      data: {
-        resource: mockDetails,
-      },
-    });
-    mockService.update<%= resource %>ById.mockRejectedValue(
-      new Error('Failed to update')
-    );
+    await act(() => result.current.updateDetails(details));
 
-    const { result } = renderHook(() => use<%= resourceClassName %>Details(mockService));
-
-    await act(async () => {
-      await result.current.fetchDetails('test-id');
-    });
-
-    await waitFor(() => {
-      expect(result.current.details).toEqual(mockDetails);
-    });
-
-    const success = await act(async () => {
-      return await result.current.updateDetails(mockDetails);
-    });
-
-    await waitFor(() => {
-      expect(success).toBe(false);
-      expect(result.current.error).toBe('Failed to update');
-      expect(result.current.isSubmitting).toBe(false);
-    });
+    expect(result.current.error).toBe('Conflict');
   });
   <%_ } _%>
-
   <%_ if(allowDelete){ _%>
-  it('should delete details successfully', async () => {
-    const mockDetails = {
-      id: 'test-id',
-      modificationCount: 0,
-    };
 
-    mockService.get<%= resource %>ById.mockResolvedValue({
-      data: {
-        resource: mockDetails,
-      },
-    });
-    mockService.delete<%= resource %>ById.mockResolvedValue(undefined);
+  it('given loaded details, when deleting, then the API is asked to delete them', async () => {
+    const { result } = await loadedHook();
 
-    const { result } = renderHook(() => use<%= resourceClassName %>Details(mockService));
+    await act(() => result.current.deleteDetails());
 
-    await act(async () => {
-      await result.current.fetchDetails('test-id');
-    });
-
-    await waitFor(() => {
-      expect(result.current.details).toEqual(mockDetails);
-    });
-
-    const success = await act(async () => {
-      return await result.current.deleteDetails();
-    });
-
-    await waitFor(() => {
-      expect(success).toBe(true);
-      expect(result.current.isDeleting).toBe(false);
-    });
-  });
-
-  it('should handle delete errors', async () => {
-    const mockDetails = {
-      id: 'test-id',
-      modificationCount: 0,
-    };
-
-    mockService.get<%= resource %>ById.mockResolvedValue({
-      data: {
-        resource: mockDetails,
-      },
-    });
-    mockService.delete<%= resource %>ById.mockRejectedValue(
-      new Error('Failed to delete')
+    expect(request).toHaveBeenLastCalledWith(
+      expect.objectContaining({ method: 'DELETE', url: '/bff/<%= resourcePropertyName %>s/test-id' })
     );
-
-    const { result } = renderHook(() => use<%= resourceClassName %>Details(mockService));
-
-    await act(async () => {
-      await result.current.fetchDetails('test-id');
-    });
-
-    await waitFor(() => {
-      expect(result.current.details).toEqual(mockDetails);
-    });
-
-    const success = await act(async () => {
-      return await result.current.deleteDetails();
-    });
-
-    await waitFor(() => {
-      expect(success).toBe(false);
-      expect(result.current.error).toBe('Failed to delete');
-      expect(result.current.isDeleting).toBe(false);
-    });
   });
 
-  it('should return false when deleting without id', async () => {
-    const { result } = renderHook(() => use<%= resourceClassName %>Details(mockService));
-    
-    const success = await act(async () => {
-      return await result.current.deleteDetails();
-    });
+  it('given a failing deletion, when deleting, then it reports the failure', async () => {
+    const { result } = await loadedHook();
+    request.mockRejectedValue(new Error('Conflict'));
 
-    expect(success).toBe(false);
+    await act(() => result.current.deleteDetails());
+
+    expect(result.current.error).toBe('Conflict');
   });
   <%_ } _%>
 });

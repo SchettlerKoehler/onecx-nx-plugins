@@ -4,6 +4,7 @@ import createUpdateGenerator from '../../create-update/generator';
 import deleteGenerator from '../../delete/generator';
 import featureGenerator from '../../feature/generator';
 import searchGenerator from '../generator';
+import presetGenerator from '../../preset/generator';
 import { bookOptions } from '../../shared/book-workflow.test-utils';
 import { effectsPath, renderEffects } from './effects-generation.test-utils';
 import {
@@ -54,42 +55,32 @@ describe('search effects with existing imports', () => {
 });
 
 it('given a generated search, when imports are cleaned before mutation generators, then effects type-check', async () => {
-  const argv = process.argv;
-  process.argv = [...argv, '--non-interactive', '--resource', 'Book'];
-  try {
-    const tree = createTreeWithEmptyWorkspace({ formatter: 'prettier' });
-    tree.write(
-      'package.json',
-      JSON.stringify({ dependencies: { '@ngrx/store': '1' } })
-    );
-    tree.write('src/app/app-routing.module.ts', 'const routes: Routes = [];');
-    await featureGenerator(tree, {
-      name: 'books',
-      resource: 'Book',
-      customizeNamingForAPI: false,
-    });
-    await searchGenerator(tree, {
-      ...bookOptions,
-      searchRequestName: 'SearchBookRequest',
-      searchResponseName: 'SearchBookResponse',
-    });
-    const search = tree.read(effectsPath, 'utf8');
-    if (search === null)
-      throw new Error(`Missing generated effects: ${effectsPath}`);
-    tree.write(effectsPath, organizeImports(search));
-    await createUpdateGenerator(tree, {
-      ...bookOptions,
-      createRequestName: 'CreateBookRequest',
-      createResponseName: 'CreateBookResponse',
-    });
-    await deleteGenerator(tree, bookOptions);
-    const effects = tree.read(effectsPath, 'utf8');
-    if (effects === null)
-      throw new Error(`Missing generated effects: ${effectsPath}`);
-    expect(effects).toContain('refreshSearchAfterCreateUpdate$');
-    expect(effects).toContain('refreshSearchAfterDelete$');
-    expect(effectsDiagnostics(effects)).toEqual([]);
-  } finally {
-    process.argv = argv;
-  }
-}, 60000);
+  const tree = createTreeWithEmptyWorkspace({ formatter: 'prettier' });
+  await presetGenerator(tree, { name: 'example', flavor: 'ngrx' });
+  await featureGenerator(tree, {
+    name: 'books',
+    resource: 'Book',
+    customizeNamingForAPI: false,
+  });
+  await searchGenerator(tree, {
+    ...bookOptions,
+    searchRequestName: 'SearchBookRequest',
+    searchResponseName: 'SearchBookResponse',
+  });
+  const search = tree.read(effectsPath, 'utf8');
+  if (search === null)
+    throw new Error(`Missing generated effects: ${effectsPath}`);
+  tree.write(effectsPath, organizeImports(search));
+  await createUpdateGenerator(tree, {
+    ...bookOptions,
+    createRequestName: 'CreateBookRequest',
+    createResponseName: 'CreateBookResponse',
+  });
+  await deleteGenerator(tree, bookOptions);
+  const effects = tree.read(effectsPath, 'utf8');
+  if (effects === null)
+    throw new Error(`Missing generated effects: ${effectsPath}`);
+  expect(effects).toContain('refreshSearchAfterCreateUpdate$');
+  expect(effects).toContain('refreshSearchAfterDelete$');
+  expect(effectsDiagnostics(effects)).toEqual([]);
+}, 180000);

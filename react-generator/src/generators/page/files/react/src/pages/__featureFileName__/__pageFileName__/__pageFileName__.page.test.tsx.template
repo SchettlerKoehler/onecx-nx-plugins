@@ -1,21 +1,22 @@
 import { render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 
-jest.mock('react-i18next', () => ({
+import { <%= pageClassName %>Page } from './<%= pageFileName %>.page';
+
+vi.mock('react-i18next', () => ({
   useTranslation: () => ({
     t: (key: string) => key,
   }),
 }));
 
-import { <%= pageClassName %>Page } from './<%= pageFileName %>.page';
-
 describe('<%= pageClassName %>Page', () => {
-  it('renders the page header', () => {
+  it('given a feature page, when rendered, then it shows its header', () => {
     render(<<%= pageClassName %>Page />);
 
     expect(screen.getByText('<%= pageConstantName %>.HEADER')).toBeTruthy();
   });
 
-  it('renders the page title', () => {
+  it('given a feature page, when rendered, then it shows its title', () => {
     render(<<%= pageClassName %>Page />);
 
     expect(screen.getByText('<%= pageTitle %>')).toBeTruthy();

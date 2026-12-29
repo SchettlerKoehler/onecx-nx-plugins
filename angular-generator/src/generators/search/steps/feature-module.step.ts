@@ -1,5 +1,6 @@
 import { Tree, joinPathFragments, names } from '@nx/devkit';
 import { GeneratorStep } from '../../shared/generator.utils';
+import { ensureEffectsArray } from '../../shared/empty-effects.utils';
 import { safeReplace } from '@onecx/generator-utils';
 import { SearchGeneratorSchema } from '../schema';
 
@@ -16,13 +17,11 @@ export class FeatureModuleStep implements GeneratorStep<SearchGeneratorSchema> {
       featureFileName + '.module.ts'
     );
     const find = [
-      'EffectsModule.forFeature()',
       'EffectsModule.forFeature([',
       `from '@ngrx/effects'`,
       `imports: [`,
     ];
     const replaceWith = [
-      `EffectsModule.forFeature([])`,
       `EffectsModule.forFeature([${resourceClassName}SearchEffects,`,
       `from '@ngrx/effects';
     import { ${resourceClassName}SearchEffects } from './pages/${resourceFileName}-search/${resourceFileName}-search.effects';
@@ -31,6 +30,7 @@ export class FeatureModuleStep implements GeneratorStep<SearchGeneratorSchema> {
       ${resourceClassName}SearchComponent,`,
     ];
 
+    ensureEffectsArray(tree, moduleFilePath);
     safeReplace(
       `Integrating ${resourceClassName}SearchComponent into ${featureName} module"`,
       moduleFilePath,

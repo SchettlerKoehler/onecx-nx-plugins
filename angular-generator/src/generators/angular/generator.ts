@@ -14,8 +14,6 @@ import {
   E2eTestRunner,
   UnitTestRunner,
 } from '@nx/angular/generators';
-import { execSync } from 'child_process';
-import { readFileSync } from 'fs';
 import * as ora from 'ora';
 
 import processParams, { GeneratorParameter } from '../shared/parameters.utils';
@@ -29,6 +27,8 @@ import { GeneratorProcessor } from '../shared/generator.utils';
 import { AngularGeneratorSchema } from './schema';
 import { GeneralOpenAPIStep } from './steps/general-openapi.step';
 import { addGeneratorDependencies } from './dependencies';
+import { addNgRxBaseFiles } from './ngrx-base-files';
+import { finishApp } from './finish-app';
 
 // set default options for the generator
 const PARAMETERS: GeneratorParameter<AngularGeneratorSchema>[] = [
@@ -43,7 +43,7 @@ const PARAMETERS: GeneratorParameter<AngularGeneratorSchema>[] = [
     type: 'boolean',
     required: 'never',
     default: false,
-  }
+  },
 ];
 
 export async function angularGenerator(
@@ -113,28 +113,12 @@ export async function angularGenerator(
     tree.delete(`${directory}/src/app/app.component.ts`);
   }
 
-  // The remote module template unconditionally imports { reducers, metaReducers }
-  // from './app.reducers' and wires StoreModule.forRoot. The ngrx and
-  // standalone-ngrx flavors provide these files through their own generateFiles
-  // (they delegate to this generator first, so those runs are skipped here);
-  // the plain angular flavor would otherwise ship a dangling import.
-  for (const file of ['app.reducers.ts', 'app.state.ts']) {
-    const target = joinPathFragments(directory, 'src/app', file);
-    if (!tree.exists(target)) {
-      tree.write(
-        target,
-        readFileSync(
-          joinPathFragments(__dirname, '../ngrx/files/src/app', `${file}.template`),
-          'utf8'
-        )
-      );
-    }
-  }
+  addNgRxBaseFiles(tree);
 
   const generatorProcessor = new GeneratorProcessor();
   generatorProcessor.addStep(new GeneralOpenAPIStep());
 
-  generatorProcessor.run(tree, options, spinner);
+  await generatorProcessor.run(tree, options, spinner);
 
   addBaseToPackageJson(tree, options);
   addScriptsToPackageJson(tree);
@@ -163,32 +147,7 @@ export async function angularGenerator(
 
   spinner.succeed();
 
-  return async () => {
-    await applicationGeneratorCallback();
-    let cmd = 'rm -rf .vscode ';
-    log(cmd);
-    execSync(cmd, { cwd: tree.root, stdio: 'inherit' });
-
-    // Replace the generated solution for gitignore and jest testing,
-    // because they do not fit the needs of the generated application and
-    // would require manual adjustments after generation otherwise.
-    cmd = 'mv -f .gitignore.org .gitignore';
-    log(cmd);
-    execSync(cmd, { cwd: tree.root, stdio: 'inherit' });
-    cmd = 'rm -f jest.config.ts jest.config.d.ts jest.config.js.map';
-    log(cmd);
-    execSync(cmd, { cwd: tree.root, stdio: 'inherit' });
-    cmd = 'mv -f jest.config.ts.org jest.config.ts';
-    log(cmd);
-    execSync(cmd, { cwd: tree.root, stdio: 'inherit' });
-    cmd = 'npm run apigen ';
-    log(cmd);
-    execSync(cmd, { cwd: tree.root, stdio: 'inherit' });
-
-    cmd = 'npm run format';
-    log(cmd);
-    execSync(cmd, { cwd: tree.root, stdio: 'inherit' });
-  };
+  return () => finishApp(tree, applicationGeneratorCallback, log);
 }
 
 function addBaseToPackageJson(tree: Tree, options: AngularGeneratorSchema) {
@@ -226,8 +185,7 @@ function addScriptsToPackageJson(tree: Tree) {
     pkgJson.scripts['lint:fix'] = 'nx lint --fix';
     pkgJson.scripts['sonar:scan'] = 'sonar-scanner';
     pkgJson.scripts['test'] = 'nx test';
-    pkgJson.scripts['test:ci'] =
-      'nx test --watch=false --coverage';
+    pkgJson.scripts['test:ci'] = 'nx test --watch=false --coverage';
     return pkgJson;
   });
 }

@@ -12,6 +12,38 @@
         "index": 0
       },
       "x-prompt": "To which feature would you like add the create/update?"
+    },
+    "customizeNamingForAPI": {
+      "type": "boolean",
+      "description": "Whether to ask for custom API names when prompting."
+    },
+    "resource": {
+      "type": "string",
+      "description": "Name of the resource, for example Book."
+    },
+    "createRequestName": {
+      "type": "string",
+      "description": "Name of the create request schema."
+    },
+    "createResponseName": {
+      "type": "string",
+      "description": "Name of the create response schema."
+    },
+    "updateRequestName": {
+      "type": "string",
+      "description": "Name of the update request schema."
+    },
+    "updateResponseName": {
+      "type": "string",
+      "description": "Name of the update response schema."
+    },
+    "standalone": {
+      "type": "boolean",
+      "description": "Whether the application is a standalone NgRx application; detected from package.json when omitted."
+    },
+    "nonInteractive": {
+      "type": "boolean",
+      "description": "Never prompt; missing values get their default, missing required ones fail."
     }
   },
   "required": ["featureName"]

@@ -1,17 +1,20 @@
 import {
-  formatFiles,
   GeneratorCallback,
-  installPackagesTask,
   names,
-  readJson,
   Tree,
 } from '@nx/devkit';
-import { execSync } from 'child_process';
 import * as ora from 'ora';
 
 import { skipWhenApplied } from '../shared/already-generated';
 import { GeneratorProcessor } from '../shared/generator.utils';
+import { finishGeneration } from '../shared/finish-generation';
 import processParams, { GeneratorParameter } from '../shared/parameters.utils';
+import {
+  assertFeatureExists,
+  assertNgRxProject,
+  assertSearchPage,
+  isStandaloneApp,
+} from '../shared/preconditions';
 import type { DeleteGeneratorSchema } from './schema';
 import { FeatureModuleStep } from './steps/feature-module.step';
 import { GeneralOpenAPIStep } from './steps/general-openapi.step';
@@ -22,7 +25,6 @@ import { SearchEffectsStep } from './steps/search-effects.step';
 import { SearchEffectsSpecStep } from './steps/search-effects.spec.step';
 import { SearchHTMLStep } from './steps/search-html.step';
 import { SearchTestsStep } from './steps/search-tests.step';
-import { ValidateFeatureModuleStep } from '../shared/steps/validate-feature-module.step';
 
 const PARAMETERS: GeneratorParameter<DeleteGeneratorSchema>[] = [
   {
@@ -50,46 +52,25 @@ const PARAMETERS: GeneratorParameter<DeleteGeneratorSchema>[] = [
     default: (values) =>
       GeneratorProcessor.getServiceName(`${names(values.resource).className}`),
   },
-  {
-    key: 'standalone',
-    type: 'boolean',
-    required: 'never',
-    default: false,
-  },
 ];
 
 export async function deleteGenerator(
   tree: Tree,
   options: DeleteGeneratorSchema
 ): Promise<GeneratorCallback> {
+  options.standalone ??= isStandaloneApp(tree);
   const parameters = await processParams<DeleteGeneratorSchema>(
     PARAMETERS,
     options
   );
   Object.assign(options, parameters);
 
+  assertNgRxProject(tree);
+  options.resource = names(options.resource).className;
+  assertFeatureExists(tree, options.featureName);
+  assertSearchPage(tree, options);
+
   const spinner = ora(`Adding delete to ${options.resource}`).start();
-
-  const isNgRx = !!Object.keys(
-    readJson(tree, 'package.json').dependencies
-  ).find((k) => k.includes('@ngrx/'));
-  if (!isNgRx) {
-    spinner.fail('Currently only NgRx projects are supported.');
-    throw new Error('Currently only NgRx projects are supported.');
-  }
-
-  const validator = await GeneratorProcessor.runBatch(
-    tree,
-    options,
-    [new ValidateFeatureModuleStep()],
-    spinner,
-    true
-  );
-  if (validator.hasStoppedExecution()) {
-    return () => {
-      // Intentionally left blank
-    };
-  }
 
   const generatorProcessor = new GeneratorProcessor();
 
@@ -104,34 +85,16 @@ export async function deleteGenerator(
   generatorProcessor.addStep(new GeneralTranslationsStep());
   generatorProcessor.addStep(new GeneralOpenAPIStep());
 
-  generatorProcessor.run(tree, options, spinner);
+  await generatorProcessor.run(tree, options, spinner);
 
-  await formatFiles(tree);
+  const task = await finishGeneration(tree, {
+    label: 'generate delete',
+    install: true,
+    apigen: true,
+  });
 
   spinner.succeed();
-
-  return () => {
-    installPackagesTask(tree);
-    let cmd = '';
-    function log(command: string) {
-      console.log('');
-      console.log('generate delete ==> ' + command);
-    }
-    cmd = 'npm run apigen ';
-    log(cmd);
-    execSync(cmd, { cwd: tree.root, stdio: 'inherit' });
-    const files = tree
-      .listChanges()
-      .map((c) => c.path)
-      .filter((p) => p.endsWith('.ts'))
-      .join(' ');
-    cmd = 'npx --yes organize-imports-cli ';
-    log(cmd);
-    execSync(cmd + files, { cwd: tree.root, stdio: 'inherit' });
-    cmd = 'npx prettier --write ';
-    log(cmd);
-    execSync(cmd + files, { cwd: tree.root, stdio: 'inherit' });
-  };
+  return task;
 }
 
 export default deleteGenerator;

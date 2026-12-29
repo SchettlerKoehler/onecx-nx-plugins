@@ -32,11 +32,7 @@ export class SearchHTMLStep
       '<ocx-interactive-data-view',
       `<ocx-interactive-data-view
       (editItem)="edit($event)"
-      ${
-        options.standalone
-          ? ''
-          : `editPermission="${resourceConstantName}#EDIT"`
-      }`,
+      editPermission="${resourceConstantName}#EDIT"`,
       tree
     );
   }

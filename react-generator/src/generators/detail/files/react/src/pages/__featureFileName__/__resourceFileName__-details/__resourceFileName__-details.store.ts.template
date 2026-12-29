@@ -1,5 +1,7 @@
 import { create } from 'zustand';
-import type { <%= resourceClassName %>Details, <%= resourceClassName %>DetailsFormData } from './<%= resourceFileName %>-details.types';
+<%_ if(editMode){ _%>
+import type { <%= resourceClassName %>DetailsFormData } from './<%= resourceFileName %>-details.types';
+<%_ } _%>
 
 interface <%= resourceClassName %>DetailsState {
   <%_ if(editMode){ _%>

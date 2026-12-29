@@ -11,74 +11,27 @@ export interface GeneratorStep<T> {
 
 export class GeneratorProcessor<T> {
   private steps: GeneratorStep<T>[] = [];
-  private errors: GeneratorStepError[] = [];
-  private _printErrors = false;
 
   addStep(step: GeneratorStep<T>) {
     this.steps.push(step);
   }
 
-  async run(tree: Tree, options: T, ora?: ora.Ora, printErrors = false) {
-    this._printErrors = printErrors;
-    this.errors = [];
+  /**
+   * Runs the steps in order. A `GeneratorStepError` is reported and the next
+   * step still runs unless the error stops the execution. Any other error is a
+   * defect and reaches the caller.
+   */
+  async run(tree: Tree, options: T, spinner?: ora.Ora): Promise<void> {
     for (const step of this.steps) {
-      if (ora) {
-        const stepTitle = step.getTitle().trimEnd();
-        ora.info(stepTitle);
-      }
+      spinner?.info(step.getTitle().trimEnd());
       try {
         step.process(tree, options);
       } catch (error) {
-        if (error instanceof GeneratorStepError) {
-          const gsf = error as GeneratorStepError;
-          this.errors.push(gsf);
-          if (gsf.errorParameters.stopExecution) {
-            break;
-          }
-        }
+        if (!(error instanceof GeneratorStepError)) throw error;
+        console.error(`${step.getTitle()} failed: ${error.message}`);
+        if (error.errorParameters.stopExecution) return;
       }
     }
-    this.printErrors(ora);
-  }
-
-  getErrors(): GeneratorStepError[] {
-    return this.errors;
-  }
-
-  hasStoppedExecution(): boolean {
-    return this.errors.find((e) => e.errorParameters.stopExecution)
-      ?.errorParameters.stopExecution;
-  }
-
-  printErrors(ora?: ora.Ora) {
-    if (this.errors.length > 0 && this._printErrors) {
-      if (ora) {
-        ora.fail('Some errors occurred during generation:');
-      } else {
-        console.error('Some errors occurred during generation:');
-      }
-      this.errors.forEach((e) => {
-        console.error(e.message);
-      });
-      if (this.hasStoppedExecution()) {
-        console.error(
-          'One of the errors above stopped the generation, check for possible issues.'
-        );
-      }
-    }
-  }
-
-  static async runBatch<T>(
-    tree: Tree,
-    options: T,
-    steps: GeneratorStep<T>[],
-    ora?: ora.Ora,
-    printErrors = false
-  ): Promise<GeneratorProcessor<T>> {
-    const genProc = new GeneratorProcessor();
-    steps.forEach((s) => genProc.addStep(s));
-    await genProc.run(tree, options, ora, printErrors);
-    return genProc;
   }
 
   static getServiceName(name: string): string {

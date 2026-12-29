@@ -1,386 +1,126 @@
-import { render, screen, waitFor, fireEvent } from '@testing-library/react';
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter, Route, Routes } from 'react-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
 import { <%= resourceClassName %>DetailsPage } from './<%= resourceFileName %>-details.page';
-import { use<%= resourceClassName %>Details } from './<%= resourceFileName %>-details.hook';
+<%_ if(editMode || allowDelete){ _%>
 import { use<%= resourceClassName %>DetailsStore } from './<%= resourceFileName %>-details.store';
+<%_ } _%>
 
-vi.mock('./<%= resourceFileName %>-details.hook');
-vi.mock('./<%= resourceFileName %>-details.store');
+const request = vi.hoisted(() => vi.fn());
 
+vi.mock('@onecx/react-auth', () => ({
+  axiosFactory: () => ({ request, defaults: {} }),
+}));
 vi.mock('@onecx/react-webcomponents', () => ({
   useAppHref: () => ({ href: '' }),
 }));
-
 vi.mock('react-i18next', () => ({
-  useTranslation: () => ({
-    t: (key: string) => key,
-  }),
+  useTranslation: () => ({ t: (key: string) => key }),
 }));
 
-vi.mock('react-router', async () => {
-  const actual = await vi.importActual('react-router');
-  return {
-    ...actual,
-    useNavigate: vi.fn(),
-    useParams: vi.fn(),
-    MemoryRouter: (actual as any).MemoryRouter,
-    Routes: (actual as any).Routes,
-    Route: (actual as any).Route,
-  };
-});
+// ACTION D11: Adjust the test data to match your detail properties
+const details = { id: 'test-id', modificationCount: 0 };
+const url = '/bff/<%= resourcePropertyName %>s/test-id';
+
+const renderPage = () =>
+  render(
+    <MemoryRouter initialEntries={['/<%= featureFileName %>/test-id']}>
+      <Routes>
+        <Route path="/<%= featureFileName %>" element={<p>feature start</p>} />
+        <Route path="/<%= featureFileName %>/:id" element={<<%= resourceClassName %>DetailsPage />} />
+      </Routes>
+    </MemoryRouter>
+  );
+
+const click = async (name: string) =>
+  fireEvent.click(await screen.findByRole('button', { name }));
 
 describe('<%= resourceClassName %>DetailsPage', () => {
-  const mockNavigate = vi.fn();
-  let useNavigate: any, useParams: any, MemoryRouter: any, Routes: any, Route: any;
-
-  beforeEach(async () => {
-    vi.clearAllMocks();
-
-    (use<%= resourceClassName %>Details as any).mockReturnValue({
-      details: {
-        id: 'test-id',
-        modificationCount: 0,
-        // ACTION D11: Adjust test data to match your detail properties
-      },
-      loading: false,
-      error: null,
-      fetchDetails: vi.fn(),
-      <%_ if(editMode){ _%>
-      isSubmitting: false,
-      updateDetails: vi.fn().mockResolvedValue(true),
-      <%_ } _%>
-      <%_ if(allowDelete){ _%>
-      isDeleting: false,
-      deleteDetails: vi.fn().mockResolvedValue(true),
-      <%_ } _%>
-    });
-
-    (use<%= resourceClassName %>DetailsStore as any).mockReturnValue({
-      <%_ if(editMode){ _%>
-      editMode: false,
-      formData: {
-        id: '',
-        modificationCount: 0,
-      },
-      hasUnsavedChanges: false,
-      showCancelConfirm: false,
-      setEditMode: vi.fn(),
-      setFormData: vi.fn(),
-      setHasUnsavedChanges: vi.fn(),
-      setShowCancelConfirm: vi.fn(),
-      resetFormData: vi.fn(),
-      <%_ } _%>
-      <%_ if(allowDelete){ _%>
-      showDeleteConfirm: false,
-      setShowDeleteConfirm: vi.fn(),
-      <%_ } _%>
-    });
-
-    const router = await import('react-router');
-    useNavigate = router.useNavigate;
-    useParams = router.useParams;
-    MemoryRouter = router.MemoryRouter;
-    Routes = router.Routes;
-    Route = router.Route;
-
-    vi.mocked(useNavigate).mockReturnValue(mockNavigate);
-    vi.mocked(useParams).mockReturnValue({ featureName: '<%= featureFileName %>', id: 'test-id' });
+  beforeEach(() => {
+    request.mockReset();
+    request.mockResolvedValue({ data: { resource: details } });
+    <%_ if(editMode || allowDelete){ _%>
+    use<%= resourceClassName %>DetailsStore.setState(
+      use<%= resourceClassName %>DetailsStore.getInitialState(),
+      true
+    );
+    <%_ } _%>
   });
 
-  const renderComponent = () => {
-    return render(
-      <MemoryRouter initialEntries={['/<%= featureFileName %>/test-id']}>
-        <Routes>
-          <Route path="/:featureName/:id" element={<<%= resourceClassName %>DetailsPage />} />
-        </Routes>
-      </MemoryRouter>
-    );
-  };
+  it('given a pending request, when the page opens, then it shows progress', () => {
+    request.mockReturnValue(new Promise(() => undefined));
 
-  it('should render loading state initially', () => {
-    (use<%= resourceClassName %>Details as any).mockReturnValue({
-      details: undefined,
-      loading: true,
-      error: null,
-      fetchDetails: vi.fn(),
-      // ACTION D11: Adjust test data to match your detail properties
-      <%_ if(editMode){ _%>
-      isSubmitting: false,
-      updateDetails: vi.fn(),
-      <%_ } _%>
-      <%_ if(allowDelete){ _%>
-      isDeleting: false,
-      deleteDetails: vi.fn(),
-      <%_ } _%>
-    });
+    renderPage();
 
-    renderComponent();
     expect(screen.getByRole('progressbar')).toBeInTheDocument();
   });
 
-  it('should render error state', () => {
-    (use<%= resourceClassName %>Details as any).mockReturnValue({
-      details: undefined,
-      loading: false,
-      error: 'Test error',
-      fetchDetails: vi.fn(),
-      // ACTION D11: Adjust test data to match your detail properties
-      <%_ if(editMode){ _%>
-      isSubmitting: false,
-      updateDetails: vi.fn(),
-      <%_ } _%>
-      <%_ if(allowDelete){ _%>
-      isDeleting: false,
-      deleteDetails: vi.fn(),
-      <%_ } _%>
-    });
+  it('given a failing request, when the page opens, then it shows the error', async () => {
+    request.mockRejectedValue(new Error('Not reachable'));
 
-    renderComponent();
-    expect(screen.getByText(/Error loading details/)).toBeInTheDocument();
+    renderPage();
+
+    expect(await screen.findByText('Error loading details: Not reachable')).toBeInTheDocument();
   });
 
-  it('should render details when loaded', () => {
-    renderComponent();
-    expect(screen.getByText('<%= resourceClassName %> Details')).toBeInTheDocument();
-    expect(screen.getByText('test-id')).toBeInTheDocument();
+  it('given an id, when the page opens, then it loads and shows the details', async () => {
+    renderPage();
+
+    expect(await screen.findByText('test-id')).toBeInTheDocument();
+    expect(request).toHaveBeenCalledWith(expect.objectContaining({ method: 'GET', url }));
   });
 
-  it('should handle back button click', async () => {
-    renderComponent();
-    
-    const backButton = screen.getByText('Back');
-    fireEvent.click(backButton);
+  it('given loaded details, when going back, then the feature start page opens', async () => {
+    renderPage();
 
-    await waitFor(() => {
-      expect(mockNavigate).toHaveBeenCalledWith('/<%= featureFileName %>');
-    });
+    await click('Back');
+
+    expect(await screen.findByText('feature start')).toBeInTheDocument();
   });
-
   <%_ if(editMode){ _%>
-  it('should render edit mode actions when store is in edit mode', () => {
-    (use<%= resourceClassName %>DetailsStore as any).mockReturnValue({
-      editMode: true,
-      formData: {
-        id: 'test-id',
-        modificationCount: 0,
-      },
-      hasUnsavedChanges: false,
-      showCancelConfirm: false,
-      setEditMode: vi.fn(),
-      setFormData: vi.fn(),
-      setHasUnsavedChanges: vi.fn(),
-      setShowCancelConfirm: vi.fn(),
-      resetFormData: vi.fn(),
-      <%_ if(allowDelete){ _%>
-      showDeleteConfirm: false,
-      setShowDeleteConfirm: vi.fn(),
-      <%_ } _%>
-    });
 
-    renderComponent();
+  it('given edit mode, when saving, then the details are sent to the API', async () => {
+    renderPage();
+    await click('Edit');
 
-    expect(screen.getByText('Cancel')).toBeInTheDocument();
-    expect(screen.getByText('Save')).toBeInTheDocument();
+    await click('Save');
+
+    expect(await screen.findByText('<%= resourceClassName %> updated successfully')).toBeInTheDocument();
+    expect(request).toHaveBeenCalledWith(expect.objectContaining({ method: 'PUT', url }));
   });
 
-  it('should cancel edit mode when Cancel button is clicked', () => {
-    const setShowCancelConfirm = vi.fn();
-    const setEditMode = vi.fn();
-    const resetFormData = vi.fn();
+  it('given edit mode without changes, when cancelling, then edit mode ends', async () => {
+    renderPage();
+    await click('Edit');
 
-    (use<%= resourceClassName %>DetailsStore as any).mockReturnValue({
-      editMode: true,
-      formData: {
-        id: 'test-id',
-        modificationCount: 0,
-      },
-      hasUnsavedChanges: false,
-      showCancelConfirm: false,
-      setEditMode,
-      setFormData: vi.fn(),
-      setHasUnsavedChanges: vi.fn(),
-      setShowCancelConfirm,
-      resetFormData,
-      <%_ if(allowDelete){ _%>
-      showDeleteConfirm: false,
-      setShowDeleteConfirm: vi.fn(),
-      <%_ } _%>
-    });
+    await click('Cancel');
 
-    renderComponent();
-
-    const cancelButton = screen.getByText('Cancel');
-    fireEvent.click(cancelButton);
-
-    expect(setEditMode).toHaveBeenCalledWith(false);
+    expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument();
   });
 
-  it('should show confirmation dialog when canceling with unsaved changes', () => {
-    (use<%= resourceClassName %>DetailsStore as any).mockReturnValue({
-      editMode: true,
-      formData: {
-        id: 'test-id',
-        modificationCount: 1,
-      },
-      hasUnsavedChanges: true,
-      showCancelConfirm: true,
-      setEditMode: vi.fn(),
-      setFormData: vi.fn(),
-      setHasUnsavedChanges: vi.fn(),
-      setShowCancelConfirm: vi.fn(),
-      resetFormData: vi.fn(),
-      <%_ if(allowDelete){ _%>
-      showDeleteConfirm: false,
-      setShowDeleteConfirm: vi.fn(),
-      <%_ } _%>
+  it('given unsaved changes, when cancelling, then a confirmation is asked', async () => {
+    renderPage();
+    await click('Edit');
+    fireEvent.change(screen.getByLabelText('Modification Count'), {
+      target: { value: '1' },
     });
 
-    renderComponent();
+    await click('Cancel');
 
-    expect(screen.getByText('<%= resourceConstantName %>_DETAILS.CANCEL.MESSAGE')).toBeInTheDocument();
-  });
-
-  it('should save changes when Save button is clicked', async () => {
-    const mockUpdateDetails = vi.fn().mockResolvedValue(true);
-
-    (use<%= resourceClassName %>Details as any).mockReturnValue({
-      details: {
-        id: 'test-id',
-        modificationCount: 0,
-        // ACTION D11: Adjust test data to match your detail properties
-      },
-      loading: false,
-      error: null,
-      fetchDetails: vi.fn(),
-      isSubmitting: false,
-      updateDetails: mockUpdateDetails,
-      <%_ if(allowDelete){ _%>
-      isDeleting: false,
-      deleteDetails: vi.fn(),
-      <%_ } _%>
-    });
-
-    (use<%= resourceClassName %>DetailsStore as any).mockReturnValue({
-      editMode: true,
-      formData: {
-        id: 'test-id',
-        modificationCount: 1,
-      },
-      hasUnsavedChanges: true,
-      showCancelConfirm: false,
-      setEditMode: vi.fn(),
-      setFormData: vi.fn(),
-      setHasUnsavedChanges: vi.fn(),
-      setShowCancelConfirm: vi.fn(),
-      resetFormData: vi.fn(),
-      <%_ if(allowDelete){ _%>
-      showDeleteConfirm: false,
-      setShowDeleteConfirm: vi.fn(),
-      <%_ } _%>
-    });
-
-    renderComponent();
-
-    const saveButton = screen.getByText('Save');
-    fireEvent.click(saveButton);
-
-    await waitFor(() => {
-      expect(mockUpdateDetails).toHaveBeenCalled();
-    });
+    expect(await screen.findByText('<%= resourceConstantName %>_DETAILS.CANCEL.MESSAGE')).toBeInTheDocument();
   });
   <%_ } _%>
-
   <%_ if(allowDelete){ _%>
-  it('should show confirmation when Delete button is clicked', () => {
-    (use<%= resourceClassName %>Details as any).mockReturnValue({
-      details: {
-        id: 'test-id',
-        modificationCount: 0,
-        // ACTION D11: Adjust test data to match your detail properties
-      },
-      loading: false,
-      error: null,
-      fetchDetails: vi.fn(),
-      <%_ if(editMode){ _%>
-      isSubmitting: false,
-      updateDetails: vi.fn(),
-      <%_ } _%>
-      isDeleting: false,
-      deleteDetails: vi.fn(),
-    });
 
-    (use<%= resourceClassName %>DetailsStore as any).mockReturnValue({
-      <%_ if(editMode){ _%>
-      editMode: false,
-      formData: {
-        id: 'test-id',
-        modificationCount: 0,
-      },
-      hasUnsavedChanges: false,
-      showCancelConfirm: false,
-      setEditMode: vi.fn(),
-      setFormData: vi.fn(),
-      setHasUnsavedChanges: vi.fn(),
-      setShowCancelConfirm: vi.fn(),
-      resetFormData: vi.fn(),
-      <%_ } _%>
-      showDeleteConfirm: true,
-      setShowDeleteConfirm: vi.fn(),
-    });
+  it('given loaded details, when deletion is confirmed, then they are deleted and the feature start page opens', async () => {
+    renderPage();
+    await click('Delete');
 
-    renderComponent();
+    await click('<%= resourceConstantName %>_DETAILS.GENERAL.YES');
 
-    expect(screen.getByText('<%= resourceConstantName %>_DETAILS.DELETE.MESSAGE')).toBeInTheDocument();
-  });
-
-  it('should delete and navigate when confirmed', async () => {
-    const mockDeleteDetails = vi.fn().mockResolvedValue(true);
-
-    (use<%= resourceClassName %>Details as any).mockReturnValue({
-      details: {
-        id: 'test-id',
-        modificationCount: 0,
-        // ACTION D11: Adjust test data to match your detail properties
-      },
-      loading: false,
-      error: null,
-      fetchDetails: vi.fn(),
-      <%_ if(editMode){ _%>
-      isSubmitting: false,
-      updateDetails: vi.fn(),
-      <%_ } _%>
-      isDeleting: false,
-      deleteDetails: mockDeleteDetails,
-    });
-
-    (use<%= resourceClassName %>DetailsStore as any).mockReturnValue({
-      <%_ if(editMode){ _%>
-      editMode: false,
-      formData: {
-        id: 'test-id',
-        modificationCount: 0,
-      },
-      hasUnsavedChanges: false,
-      showCancelConfirm: false,
-      setEditMode: vi.fn(),
-      setFormData: vi.fn(),
-      setHasUnsavedChanges: vi.fn(),
-      setShowCancelConfirm: vi.fn(),
-      resetFormData: vi.fn(),
-      <%_ } _%>
-      showDeleteConfirm: true,
-      setShowDeleteConfirm: vi.fn(),
-    });
-
-    renderComponent();
-
-    const confirmButton = screen.getByText('<%= resourceConstantName %>_DETAILS.GENERAL.YES');
-    fireEvent.click(confirmButton);
-
-    await waitFor(() => {
-      expect(mockDeleteDetails).toHaveBeenCalled();
-      expect(mockNavigate).toHaveBeenCalledWith('/<%= featureFileName %>');
-    });
+    expect(await screen.findByText('feature start')).toBeInTheDocument();
+    expect(request).toHaveBeenCalledWith(expect.objectContaining({ method: 'DELETE', url }));
   });
   <%_ } _%>
 });

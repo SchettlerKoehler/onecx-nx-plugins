@@ -10,6 +10,30 @@ Run `nx build angular-generator` to build the library.
 
 Run `nx test angular-generator` to execute the unit tests via [Jest](https://jestjs.io).
 
+## Page generator behaviour
+
+- `feature` fails when the feature directory already exists.
+- `search` fails when the feature already has a search page. A feature holds one search.
+- `create-update` and `delete` need the search page of the resource and fail without it.
+- `--resource` is converted to its class name (`line-item` becomes `LineItem`).
+- A standalone app is detected from `@onecx/angular-standalone-shell` in `package.json`.
+- Without a terminal, with `--no-interactive` or with `--non-interactive`, nothing is
+  prompted: missing values get their default, and a missing `--pageName` is an error.
+
+## Installed versions of a generated app
+
+- `preset`, `angular` and `ngrx` (without `--skipInitAngular`) add `overrides` to
+  `package.json` for packages with known vulnerabilities. npm does not apply new overrides to installed packages.
+- `preset` (also used by `create-workspace`) deletes `package-lock.json` and
+  `node_modules` before it installs. If that install fails, run `npm install`.
+- `angular` and `ngrx`, run directly, delete nothing. To apply the overrides, delete
+  `package-lock.json` and `node_modules`, then run `npm install`. This resolves all
+  versions again.
+- npm 10 can bring overridden versions back when a package is added later. npm 11 does not.
+  Deleting `package-lock.json` and `node_modules` and installing again fixes it.
+- Adding a direct dependency with a version in an overridden range (`uuid@^9`) fails
+  with `EOVERRIDE` on npm 11. npm 10 saves the override version instead.
+
 ## Local Rspack smoke test
 
 Generated Angular 22 workspaces use Nx 24.1.1, which supports Angular 22.2+ without

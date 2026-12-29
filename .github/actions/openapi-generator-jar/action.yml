@@ -1,0 +1,30 @@
+name: Fetch openapi-generator jar
+description: >-
+  Downloads the jar pinned by the generated apps into their shared storage
+  directory, retrying with backoff, so that the E2E tests do not depend on a
+  single Maven Central request (HTTP 429).
+inputs:
+  config:
+    description: Path to the openapitools.json that pins version and storageDir
+    required: true
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        CONFIG: ${{ inputs.config }}
+      run: |
+        version=$(jq -er '."generator-cli".version' "$CONFIG")
+        directory=$(jq -er '."generator-cli".storageDir' "$CONFIG")
+        directory="${directory/#\~/$HOME}"
+        jar="$directory/$version.jar"
+        if [ -f "$jar" ]; then
+          echo "Using cached $jar"
+          exit 0
+        fi
+        mkdir -p "$directory"
+        curl --fail --location --silent --show-error \
+          --retry 8 --retry-all-errors --retry-max-time 600 --connect-timeout 30 \
+          --output "$jar.part" \
+          "https://repo1.maven.org/maven2/org/openapitools/openapi-generator-cli/$version/openapi-generator-cli-$version.jar"
+        mv "$jar.part" "$jar"

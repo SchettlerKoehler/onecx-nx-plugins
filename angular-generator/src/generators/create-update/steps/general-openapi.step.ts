@@ -1,6 +1,7 @@
 import { Tree, joinPathFragments, names } from '@nx/devkit';
 
 import { COMMENT_KEY, OpenAPIUtil } from '../../shared/openapi/openapi.utils';
+import { addProblemDetailSchemas } from '../../shared/openapi/problem-detail.schemas';
 import { GeneratorStep } from '../../shared/generator.utils';
 import { CreateUpdateGeneratorSchema } from '../schema';
 import { createCreateEndpoint, createUpdateEndpoint } from '../endpoint.util';
@@ -103,53 +104,7 @@ export class GeneralOpenAPIStep
         },
       });
 
-    apiUtil.schemas().set('ProblemDetailResponse', {
-      type: 'object',
-      properties: {
-        errorCode: {
-          type: 'string',
-        },
-        detail: {
-          type: 'string',
-        },
-        params: {
-          type: 'array',
-          items: {
-            $ref: '#/components/schemas/ProblemDetailParam',
-          },
-        },
-        invalidParams: {
-          type: 'array',
-          items: {
-            $ref: '#/components/schemas/ProblemDetailInvalidParam',
-          },
-        },
-      },
-    });
-
-    apiUtil.schemas().set('ProblemDetailParam', {
-      type: 'object',
-      properties: {
-        key: {
-          type: 'string',
-        },
-        value: {
-          type: 'string',
-        },
-      },
-    });
-
-    apiUtil.schemas().set('ProblemDetailInvalidParam', {
-      type: 'object',
-      properties: {
-        name: {
-          type: 'string',
-        },
-        message: {
-          type: 'string',
-        },
-      },
-    });
+    addProblemDetailSchemas(apiUtil);
 
     tree.write(
       joinPathFragments(openApiFolderPath, bffOpenApiPath),

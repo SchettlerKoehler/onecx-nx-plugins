@@ -4,7 +4,6 @@ import {
   addDependenciesToPackageJson,
   formatFiles,
   generateFiles,
-  installPackagesTask,
   joinPathFragments,
   names,
 } from '@nx/devkit';
@@ -13,6 +12,7 @@ import * as ora from 'ora';
 
 import processParams, { GeneratorParameter } from '../shared/parameters.utils';
 import angularGenerator from '../angular/generator';
+import { installPackages } from '../shared/install.utils';
 import { NGRX_VERSION } from '../angular/dependencies';
 import { safeReplace } from '@onecx/generator-utils';
 import { NgrxGeneratorSchema } from './schema';
@@ -69,18 +69,7 @@ export async function ngrxGenerator(
   );
 
   log('addDependenciesToPackageJson');
-  addDependenciesToPackageJson(
-    tree,
-    {
-      '@ngrx/effects': NGRX_VERSION,
-      '@ngrx/router-store': NGRX_VERSION,
-      '@ngrx/store': NGRX_VERSION,
-      '@ngrx/component': NGRX_VERSION,
-      '@ngrx/store-devtools': NGRX_VERSION,
-      zod: '^4.0.0',
-    },
-    {}
-  );
+  addNgRxDependencies(tree);
 
   if (options.standalone) {
     addModulesToAppModule(tree);
@@ -107,10 +96,31 @@ export async function ngrxGenerator(
       log(cmd);
       execSync(cmd + files, { cwd: tree.root, stdio: 'inherit' });
 
-      log('installPackagesTask ');
-      installPackagesTask(tree);
+      log('installPackages');
+      installPackages(tree);
     }
   };
+}
+
+function addNgRxDependencies(tree: Tree): void {
+  const packages = [
+    'component',
+    'effects',
+    'operators',
+    'router-store',
+    'store',
+    'store-devtools',
+  ];
+  addDependenciesToPackageJson(
+    tree,
+    {
+      ...Object.fromEntries(
+        packages.map((name) => [`@ngrx/${name}`, NGRX_VERSION])
+      ),
+      zod: '^4.0.0',
+    },
+    {}
+  );
 }
 
 function addModulesToAppModule(tree: Tree) {

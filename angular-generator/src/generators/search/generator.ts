@@ -1,14 +1,10 @@
 import {
-  formatFiles,
   generateFiles,
   GeneratorCallback,
-  installPackagesTask,
   joinPathFragments,
   names,
-  readJson,
   Tree,
 } from '@nx/devkit';
-import { execSync } from 'child_process';
 import * as ora from 'ora';
 
 import { SearchActionsStep } from '../details/steps/search-actions.step';
@@ -29,9 +25,14 @@ import { GeneralPermissionsStep } from './steps/general-permissions.step';
 import { GeneralTranslationsStep } from './steps/general-translations.step';
 
 import { GeneratorProcessor } from '../shared/generator.utils';
+import { finishGeneration } from '../shared/finish-generation';
 import processParams, { GeneratorParameter } from '../shared/parameters.utils';
-import { ValidateFeatureModuleStep } from '../shared/steps/validate-feature-module.step';
-import { toPascalCase } from '../shared/naming.utils';
+import {
+  assertFeatureExists,
+  assertNewSearch,
+  assertNgRxProject,
+  isStandaloneApp,
+} from '../shared/preconditions';
 import { generateWindowMessageMock } from '../shared/window-message-mock';
 
 const PARAMETERS: GeneratorParameter<SearchGeneratorSchema>[] = [
@@ -80,20 +81,19 @@ const PARAMETERS: GeneratorParameter<SearchGeneratorSchema>[] = [
     key: 'serviceName',
     type: 'text',
     required: 'never',
-    default: (values) => GeneratorProcessor.getServiceName(`${names(values.resource).className}`),
-  },
-  {
-    key: 'standalone',
-    type: 'boolean',
-    required: 'never',
-    default: false,
+    default: (values) =>
+      GeneratorProcessor.getServiceName(`${names(values.resource).className}`),
   },
 ];
 
 function generateSearchFiles(
   tree: Tree,
   options: SearchGeneratorSchema,
-  context: { workspaceName: string; apiModelPascal: string; apiModelPlural: string }
+  context: {
+    workspaceName: string;
+    apiModelPascal: string;
+    apiModelPlural: string;
+  }
 ): void {
   const feature = names(options.featureName);
   const resource = names(options.resource);
@@ -116,42 +116,26 @@ export async function searchGenerator(
   tree: Tree,
   options: SearchGeneratorSchema
 ): Promise<GeneratorCallback> {
+  options.standalone ??= isStandaloneApp(tree);
   const parameters = await processParams<SearchGeneratorSchema>(
     PARAMETERS,
     options
   );
   Object.assign(options, parameters);
 
-  const spinner = ora(`Adding search to feature "${options.featureName}"`).start();
+  assertNgRxProject(tree);
+  options.resource = names(options.resource).className;
+  assertFeatureExists(tree, options.featureName);
+  assertNewSearch(tree, options);
 
-  const featureNames = names(options.featureName);
-  const rawResource = (options.resource || featureNames.className).trim();
+  const spinner = ora(
+    `Adding search to feature "${options.featureName}"`
+  ).start();
 
-  const apiModelPascal = toPascalCase(rawResource);
+  const apiModelPascal = options.resource;
   const apiModelPlural = apiModelPascal.endsWith('s')
     ? apiModelPascal
     : apiModelPascal + 's';
-
-  const isNgRx = !!Object.keys(
-    readJson(tree, 'package.json').dependencies
-  ).find((k) => k.includes('@ngrx/'));
-  if (!isNgRx) {
-    spinner.fail('Currently only NgRx projects are supported.');
-    throw new Error('Currently only NgRx projects are supported.');
-  }
-
-  const validator = await GeneratorProcessor.runBatch(
-    tree,
-    options,
-    [new ValidateFeatureModuleStep()],
-    spinner,
-    true
-  );
-  if (validator.hasStoppedExecution()) {
-    return () => {
-      // Intentionally left blank
-    };
-  }
 
   // get workspace name to be used for unique ids in UI elements
   const projectConfig = tree.read('project.json');
@@ -161,10 +145,14 @@ export async function searchGenerator(
     workspaceName = projectJson.name; // or the relevant property
   }
 
-  generateSearchFiles(tree, options, { workspaceName, apiModelPascal, apiModelPlural });
+  generateSearchFiles(tree, options, {
+    workspaceName,
+    apiModelPascal,
+    apiModelPlural,
+  });
 
   const generatorProcessor = new GeneratorProcessor();
-  if(options.standalone){
+  if (options.standalone) {
     generatorProcessor.addStep(new AppModuleStep());
   }
   generatorProcessor.addStep(new AppReducerStep());
@@ -189,34 +177,16 @@ export async function searchGenerator(
     generatorProcessor.addStep(new SearchComponentTestsStep());
   }
 
-  generatorProcessor.run(tree, options, spinner);
+  await generatorProcessor.run(tree, options, spinner);
 
-  await formatFiles(tree);
+  const task = await finishGeneration(tree, {
+    label: 'generate search',
+    install: true,
+    apigen: true,
+  });
 
   spinner.succeed();
-
-  return () => {
-    let cmd = '';
-    function log(command: string) {
-      console.log('');
-      console.log('generate search ==> ' + command);
-    }
-    installPackagesTask(tree);
-    cmd = 'npm run apigen ';
-    log(cmd);
-    execSync(cmd, { cwd: tree.root, stdio: 'inherit' });
-    const files = tree
-      .listChanges()
-      .map((c) => c.path)
-      .filter((p) => p.endsWith('.ts'))
-      .join(' ');
-    cmd = 'npx --yes organize-imports-cli ';
-    log(cmd);
-    execSync(cmd + files, { cwd: tree.root, stdio: 'inherit' });
-    cmd = 'npx prettier --write ';
-    log(cmd);
-    execSync(cmd + files, { cwd: tree.root, stdio: 'inherit' });
-  };
+  return task;
 }
 
 export default searchGenerator;
