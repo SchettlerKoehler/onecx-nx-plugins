@@ -11,15 +11,6 @@ import {
 import { guidanceViolations } from './guidance-violations.test-utils';
 import { unusedSpecDeclarations } from './unused-declarations.test-utils';
 
-const argv = process.argv;
-beforeAll(() => {
-  process.argv = [...argv, '--non-interactive', '--resource', 'Book'];
-  process.argv.push('--pageName', 'Overview', '--pageTitle', 'Overview');
-});
-afterAll(() => {
-  process.argv = argv;
-});
-
 function violationsIn(tree: Tree): string[] {
   const found: string[] = [];
   visitNotIgnoredFiles(tree, 'src', (path) => {

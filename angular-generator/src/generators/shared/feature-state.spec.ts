@@ -9,15 +9,6 @@ import { addFeatureStateMember } from './feature-state';
 import searchGenerator from '../search/generator';
 import { bookOptions } from './book-workflow.test-utils';
 
-const argv = process.argv;
-beforeAll(() => {
-  process.argv = [...argv, '--non-interactive', '--resource', 'Book'];
-  process.argv.push('--pageName', 'Overview', '--pageTitle', 'Overview');
-});
-afterAll(() => {
-  process.argv = argv;
-});
-
 async function generateFeature(): Promise<Tree> {
   const tree = createTreeWithEmptyWorkspace({ formatter: 'prettier' });
   await presetGenerator(tree, { name: 'example', flavor: 'ngrx' });

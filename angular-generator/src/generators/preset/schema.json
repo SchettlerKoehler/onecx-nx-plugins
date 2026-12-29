@@ -27,6 +27,14 @@
         "index": 1
       },
       "x-prompt": "What name would you like to use?"
+    },
+    "chatty": {
+      "type": "boolean",
+      "description": "Log the commands the generator runs."
+    },
+    "nonInteractive": {
+      "type": "boolean",
+      "description": "Never prompt; missing values get their default, missing required ones fail."
     }
   },
   "required": ["name"]

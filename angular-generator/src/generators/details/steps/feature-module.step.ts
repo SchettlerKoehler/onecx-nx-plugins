@@ -1,5 +1,6 @@
 import { Tree, names } from '@nx/devkit';
 import { GeneratorStep } from '../../shared/generator.utils';
+import { ensureEffectsArray } from '../../shared/empty-effects.utils';
 import { safeReplace } from '@onecx/generator-utils';
 import { ensurePortalDialogProvider } from '../../shared/portal-dialog-provider.utils';
 import { DetailsGeneratorSchema } from '../schema';
@@ -15,6 +16,7 @@ function addComponents(
   if (isAlreadyGenerated(tree, moduleFilePath, marker)) return;
 
   const { find, replaceWith } = componentReplacements(options.resource);
+  ensureEffectsArray(tree, moduleFilePath);
   safeReplace(
     `Enhance ${
       names(options.featureName).className
@@ -30,14 +32,8 @@ function componentReplacements(resource: string) {
   const { className, fileName } = names(resource);
   const page = `./pages/${fileName}-details/${fileName}-details`;
   return {
-    find: [
-      'EffectsModule.forFeature()',
-      'EffectsModule.forFeature([',
-      `from '@ngrx/effects'`,
-      `imports: [`,
-    ],
+    find: ['EffectsModule.forFeature([', `from '@ngrx/effects'`, `imports: [`],
     replaceWith: [
-      `EffectsModule.forFeature([])`,
       `EffectsModule.forFeature([${className}DetailsEffects,`,
       `from '@ngrx/effects';
   import { ${className}DetailsEffects } from '${page}.effects';

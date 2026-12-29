@@ -10,6 +10,16 @@ Run `nx build angular-generator` to build the library.
 
 Run `nx test angular-generator` to execute the unit tests via [Jest](https://jestjs.io).
 
+## Page generator behaviour
+
+- `feature` fails when the feature directory already exists.
+- `search` fails when the feature already has a search page. A feature holds one search.
+- `create-update` and `delete` need the search page of the resource and fail without it.
+- `--resource` is converted to its class name (`line-item` becomes `LineItem`).
+- A standalone app is detected from `@onecx/angular-standalone-shell` in `package.json`.
+- Without a terminal, with `--no-interactive` or with `--non-interactive`, nothing is
+  prompted: missing values get their default, and a missing `--pageName` is an error.
+
 ## Local Rspack smoke test
 
 Generated Angular 22 workspaces use Nx 24.1.1, which supports Angular 22.2+ without

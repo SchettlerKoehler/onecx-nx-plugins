@@ -30,14 +30,6 @@ const reruns: [string, (tree: Tree) => Promise<unknown>][] = [
   ['details', (tree) => detailsGenerator(tree, detailsOptions)],
 ];
 
-const argv = process.argv;
-beforeAll(() => {
-  process.argv = [...argv, '--non-interactive', '--resource', 'Book'];
-});
-afterAll(() => {
-  process.argv = argv;
-});
-
 it.each(reruns)(
   'given an app with %s applied, when it runs again, then nothing is declared twice',
   async (_name, rerun) => {

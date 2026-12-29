@@ -7,6 +7,29 @@ interface ReplacementResult {
   content?: string;
 }
 
+function matches(content: string, find: string | RegExp): boolean {
+  return typeof find === 'string'
+    ? content.includes(find)
+    : content.search(find) !== -1;
+}
+
+/** A comment of the file's own syntax, so that it never renders as markup. */
+function failureComment(file: string, goal: string, errors: string[]): string {
+  const lines = [
+    'Generator Failure occurred!',
+    `The goal of the generation was to: ${goal}`,
+    '',
+    'The following replacements failed:',
+    ...errors.flatMap((error) => error.split('\n')),
+    '',
+    'Please perform the replacements manually.',
+  ];
+  if (file.endsWith('.html')) {
+    return `<!--\n${lines.join('\n').replace(/-->/g, '-- >')}\n-->\n`;
+  }
+  return `${lines.map((line) => `// ${line}`.trimEnd()).join('\n')}\n`;
+}
+
 /**
  * Performs replacements in a given string content based on the provided patterns and replacements.
  *
@@ -41,16 +64,8 @@ function performReplacements(
           );
         }
 
-        if (
-          typeof currentFind === 'string' &&
-          !newContent.includes(currentFind)
-        ) {
-          replacementErrors.push(
-            `Could not find the pattern: ${currentFind}. Attempted to replace with: ${currentReplaceWith}`
-          );
-        }
-
-        if (currentFind instanceof RegExp && !currentFind.test(newContent)) {
+        if (!matches(newContent, currentFind)) {
+          allReplacementsSuccessful = false;
           replacementErrors.push(
             `Could not find the pattern: ${currentFind}. Attempted to replace with: ${currentReplaceWith}`
           );
@@ -100,17 +115,8 @@ export function safeReplace(
   if (result.success) {
     tree.write(file, result.content);
   } else {
-    const comment = `// Generator Failure occurred!
-// The goal of the generation was to: ${goal}
-//
-// The following replacements failed:
-${result.errors.map((error) => `// ${error}`).join('\n')}
-//
-// Please perform the replacements manually.
-`;
-
-    const newContent = `${comment}\n${result.content}`;
-    tree.write(file, newContent);
+    const comment = failureComment(file, goal, result.errors);
+    tree.write(file, `${comment}\n${result.content}`);
 
     console.error(
       `Error: Some replacements could not be completed. Review the file for more information: ${file}`
