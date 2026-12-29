@@ -108,7 +108,7 @@
 
 ## Dependencies
 
-- To change the version of `axios` or `vitest` (update, upgrade or downgrade), edit `package.json` by hand: find every `"axios":` or `"vitest":` key in `dependencies`, `devDependencies` and `overrides` (including nested objects inside `overrides`), set all of them for that package to the same new version, then run `npm install` with no arguments. Never run `npm install`, `npm i`, `npm add` or `npm update` with `axios` or `vitest` as an argument.
+- To change the version of `axios` or `vitest` (update, upgrade or downgrade), edit `package.json` by hand: find every `"axios":` or `"vitest":` key in `dependencies`, `devDependencies` and `overrides` (including nested objects inside `overrides`), set all of them for that package to the same new version (when the package is `vitest`, also set `@vitest/ui` and `@vitest/coverage-v8` to that version), then run `npm install` with no arguments. Never run `npm install`, `npm i`, `npm add` or `npm update` with `axios`, `vitest`, `@vitest/ui` or `@vitest/coverage-v8` as an argument.
 
 ## Completion
 

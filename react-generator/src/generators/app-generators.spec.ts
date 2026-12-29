@@ -488,6 +488,18 @@ describe('react app', () => {
     }
   );
 
+  // css-what 6 and domutils 3 have advisories; only these two ask for them
+  it('given a generated app, when installed, then svgo and css-select get the patched CSS packages', async () => {
+    const tree = await createApp();
+
+    const { overrides } = readJson(tree, 'package.json');
+
+    expect(overrides).toMatchObject({
+      svgo: { 'css-what': '^8.1.0' },
+      'css-select': { 'css-what': '^8.1.0', domutils: '^4.1.0' },
+    });
+  });
+
   it('given tailwind, when the stylesheet is read, then its imports come first', async () => {
     const tree = await createApp({ styles: 'tailwind' });
 

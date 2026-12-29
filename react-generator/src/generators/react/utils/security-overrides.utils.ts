@@ -10,8 +10,9 @@ const PATCHED_VERSIONS = {
   // nx pins a vulnerable version
   axios: AXIOS_VERSION,
   'brace-expansion@^5': '^5.0.12',
-  // only css-select asks for a vulnerable domutils
-  'css-select': { domutils: '^4.1.0' },
+  // new majors, ESM only: Node loads them with require(), as Vite 7's Node range allows
+  'css-select': { 'css-what': '^8.1.0', domutils: '^4.1.0' },
+  svgo: { 'css-what': '^8.1.0' },
   'follow-redirects': '^1.16.2',
   'form-data@^4': '^4.0.6',
   'minimatch@^9': '9.0.9',
