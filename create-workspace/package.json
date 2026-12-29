@@ -9,7 +9,7 @@
   },
   "dependencies": {
     "create-nx-workspace": "24.1.1",
-    "create-nx-workspace-react": "npm:create-nx-workspace@22.7.12",
+    "create-nx-workspace-react": "npm:create-nx-workspace@19.8.14",
     "tslib": "^2.3.0"
   },
   "type": "commonjs",

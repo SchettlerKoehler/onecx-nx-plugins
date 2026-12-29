@@ -84,15 +84,12 @@ export async function reactGenerator(
 
   const { applicationGenerator } = await import('@nx/react');
 
-  // Nx picks its Vite toolchain from the declared version and defaults to a newer major.
-  const viteVersion = '^7.1.7';
-  addDependenciesToPackageJson(tree, {}, { vite: viteVersion });
-
   const applicationGeneratorCallback = await applicationGenerator(tree, {
     name: appNames.applicationName,
     directory: directory,
     style: 'css',
     tags: ``,
+    projectNameAndRootFormat: 'as-provided',
     e2eTestRunner: 'none',
     bundler: 'vite',
     unitTestRunner: 'vitest',
@@ -105,8 +102,6 @@ export async function reactGenerator(
   tree.delete(`${directory}/src/app/app.module.css`);
 
   tree.delete(`${directory}/src/app/nx-welcome.tsx`);
-  // The template ships its own vite.config.ts.
-  tree.delete(`${directory}/vite.config.mts`);
 
   generateFiles(
     tree,
@@ -192,7 +187,7 @@ export async function reactGenerator(
       prettier: '^3.7.4',
       'sonar-scanner': '^3.1.0',
       typescript: '^5.9.3',
-      vite: viteVersion,
+      vite: '^7.1.7',
       vitest: '^4.1.7',
       '@vitest/coverage-v8': '^4.1.7',
       jsdom: '^27.0.1',
