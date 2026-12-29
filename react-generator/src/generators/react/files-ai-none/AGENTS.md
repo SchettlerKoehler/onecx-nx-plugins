@@ -2,7 +2,7 @@
 
 ## Dependencies
 
-- To change the version of `axios` or `vitest`, set the same new version in every entry of that name in `package.json` (`dependencies`, `devDependencies`, `overrides`), then run `npm install`. Never use `npm install axios@<version>` or `npm install vitest@<version>`.
+- To change the version of `axios` or `vitest` (update, upgrade or downgrade), edit `package.json` by hand: find every `"axios":` or `"vitest":` key in `dependencies`, `devDependencies` and `overrides` (including nested objects inside `overrides`), set all of them for that package to the same new version, then run `npm install` with no arguments. Never run `npm install`, `npm i`, `npm add` or `npm update` with `axios` or `vitest` as an argument.
 
 ## Completion
 
