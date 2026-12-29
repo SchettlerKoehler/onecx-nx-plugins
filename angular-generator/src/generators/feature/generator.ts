@@ -1,5 +1,4 @@
 import {
-  formatFiles,
   generateFiles,
   GeneratorCallback,
   joinPathFragments,
@@ -8,7 +7,7 @@ import {
 } from '@nx/devkit';
 import { FeatureGeneratorSchema } from './schema';
 import * as ora from 'ora';
-import { execSync } from 'child_process';
+import { finishGeneration } from '../shared/finish-generation';
 import processParams, { GeneratorParameter } from '../shared/parameters.utils';
 import {
   assertNewFeature,
@@ -90,30 +89,14 @@ export async function featureGenerator(
 
   adaptAppRoutingModule(tree, options);
 
-  await formatFiles(tree);
+  const task = await finishGeneration(tree, {
+    label: 'generate feature',
+    install: false,
+    apigen: true,
+  });
 
   spinner.succeed();
-  return () => {
-    let cmd = '';
-    function log(command: string) {
-      console.log('');
-      console.log('generate feature ==> ' + command);
-    }
-    cmd = 'npm run apigen ';
-    log(cmd);
-    execSync(cmd, { cwd: tree.root, stdio: 'inherit' });
-    const files = tree
-      .listChanges()
-      .map((c) => c.path)
-      .filter((p) => p.endsWith('.ts'))
-      .join(' ');
-    cmd = 'npx --yes organize-imports-cli ';
-    log(cmd);
-    execSync(cmd + files, { cwd: tree.root, stdio: 'inherit' });
-    cmd = 'npx prettier --write ';
-    log(cmd);
-    execSync(cmd + files, { cwd: tree.root, stdio: 'inherit' });
-  };
+  return task;
 }
 
 function adaptAppRoutingModule(tree: Tree, options: FeatureGeneratorSchema) {

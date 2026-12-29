@@ -14,7 +14,6 @@ import {
   E2eTestRunner,
   UnitTestRunner,
 } from '@nx/angular/generators';
-import { execSync } from 'child_process';
 import * as ora from 'ora';
 
 import processParams, { GeneratorParameter } from '../shared/parameters.utils';
@@ -29,6 +28,7 @@ import { AngularGeneratorSchema } from './schema';
 import { GeneralOpenAPIStep } from './steps/general-openapi.step';
 import { addGeneratorDependencies } from './dependencies';
 import { addNgRxBaseFiles } from './ngrx-base-files';
+import { finishApp } from './finish-app';
 
 // set default options for the generator
 const PARAMETERS: GeneratorParameter<AngularGeneratorSchema>[] = [
@@ -147,32 +147,7 @@ export async function angularGenerator(
 
   spinner.succeed();
 
-  return async () => {
-    await applicationGeneratorCallback();
-    let cmd = 'rm -rf .vscode ';
-    log(cmd);
-    execSync(cmd, { cwd: tree.root, stdio: 'inherit' });
-
-    // Replace the generated solution for gitignore and jest testing,
-    // because they do not fit the needs of the generated application and
-    // would require manual adjustments after generation otherwise.
-    cmd = 'mv -f .gitignore.org .gitignore';
-    log(cmd);
-    execSync(cmd, { cwd: tree.root, stdio: 'inherit' });
-    cmd = 'rm -f jest.config.ts jest.config.d.ts jest.config.js.map';
-    log(cmd);
-    execSync(cmd, { cwd: tree.root, stdio: 'inherit' });
-    cmd = 'mv -f jest.config.ts.org jest.config.ts';
-    log(cmd);
-    execSync(cmd, { cwd: tree.root, stdio: 'inherit' });
-    cmd = 'npm run apigen ';
-    log(cmd);
-    execSync(cmd, { cwd: tree.root, stdio: 'inherit' });
-
-    cmd = 'npm run format';
-    log(cmd);
-    execSync(cmd, { cwd: tree.root, stdio: 'inherit' });
-  };
+  return () => finishApp(tree, applicationGeneratorCallback, log);
 }
 
 function addBaseToPackageJson(tree: Tree, options: AngularGeneratorSchema) {

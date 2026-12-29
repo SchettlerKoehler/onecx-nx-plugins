@@ -1,16 +1,14 @@
 import {
-  formatFiles,
   generateFiles,
   GeneratorCallback,
-  installPackagesTask,
   joinPathFragments,
   names,
   Tree,
 } from '@nx/devkit';
-import { execSync } from 'child_process';
 import * as ora from 'ora';
 import { generateWindowMessageMock } from '../shared/window-message-mock';
 import { GeneratorProcessor } from '../shared/generator.utils';
+import { finishGeneration } from '../shared/finish-generation';
 import processParams from '../shared/parameters.utils';
 import {
   assertFeatureExists,
@@ -52,29 +50,13 @@ export async function detailsGenerator(
 
   await generatorProcessor.run(tree, options, spinner);
 
-  await formatFiles(tree);
-  return () => {
-    installPackagesTask(tree);
-    let cmd = '';
-    function log(command: string) {
-      console.log('');
-      console.log('generate detail ==> ' + command);
-    }
-    cmd = 'npm run apigen ';
-    log(cmd);
-    execSync(cmd, { cwd: tree.root, stdio: 'inherit' });
-    const files = tree
-      .listChanges()
-      .map((c) => c.path)
-      .filter((p) => p.endsWith('.ts'))
-      .join(' ');
-    cmd = 'npx --yes organize-imports-cli ';
-    log(cmd);
-    execSync(cmd + files, { cwd: tree.root, stdio: 'inherit' });
-    cmd = 'npx prettier --write ';
-    log(cmd);
-    execSync(cmd + files, { cwd: tree.root, stdio: 'inherit' });
-  };
+  const task = await finishGeneration(tree, {
+    label: 'generate detail',
+    install: true,
+    apigen: true,
+  });
+
+  return task;
 }
 
 export default detailsGenerator;
