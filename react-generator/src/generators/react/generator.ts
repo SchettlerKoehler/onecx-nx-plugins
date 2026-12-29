@@ -6,7 +6,6 @@ import {
   names,
   Tree,
 } from '@nx/devkit';
-import { execSync } from 'child_process';
 import * as ora from 'ora';
 
 import processParams, { GeneratorParameter } from '../shared/parameters.utils';
@@ -31,6 +30,7 @@ import {
 import { addPostGenerationTools } from '../shared/post-generation';
 import { addSecurityOverrides } from './utils/security-overrides.utils';
 import { addReactDependencies, NX_VERSION } from './utils/dependencies.utils';
+import { finishApp } from './finish-app';
 import { adaptTsConfig } from './utils/ts-config.utils';
 import { adaptProjectConfiguration } from './utils/project-config.utils';
 
@@ -155,32 +155,7 @@ export async function reactGenerator(
 
   spinner.succeed();
 
-  return async () => {
-    await applicationGeneratorCallback();
-
-    const dirsToClean = ['.vscode', 'apps', 'libs'].filter((d) =>
-      tree.exists(d)
-    );
-    if (dirsToClean.length > 0) {
-      const cmd = `rm -rf ${dirsToClean.join(' ')}`;
-      log(cmd);
-      execSync(cmd, { cwd: tree.root, stdio: 'inherit' });
-    }
-
-    if (tree.exists('.gitignore.org')) {
-      const cmd = 'mv -f .gitignore.org .gitignore';
-      log(cmd);
-      execSync(cmd, { cwd: tree.root, stdio: 'inherit' });
-    }
-
-    const cmd = 'npm run apigen ';
-    log(cmd);
-    execSync(cmd, { cwd: tree.root, stdio: 'inherit' });
-
-    const prettierCmd = 'npm run format';
-    log(prettierCmd);
-    execSync(prettierCmd, { cwd: tree.root, stdio: 'inherit' });
-  };
+  return () => finishApp(tree, applicationGeneratorCallback, log);
 }
 
 export default reactGenerator;
