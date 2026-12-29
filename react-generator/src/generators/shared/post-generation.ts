@@ -5,7 +5,7 @@ import {
 } from '@nx/devkit';
 import { execSync } from 'child_process';
 
-const CONTRACT = 'src/assets/api/openapi-bff.yaml';
+import { BFF_CONTRACT } from './openapi/bff-contract';
 
 /** Pins the tools that `runPostGeneration` calls in the application. */
 export function addPostGenerationTools(tree: Tree): void {
@@ -26,7 +26,7 @@ export function runPostGeneration(tree: Tree, label: string): void {
 
   const changed = tree.listChanges().map((change) => change.path);
   if (
-    changed.includes(CONTRACT) ||
+    changed.includes(BFF_CONTRACT) ||
     !tree.exists('src/api/generated/api.ts')
   ) {
     run('npm run apigen');

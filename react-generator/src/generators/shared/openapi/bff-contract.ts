@@ -9,7 +9,7 @@ import {
 import { OpenAPIUtil } from './openapi.utils';
 
 const FOLDER = 'src/assets/api';
-const PATH = `${FOLDER}/openapi-bff.yaml`;
+export const BFF_CONTRACT = `${FOLDER}/openapi-bff.yaml`;
 
 const stringProperties = (...keys: string[]) => ({
   type: 'object',
@@ -42,7 +42,7 @@ const COMMON_SCHEMAS = {
  * adds the common schemas it does not define yet.
  */
 export function openBffContract(tree: Tree): OpenAPIUtil {
-  if (!tree.exists(PATH)) {
+  if (!tree.exists(BFF_CONTRACT)) {
     generateFiles(
       tree,
       joinPathFragments(__dirname, '../../files/src/assets/api'),
@@ -50,7 +50,7 @@ export function openBffContract(tree: Tree): OpenAPIUtil {
       { fileName: names(readJson(tree, 'package.json').name).fileName }
     );
   }
-  const contract = new OpenAPIUtil(tree.read(PATH, 'utf8'));
+  const contract = new OpenAPIUtil(tree.read(BFF_CONTRACT, 'utf8'));
   const schemas = contract.schemas();
   Object.entries(COMMON_SCHEMAS).forEach(([name, schema]) =>
     schemas.set(name, schema)
@@ -59,5 +59,5 @@ export function openBffContract(tree: Tree): OpenAPIUtil {
 }
 
 export function saveBffContract(tree: Tree, contract: OpenAPIUtil): void {
-  tree.write(PATH, contract.finalize());
+  tree.write(BFF_CONTRACT, contract.finalize());
 }

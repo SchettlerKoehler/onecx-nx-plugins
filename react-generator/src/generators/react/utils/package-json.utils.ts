@@ -32,7 +32,7 @@ export function overrideWithDirectDependency(tree: Tree, name: string) {
   updateJson(tree, 'package.json', (pkgJson) => {
     pkgJson.overrides = {
       ...pkgJson.overrides,
-      [name]: pkgJson.devDependencies[name],
+      [name]: pkgJson.dependencies?.[name] ?? pkgJson.devDependencies[name],
     };
     return pkgJson;
   });

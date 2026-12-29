@@ -1,5 +1,5 @@
 /** @jest-environment node */
-import { readJson, Tree, visitNotIgnoredFiles } from '@nx/devkit';
+import { readJson, Tree, updateJson, visitNotIgnoredFiles } from '@nx/devkit';
 import { createTreeWithEmptyWorkspace } from '@nx/devkit/testing';
 import { posix } from 'path';
 import * as ts from 'typescript';
@@ -443,6 +443,50 @@ describe('react app', () => {
     );
     expect(contradictions).toEqual([]);
   });
+
+  it('given a generated app, when its versions are upgraded, then only axios and vitest have an override to change too', async () => {
+    const tree = await createApp();
+    await feature(tree);
+    await search(tree);
+
+    const pkg = readJson(tree, 'package.json');
+
+    const direct = { ...pkg.dependencies, ...pkg.devDependencies };
+    expect(
+      Object.keys(pkg.overrides)
+        .filter((name) => direct[name])
+        .sort()
+    ).toEqual(['axios', 'vitest']);
+  });
+
+  it('given a newer axios in the app, when a search is added, then the override follows it', async () => {
+    const tree = await createApp();
+    await feature(tree);
+    updateJson(tree, 'package.json', (pkg) => {
+      pkg.dependencies.axios = '^1.99.0';
+      return pkg;
+    });
+
+    await search(tree);
+
+    const pkg = readJson(tree, 'package.json');
+    expect(pkg.overrides.axios).toBe('^1.99.0');
+  });
+
+  it.each([
+    ['README.md', 'copilot'],
+    ['AGENTS.md', 'copilot'],
+    ['AGENTS.md', 'none'],
+  ] as const)(
+    'given %s for %s, when read, then it says to change the override with axios or vitest',
+    async (file, aiTool) => {
+      const tree = await createApp({ aiTool });
+
+      expect(read(tree, file)).toMatch(
+        /version of `axios` or `vitest`.*`overrides`/
+      );
+    }
+  );
 
   it('given tailwind, when the stylesheet is read, then its imports come first', async () => {
     const tree = await createApp({ styles: 'tailwind' });

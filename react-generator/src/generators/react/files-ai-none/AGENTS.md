@@ -1,5 +1,9 @@
 # React application guidance
 
+## Dependencies
+
+- To change the version of `axios` or `vitest`, set the same new version in every entry of that name in `package.json` (`dependencies`, `devDependencies`, `overrides`), then run `npm install`. Never use `npm install axios@<version>` or `npm install vitest@<version>`.
+
 ## Completion
 
 Run these commands from the app root, in this order, after your last change:

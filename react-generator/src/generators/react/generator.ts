@@ -209,7 +209,7 @@ export async function reactGenerator(
   );
 
   addPostGenerationTools(tree);
-  addSecurityOverrides(tree, nxVersion);
+  addSecurityOverrides(tree);
 
   // npm 10 crashes without a lockfile if a peer pulls another vitest version
   overrideWithDirectDependency(tree, 'vitest');
