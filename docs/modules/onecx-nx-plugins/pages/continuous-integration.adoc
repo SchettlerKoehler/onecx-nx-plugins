@@ -43,7 +43,7 @@ The generator adds these files:
 |`.github/workflows/build.yml` |Build, test, Sonar, Docker image and Helm chart for `main`, `x.x` and fix branches.
 |`.github/workflows/build-branch.yml` |Build of other branches.
 |`.github/workflows/build-pr.yml` |Build of pull requests.
-|`.github/workflows/sonar-pr.yml` |Sonar analysis of pull requests.
+|`.github/workflows/sonar-pr.yml` |Sonar analysis of pull requests. Pull requests from forks are not analysed, so that their code never runs next to the secrets.
 |`.github/workflows/build-pr-merge.yml` |Approval of dependency update pull requests.
 |`.github/workflows/build-release.yml` |Release of the image and the chart for a tag.
 |`.github/workflows/create-release.yml`, `create-fix-branch.yml`, `create-new-build.yml` |Manual release tasks.

@@ -54,6 +54,15 @@ describe('configureCi', () => {
     );
   });
 
+  it('given github, when configured, then a fork pull request is not analysed next to the secrets', () => {
+    configureCi(tree, { provider: 'github', framework: 'angular' });
+
+    const pr = parse(read(tree, '.github/workflows/sonar-pr.yml'));
+    expect(pr.jobs.pr.if).toBe(
+      'github.event.workflow_run.head_repository.full_name == github.repository'
+    );
+  });
+
   it('given github for angular, when configured, then the shared Sonar defaults apply', () => {
     configureCi(tree, { provider: 'github', framework: 'angular' });
 
