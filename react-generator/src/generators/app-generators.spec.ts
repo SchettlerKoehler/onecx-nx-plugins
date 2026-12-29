@@ -431,6 +431,19 @@ describe('react-page', () => {
 });
 
 describe('react app', () => {
+  it('given a generated app, when installed, then no override contradicts a dependency', async () => {
+    const tree = await createApp({ stateManagement: 'zustand' });
+    await feature(tree);
+    await details(tree);
+
+    const pkg = readJson(tree, 'package.json');
+    const direct = { ...pkg.dependencies, ...pkg.devDependencies };
+    const contradictions = Object.keys(pkg.overrides).filter(
+      (name) => direct[name] && direct[name] !== pkg.overrides[name]
+    );
+    expect(contradictions).toEqual([]);
+  });
+
   it('given tailwind, when the stylesheet is read, then its imports come first', async () => {
     const tree = await createApp({ styles: 'tailwind' });
 

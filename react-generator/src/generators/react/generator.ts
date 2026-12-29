@@ -27,6 +27,8 @@ import {
   addScriptsToPackageJson,
   overrideWithDirectDependency,
 } from './utils/package-json.utils';
+import { addPostGenerationTools } from '../shared/post-generation';
+import { addSecurityOverrides } from './utils/security-overrides.utils';
 import { adaptTsConfig } from './utils/ts-config.utils';
 import { adaptProjectConfiguration } from './utils/project-config.utils';
 
@@ -136,7 +138,7 @@ export async function reactGenerator(
 
   const oneCXLibVersion = '^8.12.0';
   const reactVersion = '^19.0.0';
-  const nxVersion = '22.7.4';
+  const nxVersion = '22.7.12';
 
   addDependenciesToPackageJson(
     tree,
@@ -153,11 +155,12 @@ export async function reactGenerator(
       'react-dom': reactVersion,
       'react-router': '^7.13.0',
       'react-i18next': '16.5.4',
-      i18next: '25.8.0',
+      i18next: '^26.3.4',
       primereact: '^10.9.7',
       primeicons: '^7.0.0',
       primeflex: '^4.0.0',
-      quill: '^2.0.3',
+      // 2.0.3 has an XSS advisory
+      quill: '2.0.2',
       'chart.js': '^4.5.0',
       '@tanstack/react-query': '^5.62.0',
     },
@@ -171,7 +174,7 @@ export async function reactGenerator(
       '@nx/workspace': nxVersion,
       '@openapitools/openapi-generator-cli': '^2.16.3',
       '@swc-node/register': '~1.11.1',
-      '@swc/cli': '~0.3.12',
+      '@swc/cli': '~0.8.2',
       '@swc/core': '^1.15.8',
       '@swc/helpers': '~0.5.11',
       '@vitejs/plugin-react': '^5.1.1',
@@ -192,7 +195,7 @@ export async function reactGenerator(
       vitest: '^4.1.7',
       '@vitest/coverage-v8': '^4.1.7',
       jsdom: '^27.0.1',
-      '@module-federation/vite': '1.16.0',
+      '@module-federation/vite': '^1.26.3',
       'vite-plugin-static-copy': '^4.1.0',
       '@testing-library/dom': '^10.0.0',
       '@testing-library/jest-dom': '^6.0.0',
@@ -204,6 +207,9 @@ export async function reactGenerator(
       'postcss-import': '^16.1.1',
     }
   );
+
+  addPostGenerationTools(tree);
+  addSecurityOverrides(tree, nxVersion);
 
   // npm 10 crashes without a lockfile if a peer pulls another vitest version
   overrideWithDirectDependency(tree, 'vitest');
