@@ -10,7 +10,12 @@ module.exports = {
   },
   moduleFileExtensions: ['ts', 'js', 'html'],
   coverageDirectory: '../coverage/create-workspace',
-  collectCoverageFrom: ['bin/**/*.ts', '!bin/**/*.spec.ts'],
+  collectCoverageFrom: [
+    'bin/**/*.ts',
+    '!bin/**/*.spec.ts',
+    // Test helpers, not shipped.
+    '!bin/**/*.test-utils.ts',
+  ],
   coverageThreshold: {
     global: { statements: 100, branches: 100, functions: 100, lines: 100 },
   },

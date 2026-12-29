@@ -1,6 +1,10 @@
 import { createWorkspace } from 'create-nx-workspace';
 import { execFileSync } from 'child_process';
 import { resolve } from 'path';
+import {
+  createInCurrentFolder,
+  isCurrentFolderRequested,
+} from './current-folder';
 
 const SUPPORTED_FLAVORS = ['angular', 'react', 'ngrx', 'standalone-ngrx'];
 
@@ -69,14 +73,19 @@ function readArguments(args: string[]) {
   if (!name) {
     throw new Error('Please provide a name for the workspace.');
   }
-  return { flavor, name, presetOptions: parsePresetOptions(args.slice(2)) };
+  return {
+    flavor,
+    name,
+    presetOptions: parsePresetOptions(args.slice(2)),
+    inCurrentFolder: isCurrentFolderRequested(name, args.slice(2)),
+  };
 }
 
 /** Runs the preset of the flavor and returns the workspace directory. */
 async function runPreset(
   request: ReturnType<typeof readArguments>
 ): Promise<string> {
-  const { flavor, name, presetOptions } = request;
+  const { flavor, name, presetOptions, inCurrentFolder } = request;
   // This assumes the preset package and "create-workspace" are at the same version
   const presetVersion = require('../package.json').version;
 
@@ -90,10 +99,14 @@ async function runPreset(
     interactive: false,
     'non-interactive': true,
     verbose: true,
+    // The current folder keeps its repository or gets one after the move.
+    ...(inCurrentFolder ? { skipGit: true } : {}),
   } as const;
   const preset = `${resolvePlugin(flavor)}@${presetVersion}`;
-  const { directory } = await createWorkspace(preset, workspaceOptions);
-  return directory;
+  const generate = () => createWorkspace(preset, workspaceOptions);
+
+  if (inCurrentFolder) return createInCurrentFolder(name, generate);
+  return (await generate()).directory;
 }
 
 /**
