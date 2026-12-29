@@ -48,7 +48,7 @@
     "@swc/cli": "^0.8.0",
     "@swc/core": "^1.5.7",
     "@types/jest": "^29.5.12",
-    "@types/node": "^20.14.0",
+    "@types/node": "^24.0.0",
     "@typescript-eslint/eslint-plugin": "^8.33.1",
     "@typescript-eslint/parser": "^8.33.1",
     "conventional-changelog-conventionalcommits": "^8.0.0",
