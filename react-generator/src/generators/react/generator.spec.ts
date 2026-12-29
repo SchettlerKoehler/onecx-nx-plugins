@@ -234,3 +234,15 @@ it('given Copilot and PrimeFlex styling, when generated, then no styling rule sh
     )
   ).toBe(false);
 }, 60000);
+
+it('pins the openapi-generator version and shares the jar between apps', async () => {
+  const tree = createTreeWithEmptyWorkspace({ formatter: 'prettier' });
+  await presetGenerator(tree, { name: 'orders', flavor: 'react' });
+
+  // Without a pinned version the CLI asks Maven Central for "latest" on first
+  // use; without a shared storageDir every app downloads its own jar.
+  expect(readJson(tree, 'openapitools.json')['generator-cli']).toEqual({
+    version: '7.28.0',
+    storageDir: '~/.openapi-generator-cli/versions',
+  });
+}, 120000);
