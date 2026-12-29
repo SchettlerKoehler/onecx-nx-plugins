@@ -4,6 +4,7 @@ import { safeReplace } from '@onecx/generator-utils';
 import { GeneratorStep } from '../../shared/generator.utils';
 import { DeleteGeneratorSchema } from '../schema';
 import { ensureSpecImport } from '../../shared/spec-import';
+import { ensureSpecVariables } from '../../shared/spec-variables';
 
 const SPEC_EXTENSIONS_MARKER =
   '// <<SPEC-EXTENSIONS-MARKER-!!!-DO-NOT-REMOVE-!!!>>';
@@ -21,6 +22,22 @@ function deleteTestSnippet(resourceClassName: string, propertyName: string) {
     `;
 }
 
+function ensureDeleteTestDependencies(
+  tree: Tree,
+  filePath: string,
+  resource: string
+): void {
+  const { fileName, propertyName } = names(resource);
+  ensureSpecImport(tree, filePath, {
+    symbol: `${propertyName}SearchActions`,
+    module: `./${fileName}-search.actions`,
+  });
+  ensureSpecVariables(tree, filePath, {
+    store: 'store',
+    component: 'component',
+  });
+}
+
 export class SearchTestsStep implements GeneratorStep<DeleteGeneratorSchema> {
   process(tree: Tree, options: DeleteGeneratorSchema): void {
     const featureFileName = names(options.featureName).fileName;
@@ -34,10 +51,7 @@ export class SearchTestsStep implements GeneratorStep<DeleteGeneratorSchema> {
       return;
     }
 
-    ensureSpecImport(tree, filePath, {
-      symbol: `${resourcePropertyName}SearchActions`,
-      module: `./${resourceFileName}-search.actions`,
-    });
+    ensureDeleteTestDependencies(tree, filePath, options.resource);
 
     safeReplace(
       `Add delete search component tests to the search component spec file. Look for the marker comment '${SPEC_EXTENSIONS_MARKER}' in ${filePath} and insert the test code above it.`,

@@ -5,6 +5,7 @@ import { GeneratorStep } from '../../shared/generator.utils';
 import { SearchGeneratorSchema } from '../../search/schema';
 import { ensureRowListGridDataImport } from '../../search/steps/row-list-grid-data-import';
 import { ensureSpecImport } from '../../shared/spec-import';
+import { ensureSpecVariables } from '../../shared/spec-variables';
 import {
   isAlreadyGenerated,
   searchPageFile,
@@ -62,6 +63,10 @@ export class SearchComponentTestsStep
       module: `./${resourceFileName}-search.actions`,
     });
     ensureRowListGridDataImport(tree, filePath);
+    ensureSpecVariables(tree, filePath, {
+      store: 'store',
+      component: 'component',
+    });
     appendDetailsTest(tree, filePath, resourcePropertyName);
   }
   getTitle(): string {

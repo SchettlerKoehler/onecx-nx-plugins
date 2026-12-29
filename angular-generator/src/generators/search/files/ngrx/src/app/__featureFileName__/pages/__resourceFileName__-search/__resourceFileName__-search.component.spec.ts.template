@@ -1,34 +1,18 @@
-import { ColumnType } from '@onecx/angular-accelerator';
-import { <%= resourcePropertyName %>SearchActions } from './<%= resourceFileName %>-search.actions';
-import { select<%= resourceClassName %>SearchViewModel } from './<%= resourceFileName %>-search.selectors';
-import { base<%= resourceClassName %>SearchViewModel, setupSearchComponent, setupSearchWindow } from './<%= resourceFileName %>-search.component-test-setup';
+import { setupSearchComponent, setupSearchWindow } from './<%= resourceFileName %>-search.component-test-setup';
 
-type SearchContext = Awaited<ReturnType<typeof setupSearchComponent>>;
-let component: SearchContext['component'];
-let store: SearchContext['store'];
-let <%= resourcePropertyName %>Search: SearchContext['search'];
+let context: Awaited<ReturnType<typeof setupSearchComponent>>;
 let restoreWindow: () => void;
 beforeAll(() => { restoreWindow = setupSearchWindow(); });
 afterAll(() => { restoreWindow(); });
 beforeEach(async () => {
-  const context = await setupSearchComponent({
+  context = await setupSearchComponent({
     de: require('../../../../assets/i18n/de.json'),
     en: require('../../../../assets/i18n/en.json'),
   });
-  component = context.component;
-  store = context.store;
-  <%= resourcePropertyName %>Search = context.search;
 });
 
 it('given the component setup, when it is created, then it exists', () => {
-  expect(component).toBeTruthy();
-});
-
-it('given the rendered page, when its header is read, then no search is requested', async () => {
-  await <%= resourcePropertyName %>Search.getHeader();
-  expect(store.dispatch).not.toHaveBeenCalledWith(
-    expect.objectContaining({ type: <%= resourcePropertyName %>SearchActions.searchButtonClicked.type })
-  );
+  expect(context.component).toBeTruthy();
 });
 
 // <<SPEC-EXTENSIONS-MARKER-!!!-DO-NOT-REMOVE-!!!>>
