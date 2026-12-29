@@ -451,11 +451,8 @@ describe('react app', () => {
     const { overrides, devDependencies } = readJson(tree, 'package.json');
 
     const nx = Object.keys(overrides).filter((name) => name.startsWith('@nx/'));
-    expect(nx.sort()).toEqual(
-      ['devkit', 'eslint', 'eslint-plugin', 'js', 'react', 'vite', 'web'].map(
-        (name) => `@nx/${name}`
-      )
-    );
+    const names = 'devkit eslint eslint-plugin js react vite vitest web';
+    expect(nx.sort()).toEqual(names.split(' ').map((name) => `@nx/${name}`));
     expect(new Set(nx.map((name) => overrides[name]))).toEqual(
       new Set([devDependencies.nx])
     );
@@ -533,14 +530,6 @@ describe('react app', () => {
     const scripts = Object.keys(readJson(tree, 'package.json').scripts);
     expect(scripts).toEqual(
       expect.arrayContaining(named.map((match) => match[1]))
-    );
-  });
-
-  it('given a generated app, when nx.json is read, then no default targets a replaced executor', async () => {
-    const tree = await createApp();
-
-    expect(readJson(tree, 'nx.json').targetDefaults).not.toHaveProperty(
-      '@nx/vite:test'
     );
   });
 

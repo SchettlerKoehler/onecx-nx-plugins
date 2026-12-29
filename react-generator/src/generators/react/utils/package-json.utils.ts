@@ -40,6 +40,9 @@ export function overrideWithDirectDependency(tree: Tree, name: string) {
 
 export function addScriptsToPackageJson(tree: Tree) {
   updateJson(tree, 'package.json', (pkgJson) => {
+    // Nx would otherwise make a target of each script, which hides the inferred
+    // one: `"build": "nx build"` would then call itself
+    pkgJson.nx = { ...pkgJson.nx, includedScripts: [] };
     pkgJson.scripts = pkgJson.scripts ?? {};
     pkgJson.scripts[
       'apigen'

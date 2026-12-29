@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 
 import { createWorkspace } from 'create-nx-workspace';
-import { createWorkspace as createReactWorkspace } from 'create-nx-workspace-react';
 import { readFileSync, existsSync } from 'fs';
 import { execFileSync } from 'child_process';
 import { resolve } from 'path';
@@ -96,9 +95,7 @@ export async function main(args = process.argv.slice(2)) {
     verbose: true,
   } as const;
   const preset = `${plugin}@${presetVersion}`;
-  const { directory } = await (flavor === 'react'
-    ? createReactWorkspace(preset, workspaceOptions)
-    : createWorkspace(preset, workspaceOptions));
+  const { directory } = await createWorkspace(preset, workspaceOptions);
 
   // create-nx-workspace skips "git init" when the target directory is already
   // inside a git repository (it walks up the tree and finds the parent's .git).

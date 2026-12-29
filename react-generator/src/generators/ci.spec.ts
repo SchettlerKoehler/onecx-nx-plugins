@@ -51,6 +51,9 @@ describe('react application CI', () => {
 
     expect(ciFiles(tree)).toEqual([]);
     expect(read(tree, 'vite.config.ts')).not.toContain('reports/');
+    expect(read(tree, 'vite.config.ts')).toContain(
+      "reportsDirectory: 'coverage/orders-ui'"
+    );
     expect(read(tree, 'README.md')).not.toContain('Continuous integration');
   });
 
@@ -64,9 +67,9 @@ describe('react application CI', () => {
     expect(read(tree, 'vite.config.ts')).toContain(
       'reports/sonarqube_report.xml'
     );
-    expect(readJson(tree, 'project.json').targets.test.options).toMatchObject({
-      reportsDirectory: 'reports/coverage',
-    });
+    expect(read(tree, 'vite.config.ts')).toContain(
+      "reportsDirectory: 'reports/coverage'"
+    );
     expect(readJson(tree, 'package.json').devDependencies).toHaveProperty(
       'vitest-sonar-reporter'
     );

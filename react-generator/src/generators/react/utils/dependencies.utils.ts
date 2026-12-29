@@ -1,6 +1,6 @@
 import { addDependenciesToPackageJson, Tree } from '@nx/devkit';
 
-export const NX_VERSION = '22.7.12';
+export const NX_VERSION = '24.2.1';
 
 const ONECX_VERSION = '^8.12.0';
 const REACT_VERSION = '^19.0.0';
@@ -30,6 +30,7 @@ const DEPENDENCIES = {
 
 const DEV_DEPENDENCIES = {
   '@nx/vite': NX_VERSION,
+  '@nx/vitest': NX_VERSION,
   '@nx/eslint': NX_VERSION,
   '@nx/eslint-plugin': NX_VERSION,
   '@nx/react': NX_VERSION,
@@ -43,7 +44,7 @@ const DEV_DEPENDENCIES = {
   '@swc/helpers': '~0.5.11',
   '@vitejs/plugin-react': '^5.1.1',
   '@vitest/ui': '^4.1.7',
-  '@eslint/js': '^8.57.1',
+  '@eslint/js': '^9.8.0',
   eslint: '^9.8.0',
   'eslint-config-prettier': '^10.0.0',
   'eslint-plugin-import': '2.31.0',
