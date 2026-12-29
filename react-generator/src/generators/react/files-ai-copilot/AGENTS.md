@@ -61,6 +61,7 @@
 ---
 
 <% if (styles === 'tailwind') { %>
+
 ## Tailwind CSS
 
 - Use Tailwind utility classes for layout, spacing, and responsive behavior instead of bespoke CSS when possible.
@@ -70,7 +71,9 @@
 - Apply responsive prefixes (`sm:`, `md:`, `lg:`, `xl:`, `2xl:`) for adaptive layouts.
 - Define custom design tokens in an `@theme` block in `src/styles.css`.
 - Prefer `@apply` in component CSS only for repeated utility combinations – avoid overusing it.
+
 <% } else { %>
+
 ## PrimeFlex
 
 - Use PrimeFlex utility classes for layout, spacing, and responsive behavior instead of bespoke CSS when possible.
@@ -78,6 +81,7 @@
 - Keep custom CSS focused on component-specific visuals that PrimeFlex cannot express.
 - Use PrimeFlex spacing scale consistently (`p-`, `m-`, `gap-`) to avoid arbitrary pixel values.
 - Apply responsive variants (`sm:`, `md:`, `lg:`, `xl:`) for adaptive layouts.
+
 <% } %>
 
 ---
@@ -99,6 +103,29 @@
 - Use `.prettierignore` to exclude generated files and build artifacts.
 - Set `printWidth` based on team preferences (80–120 characters).
 - Implement CI checks to ensure all committed code adheres to the defined style.
+
+---
+
+## Completion
+
+Run these commands from the app root, in this order, after your last change:
+
+1. `npm run apigen`
+2. `npm run lint`
+3. `npm run prettier`
+4. `npx tsc -p tsconfig.app.json --noEmit`
+5. `npx tsc -p tsconfig.spec.json --noEmit`
+6. `npm run test:ci`
+7. `npm run build`
+
+- A command passes only when it exits with code 0. The task is complete only when all seven commands pass.
+- If step 3 fails, run `npm run format`, then start again at step 1. If `npm run format` fails, fix the file named in its error, then start again at step 1.
+- If step 1, 2, 4, 5, 6 or 7 fails, fix the code, then start again at step 1. Exceptions: in the next three bullets, stop instead.
+- If the output contains `command not found`, `java: not found`, `ENOTFOUND`, `ECONNREFUSED` or `ETIMEDOUT`, stop. Report the command and its error. Do not report the task as complete.
+- If the same command still fails with the same error after 3 fixes, stop. Report the command and its error. Do not report the task as complete.
+- Never edit files in `src/api/generated`; step 1 writes them. If an error names a file in `src/api/generated`, stop. Report the command and its error. Do not report the task as complete.
+- Never skip a command, add `|| true`, use `git commit --no-verify`, delete or skip a test, change an expected test result unless the task changes that behaviour, add `eslint-disable`, `stylelint-disable`, `@ts-ignore`, `@ts-expect-error` or `jscpd:ignore`, or change `package.json` scripts or lint, type check, test or build configuration to make a command pass.
+- After the seven commands pass, run the check in "Skill — React Doctor". Before every commit, also run "Guardrail before committing". If you change a file because of either check, start again at step 1.
 
 ---
 
@@ -129,7 +156,7 @@
 - New files and functions must meet these limits: 25 non-blank, non-comment lines per function or method (50 in `*.spec.ts`, `*.test.ts`, `*.spec.tsx` and `*.test.tsx` files), 250 lines per file, cyclomatic complexity 10, cognitive complexity 15, nesting depth 3, 5 cases per switch, 3 parameters, and 15 non-type imports per file. Avoid boolean flag parameters, new dependency cycles, and copy-paste.
 - For existing violations, do not increase an already exceeded metric or newly cross a limit relative to `HEAD` or `.guardrail-baseline.json`. An over-250-line legacy file cannot grow; place new code elsewhere. Improve touched legacy code with behavior-neutral, tested refactoring.
 - Work toward `--strict`: compare strict violations on touched legacy files before and after changes, reduce their count, and fix violations on changed lines, functions, or classes. Pure renames, moves, and import-path-only edits are exempt. Existing strict violations need not all be fixed at once.
-- Resolve ESLint and SonarQube errors and code smells. Fix the design instead of adding suppression comments (such as `eslint-disable`, `@ts-ignore`, `@ts-expect-error`, or `jscpd:ignore`) or changing guardrail configuration or baselines to pass checks.
+- Resolve ESLint and SonarQube errors and code smells by fixing the design; see "Completion" for forbidden shortcuts. Never change guardrail configuration or baselines to pass checks.
 
 ### Guardrail before committing
 
@@ -178,4 +205,4 @@ npx -y react-doctor@latest . --verbose --diff
 - Without `--diff` — scans full codebase (use for general cleanup)
 - `--score` — outputs only the numeric score (0–100)
 
-If the score dropped after your changes, fix regressions before committing. Fix errors first, then warnings.
+Fix every error and warning that the output reports for files you changed, errors first.

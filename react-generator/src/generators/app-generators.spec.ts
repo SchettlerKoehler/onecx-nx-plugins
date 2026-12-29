@@ -121,7 +121,10 @@ const translations = (tree: Tree) => readJson(tree, 'src/i18n/sources/en.json');
 describe('react-feature', () => {
   it('given another array that mentions the routes, when a feature is added, then the route joins the routes', async () => {
     const tree = await createApp();
-    tree.write(ROUTER, `export const menu = [() => routes];\n${read(tree, ROUTER)}`);
+    tree.write(
+      ROUTER,
+      `export const menu = [() => routes];\n${read(tree, ROUTER)}`
+    );
 
     await feature(tree);
 
@@ -360,10 +363,7 @@ describe('react-search and react-details', () => {
 });
 
 describe('react-page', () => {
-  it.each([
-    [['--interactive=false']],
-    [['--interactive', 'false']],
-  ])(
+  it.each([[['--interactive=false']], [['--interactive', 'false']]])(
     'given %s and no page name, when run, then it fails instead of prompting',
     async (flags) => {
       const tree = await createApp();
@@ -488,6 +488,37 @@ describe('react app', () => {
         ...guidance.matchAll(/`([\w.-]+\.config\.[cm]?[jt]s)`/g),
       ].map((match) => match[1]);
       expect(named.filter((file) => !tree.exists(file))).toEqual([]);
+    }
+  );
+
+  it.each(['copilot', 'none'] as const)(
+    'given %s guidance, when read, then its completion commands can be run in the app',
+    async (aiTool) => {
+      const tree = await createApp({ aiTool });
+
+      const completion =
+        read(tree, 'AGENTS.md').split('## Completion')[1]?.split('\n## ')[0] ??
+        '';
+      const scripts = [
+        ...completion.matchAll(/^\d\. `npm run ([\w:]+)`$/gm),
+      ].map((match) => match[1]);
+      const configs = [
+        ...completion.matchAll(/`npx tsc -p (\S+) --noEmit`/g),
+      ].map((match) => match[1]);
+
+      expect(scripts).toEqual(
+        expect.arrayContaining([
+          'apigen',
+          'lint',
+          'prettier',
+          'test:ci',
+          'build',
+        ])
+      );
+      const defined = Object.keys(readJson(tree, 'package.json').scripts);
+      expect(scripts.filter((script) => !defined.includes(script))).toEqual([]);
+      expect(configs).toEqual(['tsconfig.app.json', 'tsconfig.spec.json']);
+      expect(configs.filter((file) => !tree.exists(file))).toEqual([]);
     }
   );
 });
