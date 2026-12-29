@@ -1,0 +1,48 @@
+import { TestBed } from '@angular/core/testing';
+import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
+import { MockStore } from '@ngrx/store/testing';
+import { BreadcrumbService } from '@onecx/angular-accelerator';
+import { UserServiceMock } from '@onecx/angular-integration-interface/mocks';
+import { TranslateService } from '@ngx-translate/core';
+import type { <%= resourceClassName %>DetailsViewModel } from './<%= resourceFileName %>-details.viewmodel';
+import { <%= resourceClassName %>DetailsComponent } from './<%= resourceFileName %>-details.component';
+import { <%= resourceClassName %>DetailsHarness } from './<%= resourceFileName %>-details.harness';
+import { select<%= resourceClassName %>DetailsViewModel } from './<%= resourceFileName %>-details.selectors';
+import { detailsTestImports } from './<%= resourceFileName %>-details.component-test-imports';
+import { detailsTestProviders } from './<%= resourceFileName %>-details.component-test-providers';
+
+export const baseDetailsViewModel: <%= resourceClassName %>DetailsViewModel = {
+  details: undefined,
+  detailsLoadingIndicator: false,
+  detailsLoaded: true,
+  backNavigationPossible: true,
+  <%_ if(editMode){ _%>
+  editMode: true,
+  isSubmitting: false,
+  <%_ } _%>
+};
+
+const permissions = [
+  '<%= resourceConstantName %>#CREATE', '<%= resourceConstantName %>#EDIT',
+  '<%= resourceConstantName %>#DELETE', '<%= resourceConstantName %>#IMPORT',
+  '<%= resourceConstantName %>#EXPORT', '<%= resourceConstantName %>#VIEW',
+  '<%= resourceConstantName %>#SEARCH', '<%= resourceConstantName %>#BACK',
+];
+
+export async function setupDetailsComponent(translations: Parameters<typeof detailsTestProviders>[0]) {
+  await TestBed.configureTestingModule({
+    imports: detailsTestImports,
+    providers: detailsTestProviders(translations),
+  }).compileComponents();
+  TestBed.inject(UserServiceMock).permissionsTopic$.publish(permissions);
+  const store = TestBed.inject(MockStore);
+  store.overrideSelector(select<%= resourceClassName %>DetailsViewModel, baseDetailsViewModel);
+  store.refreshState();
+  TestBed.inject(TranslateService).use('en');
+  const fixture = TestBed.createComponent(<%= resourceClassName %>DetailsComponent);
+  const component = fixture.componentInstance;
+  const breadcrumbService = fixture.debugElement.injector.get(BreadcrumbService);
+  fixture.detectChanges();
+  const details = await TestbedHarnessEnvironment.harnessForFixture(fixture, <%= resourceClassName %>DetailsHarness);
+  return { fixture, component, breadcrumbService, store, details };
+}

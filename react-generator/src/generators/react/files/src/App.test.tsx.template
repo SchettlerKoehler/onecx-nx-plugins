@@ -10,7 +10,7 @@ vi.mock('@onecx/react-webcomponents', () => ({
 }))
 
 vi.mock('@tanstack/react-query', () => ({
-  QueryClient: vi.fn(() => ({})),
+  QueryClient: class QueryClient {},
   QueryClientProvider: vi.fn(({ children }) => children),
 }))
 

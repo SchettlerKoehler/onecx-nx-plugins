@@ -1,0 +1,73 @@
+import { TestBed } from '@angular/core/testing';
+import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
+import { FormBuilder } from '@angular/forms';
+import { MockStore } from '@ngrx/store/testing';
+import { UserServiceMock } from '@onecx/angular-integration-interface/mocks';
+import { TranslateService } from '@ngx-translate/core';
+import { jest } from '@jest/globals';
+import { mockWindowEvents, mockWindowMatchMedia } from '../../../testing/window-message.mock';
+import { <%= resourceClassName %>SearchComponent } from './<%= resourceFileName %>-search.component';
+import { <%= resourceClassName %>SearchHarness } from './<%= resourceFileName %>-search.harness';
+import type { <%= resourceClassName %>SearchViewModel } from './<%= resourceFileName %>-search.viewmodel';
+import { <%= resourcePropertyName %>SearchColumns } from './<%= resourceFileName %>-search.columns';
+import { select<%= resourceClassName %>SearchViewModel } from './<%= resourceFileName %>-search.selectors';
+import { searchTestImports } from './<%= resourceFileName %>-search.component-test-imports';
+import { searchTestProviders } from './<%= resourceFileName %>-search.component-test-providers';
+
+jest.mock('chart.js/auto', () => {
+  class MockChart {
+    destroy = jest.fn();
+    update = jest.fn();
+    generateLegend = jest.fn();
+    toBase64Image = jest.fn();
+  }
+  return Object.assign(MockChart, { default: MockChart });
+});
+
+export const base<%= resourceClassName %>SearchViewModel: <%= resourceClassName %>SearchViewModel = {
+  columns: <%= resourcePropertyName %>SearchColumns,
+  searchCriteria: { changeMe: '0' },
+  searchExecuted: true,
+  results: [],
+  searchLoadingIndicator: false,
+  diagramComponentState: null,
+  resultComponentState: null,
+  searchHeaderComponentState: null,
+  chartVisible: false,
+};
+
+const permissions = [
+  '<%= resourceConstantName %>#CREATE', '<%= resourceConstantName %>#EDIT',
+  '<%= resourceConstantName %>#DELETE', '<%= resourceConstantName %>#IMPORT',
+  '<%= resourceConstantName %>#EXPORT', '<%= resourceConstantName %>#VIEW',
+  '<%= resourceConstantName %>#SEARCH', '<%= resourceConstantName %>#BACK',
+];
+
+export function setupSearchWindow() {
+  const restoreEvents = mockWindowEvents(() => jest.fn());
+  const restoreMedia = mockWindowMatchMedia((query) => ({
+    matches: false, media: query, onchange: null,
+    addListener: jest.fn(), removeListener: jest.fn(),
+    addEventListener: jest.fn(), removeEventListener: jest.fn(), dispatchEvent: jest.fn(() => true),
+  }));
+  return () => { try { restoreMedia(); } finally { restoreEvents(); } };
+}
+
+export async function setupSearchComponent(translations: Parameters<typeof searchTestProviders>[0]) {
+  await TestBed.configureTestingModule({
+    imports: searchTestImports,
+    providers: searchTestProviders(translations),
+  }).compileComponents();
+  TestBed.inject(UserServiceMock).permissionsTopic$.publish(permissions);
+  const formBuilder = TestBed.inject(FormBuilder);
+  const store = TestBed.inject(MockStore);
+  jest.spyOn(store, 'dispatch');
+  store.overrideSelector(select<%= resourceClassName %>SearchViewModel, base<%= resourceClassName %>SearchViewModel);
+  store.refreshState();
+  TestBed.inject(TranslateService).use('en');
+  const fixture = TestBed.createComponent(<%= resourceClassName %>SearchComponent);
+  const component = fixture.componentInstance;
+  fixture.detectChanges();
+  const search = await TestbedHarnessEnvironment.harnessForFixture(fixture, <%= resourceClassName %>SearchHarness);
+  return { component, fixture, formBuilder, store, search };
+}

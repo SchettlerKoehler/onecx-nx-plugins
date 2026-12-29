@@ -57,8 +57,22 @@ export class <%= resourceClassName %>DetailsComponent implements OnInit {
 
   headerActions = computed(() => {
     const vm = this.viewModel()
-    const actions: Action[] = [
-          {
+    return [
+      this.backAction(vm),
+      <%_ if(editMode){ _%>
+      this.editAction(vm),
+      this.cancelAction(vm),
+      this.saveAction(vm),
+      <%_ } _%>
+      <%_ if(allowDelete){ _%>
+      this.deleteAction(vm),
+      <%_ } _%>
+      this.moreAction(),
+    ]
+  })
+
+  private backAction(vm: <%= resourceClassName %>DetailsViewModel | null): Action {
+    return {
             titleKey: '<%= resourceConstantName %>_DETAILS.GENERAL.BACK',
             labelKey: '<%= resourceConstantName %>_DETAILS.GENERAL.BACK',
             show: 'always',
@@ -72,9 +86,12 @@ export class <%= resourceClassName %>DetailsComponent implements OnInit {
                 <%= resourcePropertyName %>DetailsActions.navigateBackButtonClicked(),
               );
             },
-          },
-          <%_ if(editMode){ _%> 
-          {
+    }
+  }
+
+  <%_ if(editMode){ _%>
+  private editAction(vm: <%= resourceClassName %>DetailsViewModel | null): Action {
+    return {
             titleKey: '<%= resourceConstantName %>_DETAILS.GENERAL.EDIT',
             labelKey: '<%= resourceConstantName %>_DETAILS.GENERAL.EDIT',
             show: 'always',
@@ -84,8 +101,11 @@ export class <%= resourceClassName %>DetailsComponent implements OnInit {
             actionCallback: () => {
               this.edit()
             }
-          },
-          {
+    }
+  }
+
+  private cancelAction(vm: <%= resourceClassName %>DetailsViewModel | null): Action {
+    return {
             titleKey: '<%= resourceConstantName %>_DETAILS.GENERAL.CANCEL',
             labelKey: '<%= resourceConstantName %>_DETAILS.GENERAL.CANCEL',
             show: 'always',
@@ -96,8 +116,11 @@ export class <%= resourceClassName %>DetailsComponent implements OnInit {
             actionCallback: () => {
               this.cancel()
             }
-          },
-          {
+    }
+  }
+
+  private saveAction(vm: <%= resourceClassName %>DetailsViewModel | null): Action {
+    return {
             titleKey: '<%= resourceConstantName %>_DETAILS.GENERAL.SAVE',
             labelKey: '<%= resourceConstantName %>_DETAILS.GENERAL.SAVE',
             show: 'always',
@@ -108,10 +131,13 @@ export class <%= resourceClassName %>DetailsComponent implements OnInit {
             actionCallback: () => {
               this.save()
             }
-          },        
-          <%_ } _%>
-          <%_ if(allowDelete){ _%> 
-          {
+    }
+  }
+  <%_ } _%>
+
+  <%_ if(allowDelete){ _%>
+  private deleteAction(vm: <%= resourceClassName %>DetailsViewModel | null): Action {
+    return {
               titleKey: '<%= resourceConstantName %>_DETAILS.GENERAL.DELETE',
               labelKey: '<%= resourceConstantName %>_DETAILS.GENERAL.DELETE',
               icon: OpenngIcons.TRASH,
@@ -124,9 +150,12 @@ export class <%= resourceClassName %>DetailsComponent implements OnInit {
               actionCallback: () => {
                 this.delete()
               },
-            },
-          <%_ } _%>
-          {
+    }
+  }
+  <%_ } _%>
+
+  private moreAction(): Action {
+    return {
             titleKey: '<%= resourceConstantName %>_DETAILS.GENERAL.MORE',
             icon: OpenngIcons.ELLIPSIS_V,
             show: 'always',
@@ -134,10 +163,8 @@ export class <%= resourceClassName %>DetailsComponent implements OnInit {
             actionCallback: () => {
               // TODO: add callback
             },
-          },
-        ];
-        return actions;
-  })
+    }
+  }
 
   <%_ if(editMode){ _%>
   public formGroup: FormGroup

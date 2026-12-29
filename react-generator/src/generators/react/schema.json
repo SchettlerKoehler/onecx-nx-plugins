@@ -27,7 +27,7 @@
     },
     "aiTool": {
       "type": "string",
-      "description": "Which AI tool to configure (none to skip)",
+      "description": "Whether to add GitHub Copilot configuration alongside agent guidance",
       "enum": ["none", "copilot"],
       "default": "none"
     },

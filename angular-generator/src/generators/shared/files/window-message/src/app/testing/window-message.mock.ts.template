@@ -1,0 +1,49 @@
+type CreateMock = () => () => void;
+
+function restoreWindowProperty(property: keyof Window): () => void {
+  const descriptor = Object.getOwnPropertyDescriptor(window, property);
+  return () => {
+    if (descriptor) {
+      Object.defineProperty(window, property, descriptor);
+    } else {
+      Reflect.deleteProperty(window, property);
+    }
+  };
+}
+
+function messageEvent(data: unknown, createMock: CreateMock) {
+  return {
+    data,
+    stopImmediatePropagation: createMock(),
+    stopPropagation: createMock(),
+  };
+}
+
+export function mockWindowEvents(createMock: CreateMock): () => void {
+  const restore = (['addEventListener', 'removeEventListener', 'postMessage'] as const)
+    .map(restoreWindowProperty);
+  let listeners: unknown[] = [];
+  window.addEventListener = (_type: unknown, listener: unknown) => {
+    listeners.push(listener);
+  };
+  window.removeEventListener = (_type: unknown, listener: unknown) => {
+    listeners = listeners.filter((item) => item !== listener);
+  };
+  window.postMessage = (message: unknown) => {
+    listeners.forEach((listener) =>
+      (listener as (event: ReturnType<typeof messageEvent>) => void)(messageEvent(message, createMock))
+    );
+  };
+  return () => restore.forEach((restoreProperty) => restoreProperty());
+}
+
+export function mockWindowMatchMedia(matchMedia: typeof window.matchMedia): () => void {
+  const restore = restoreWindowProperty('matchMedia');
+  const descriptor = Object.getOwnPropertyDescriptor(window, 'matchMedia');
+  Object.defineProperty(window, 'matchMedia', {
+    configurable: descriptor?.configurable ?? true,
+    writable: descriptor && 'writable' in descriptor ? descriptor.writable : true,
+    value: matchMedia,
+  });
+  return restore;
+}

@@ -1,19 +1,51 @@
 /** @jest-environment node */
-import { readJson } from '@nx/devkit';
+import { readJson, Tree } from '@nx/devkit';
 import { createTreeWithEmptyWorkspace } from '@nx/devkit/testing';
 import reactGenerator from './generator';
 import presetGenerator from '../preset/generator';
 import { parse } from 'yaml';
 
-describe('React quality guardrails', () => {
-  const argv = process.argv;
-  beforeAll(() => {
-    process.argv = [...argv, '--non-interactive'];
-  });
-  afterAll(() => {
-    process.argv = argv;
-  });
+const normalizeSource = (source: string) =>
+  source.replace(/"/g, "'").replace(/\s+/g, ' ');
 
+const argv = process.argv;
+beforeAll(() => {
+  process.argv = [...argv, '--non-interactive'];
+});
+afterAll(() => {
+  process.argv = argv;
+});
+
+function expectGeneratedStyling(tree: Tree, styles: 'primeflex' | 'tailwind') {
+  const welcome = tree.read('src/pages/Welcome.tsx', 'utf8');
+  expect(welcome).toContain('rel="noopener noreferrer"');
+  if (styles === 'tailwind') {
+    expect(welcome).toContain('Welcome to OneCX Example');
+    expect(welcome).toContain('https://tailwindcss.com');
+    expect(welcome).toContain('justify-center');
+    expect(tree.read('src/styles.css', 'utf8')).toContain(
+      "@plugin 'tailwindcss-primeui'"
+    );
+    expect(readJson(tree, 'package.json').devDependencies).toMatchObject({
+      tailwindcss: '^4.0.0',
+      '@tailwindcss/vite': '^4.0.0',
+      'tailwindcss-primeui': '^0.3.0',
+    });
+  } else {
+    expect(welcome).toContain('https://primeflex.org');
+  }
+  const vite = normalizeSource(tree.read('vite.config.ts', 'utf8'));
+  expect(vite).toContain("mode === 'test' ? [] : [federation(mfConfig)]");
+  expect(vite).toContain(
+    `base: mode === 'production' ? '/mfe/onecx-example/' : '/'`
+  );
+  expect(vite.includes('tailwindcss()')).toBe(styles === 'tailwind');
+  expect(readJson(tree, 'tsconfig.spec.json').include).toContain(
+    'src/setupTests.ts'
+  );
+}
+
+describe('React quality guardrails', () => {
   it.each([
     [undefined, 'orders-ui', 'ordersUi', 'OrdersUiModule', 'orders-bff'],
     ['', 'orders-ui', 'ordersUi', 'OrdersUiModule', 'orders-bff'],
@@ -40,6 +72,7 @@ describe('React quality guardrails', () => {
         flavor: 'react',
         ...(appPrefix !== undefined ? { appPrefix } : {}),
       });
+
       const content = (path: string) => {
         const value = tree.read(path, 'utf8');
         if (value === null) throw new Error(`Missing generated file: ${path}`);
@@ -54,7 +87,7 @@ describe('React quality guardrails', () => {
       const project = readJson(tree, 'project.json');
       expect(project.name).toBe(appName);
       expect(project.targets.build.options.outputPath).toBe(`dist/${appName}`);
-      const vite = content('vite.config.ts');
+      const vite = normalizeSource(content('vite.config.ts'));
       expect(vite).toContain(`name: '${remoteName}'`);
       expect(vite).toContain(`'./${moduleName}': './src/bootstrap.ts'`);
       expect(vite).toContain(`outDir: 'dist/${appName}'`);
@@ -95,6 +128,8 @@ describe('React quality guardrails', () => {
       const tree = createTreeWithEmptyWorkspace({ formatter: 'prettier' });
       await reactGenerator(tree, { name: 'example', styles, aiTool: 'none' });
 
+      expectGeneratedStyling(tree, styles);
+
       expect(tree.exists('.husky/pre-commit')).toBe(true);
       expect(tree.exists('scripts/pre-commit-qa')).toBe(true);
       expect(readJson(tree, 'package.json')).toMatchObject({
@@ -118,3 +153,84 @@ describe('React quality guardrails', () => {
     60000
   );
 });
+
+it('given the default AI tool, when generated, then it includes agent guidance', async () => {
+  const tree = createTreeWithEmptyWorkspace();
+  await reactGenerator(tree, { name: 'example', styles: 'primeflex' });
+  expect(tree.read('AGENTS.md', 'utf8')).toContain(
+    'Mock collaborators and external modules, not the unit under test'
+  );
+  expect(tree.read('AGENTS.md', 'utf8')).toContain('onecx-guardrail" --staged');
+  expect(tree.exists('.github/copilot-instructions.md')).toBe(false);
+}, 60000);
+
+it('given Copilot, when generated, then its guidance is in AGENTS.md', async () => {
+  const tree = createTreeWithEmptyWorkspace();
+  await reactGenerator(tree, {
+    name: 'example',
+    styles: 'tailwind',
+    aiTool: 'copilot',
+  });
+  const instructions = tree.read('AGENTS.md', 'utf8');
+  expect(instructions).toContain(
+    'Mock collaborators and external modules, not the unit under test'
+  );
+  expect(instructions).toContain('onecx-guardrail" --staged');
+  expect(instructions).toContain('## Tailwind CSS');
+  expect(instructions).not.toContain('## PrimeFlex');
+  expect(
+    tree.exists(
+      '.github/instructions/frontend-styling-tailwind.instructions.md'
+    )
+  ).toBe(true);
+  expect(tree.exists('.github/copilot-instructions.md')).toBe(false);
+}, 60000);
+
+it('given Copilot and PrimeFlex, when generated, then Tailwind guidance is omitted', async () => {
+  const tree = createTreeWithEmptyWorkspace();
+  await reactGenerator(tree, {
+    name: 'example',
+    styles: 'primeflex',
+    aiTool: 'copilot',
+  });
+  expect(tree.read('AGENTS.md', 'utf8')).toContain('## PrimeFlex');
+  expect(
+    tree.exists(
+      '.github/instructions/frontend-styling-tailwind.instructions.md'
+    )
+  ).toBe(false);
+}, 60000);
+
+it('given Copilot and Tailwind styling, when generated, then the Tailwind styling rule ships', async () => {
+  const tree = createTreeWithEmptyWorkspace();
+  await reactGenerator(tree, {
+    name: 'example',
+    styles: 'tailwind',
+    aiTool: 'copilot',
+  });
+  expect(
+    tree.read(
+      '.github/instructions/frontend-styling-tailwind.instructions.md',
+      'utf8'
+    )
+  ).toContain('## FRONTEND');
+}, 60000);
+
+it('given Copilot and PrimeFlex styling, when generated, then no styling rule ships', async () => {
+  const tree = createTreeWithEmptyWorkspace();
+  await reactGenerator(tree, {
+    name: 'example',
+    styles: 'primeflex',
+    aiTool: 'copilot',
+  });
+  expect(
+    tree.exists(
+      '.github/instructions/frontend-styling-tailwind.instructions.md'
+    )
+  ).toBe(false);
+  expect(
+    tree.exists(
+      '.github/instructions/frontend-styling-primeflex.instructions.md'
+    )
+  ).toBe(false);
+}, 60000);

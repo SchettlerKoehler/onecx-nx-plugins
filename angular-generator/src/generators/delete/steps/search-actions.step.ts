@@ -3,8 +3,21 @@ import { Tree, names } from '@nx/devkit';
 import { GeneratorStep } from '../../shared/generator.utils';
 import { safeReplace } from '@onecx/generator-utils';
 import { DeleteGeneratorSchema } from '../schema';
+import {
+  isAlreadyGenerated,
+  searchPageFile,
+} from '../../shared/already-generated';
 
 export class SearchActionsStep implements GeneratorStep<DeleteGeneratorSchema> {
+  isApplied(tree: Tree, options: DeleteGeneratorSchema): boolean {
+    const action = names(options.resource).fileName.replaceAll('-', ' ');
+    return isAlreadyGenerated(
+      tree,
+      searchPageFile(options, 'actions.ts'),
+      `'Delete ${action} button clicked'`
+    );
+  }
+
   process(tree: Tree, options: DeleteGeneratorSchema): void {
     const featureFileName = names(options.featureName).fileName;
     const resourceFileName = names(options.resource).fileName;

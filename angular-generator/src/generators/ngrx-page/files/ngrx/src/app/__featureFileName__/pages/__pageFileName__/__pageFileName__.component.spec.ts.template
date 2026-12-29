@@ -31,7 +31,7 @@ describe('<%= pageClassName %>Component', () => {
     fixture.detectChanges();
   });
 
-  it('should create', () => {
+  it('given the component setup, when it is created, then it exists', () => {
     expect(component).toBeTruthy();
   });
 });

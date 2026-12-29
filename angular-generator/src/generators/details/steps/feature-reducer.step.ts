@@ -2,10 +2,23 @@ import { Tree, names } from '@nx/devkit';
 import { GeneratorStep } from '../../shared/generator.utils';
 import { safeReplace } from '@onecx/generator-utils';
 import { DetailsGeneratorSchema } from '../schema';
+import {
+  featureFile,
+  isAlreadyGenerated,
+} from '../../shared/already-generated';
 
 export class FeatureReducerStep
   implements GeneratorStep<DetailsGeneratorSchema>
 {
+  isApplied(tree: Tree, options: DetailsGeneratorSchema): boolean {
+    const { propertyName } = names(options.resource);
+    return isAlreadyGenerated(
+      tree,
+      featureFile(options.featureName, 'reducers.ts'),
+      `details: ${propertyName}DetailsReducer`
+    );
+  }
+
   process(tree: Tree, options: DetailsGeneratorSchema): void {
     const featureFileName = names(options.featureName).fileName;
     const resourceFileName = names(options.resource).fileName;

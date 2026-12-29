@@ -11,9 +11,10 @@ import {
 import { execSync } from 'child_process';
 import * as ora from 'ora';
 
+import { skipWhenApplied } from '../shared/already-generated';
 import { GeneratorProcessor } from '../shared/generator.utils';
 import processParams, { GeneratorParameter } from '../shared/parameters.utils';
-import { CreateUpdateGeneratorSchema } from './schema';
+import type { CreateUpdateGeneratorSchema } from './schema';
 import { FeatureModuleStep } from './steps/feature-module.step';
 import { GeneralOpenAPIStep } from './steps/general-openapi.step';
 import { GeneralTranslationsStep } from './steps/general-translations.step';
@@ -94,7 +95,8 @@ const PARAMETERS: GeneratorParameter<CreateUpdateGeneratorSchema>[] = [
     key: 'serviceName',
     type: 'text',
     required: 'never',
-    default: (values) => GeneratorProcessor.getServiceName(`${names(values.resource).className}`),
+    default: (values) =>
+      GeneratorProcessor.getServiceName(`${names(values.resource).className}`),
   },
   {
     key: 'standalone',
@@ -167,11 +169,11 @@ export async function createUpdateGenerator(
 
   const htmlDetailsFilePath = `src/app/${featureFileName}/pages/${resourceFileName}-search/dialogs/${resourceFileName}-create-update/${resourceFileName}-create-update.component.html`;
   if (tree.exists(htmlDetailsFilePath)) {
-    generatorProcessor.addStep(new SearchActionsStep());
-    generatorProcessor.addStep(new SearchEffectsStep());
+    generatorProcessor.addStep(skipWhenApplied(new SearchActionsStep()));
+    generatorProcessor.addStep(skipWhenApplied(new SearchEffectsStep()));
     generatorProcessor.addStep(new SearchEffectsSpecStep());
-    generatorProcessor.addStep(new SearchComponentStep());
-    generatorProcessor.addStep(new SearchHTMLStep());
+    generatorProcessor.addStep(skipWhenApplied(new SearchComponentStep()));
+    generatorProcessor.addStep(skipWhenApplied(new SearchHTMLStep()));
     generatorProcessor.addStep(new SearchTestsStep());
   }
   generatorProcessor.run(tree, options, spinner);

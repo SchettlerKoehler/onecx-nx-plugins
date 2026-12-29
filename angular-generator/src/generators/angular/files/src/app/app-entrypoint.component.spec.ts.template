@@ -5,7 +5,7 @@ import { provideTranslateTestingService } from '@onecx/angular-testing';
 import { AppEntrypointComponent } from './app-entrypoint.component';
 
 describe('AppEntrypointComponent', () => {
-  it('creates the remote entrypoint with its own router outlet imports', async () => {
+  it('given the remote entrypoint, when it is created, then it imports its own router outlet', async () => {
     await TestBed.configureTestingModule({
       imports: [AppEntrypointComponent],
       providers: [provideRouter([]), provideTranslateTestingService({ en: { optimus: {} } })],
