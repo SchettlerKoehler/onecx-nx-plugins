@@ -1,3 +1,4 @@
 const nxPreset = require('@nx/jest/preset').default;
 
-module.exports = { ...nxPreset };
+// All projects are Node libraries; the preset would default to jsdom.
+module.exports = { ...nxPreset, testEnvironment: 'node' };
