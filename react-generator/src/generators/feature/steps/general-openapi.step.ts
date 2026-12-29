@@ -1,38 +1,21 @@
-import { Tree, joinPathFragments, names } from '@nx/devkit';
+import { Tree, names } from '@nx/devkit';
 import { GeneratorStep } from '../../shared/generator.utils';
-import { ReactFeatureGeneratorSchema } from '../schema';
 import {
-  COMMENT_KEY,
-  OpenAPIUtil,
-} from '../../shared/openapi/openapi.utils';
+  openBffContract,
+  saveBffContract,
+} from '../../shared/openapi/bff-contract';
+import { ReactFeatureGeneratorSchema } from '../schema';
+import { COMMENT_KEY } from '../../shared/openapi/openapi.utils';
 
 export class GeneralOpenAPIStep
   implements GeneratorStep<ReactFeatureGeneratorSchema>
 {
   process(tree: Tree, options: ReactFeatureGeneratorSchema): void {
-    const openApiFolderPath = 'src/assets/api';
-    const bffOpenApiPath = 'openapi-bff.yaml';
-    let bffOpenApiContent = tree.read(
-      joinPathFragments(openApiFolderPath, bffOpenApiPath),
-      'utf8'
-    );
-
-    // Create the file if it doesn't exist
-    if (!bffOpenApiContent) {
-      const templatePath = joinPathFragments(
-        'react-generator/src/generators/files/src/assets/api',
-        'openapi-bff.yaml.template'
-      );
-      const defaultOpenApiContent = tree.read(templatePath, 'utf8');
-      tree.write(joinPathFragments(openApiFolderPath, bffOpenApiPath), defaultOpenApiContent);
-      bffOpenApiContent = defaultOpenApiContent;
-    }
-
     const resource = options.resource;
     const propertyName = names(options.resource).propertyName;
 
-    const apiUtil = new OpenAPIUtil(bffOpenApiContent);
-    const res = apiUtil
+    const apiUtil = openBffContract(tree);
+    apiUtil
       .tags()
       .add(
         `${propertyName}`,
@@ -81,10 +64,9 @@ export class GeneralOpenAPIStep
           existStrategy: 'skip',
         }
       )
-      .done()
-      .finalize();
+      .done();
 
-    tree.write(joinPathFragments(openApiFolderPath, bffOpenApiPath), res);
+    saveBffContract(tree, apiUtil);
   }
 
   getTitle(): string {

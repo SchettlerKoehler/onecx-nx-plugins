@@ -41,6 +41,13 @@ export type GeneratorParameter<T> =
   | GeneratorParameterInput<T>
   | GeneratorParameterChoices<T>;
 
+function coerce(type: string, value: unknown): unknown {
+  if (type === 'boolean') {
+    return String(value).toLowerCase() === 'true';
+  }
+  return type === 'number' ? Number(value) : String(value);
+}
+
 /**
  * This method validates if parameters have been set through the command line interface.
  * If not, it checks whether they are required and if so, prompts the user for input.
@@ -55,28 +62,31 @@ async function processParams<T>(
   const { hideBin } = require('yargs/helpers');
   const argv = yargs(hideBin(process.argv)).argv;
 
+  const nonInteractive =
+    argv['interactive'] === false ||
+    String(argv[NON_INTERACTIVE_KEY]) === 'true';
+
   const parameterValues = Object.assign({}, options);
   const interactiveParameters: GeneratorParameter<T>[] = [];
 
   for (const parameter of parameters) {
-    // Prefill with defaults
-    if (typeof parameter.default == 'function') {
+    // Nx passes parsed options; flags without a schema entry stay strings
+    const provided = options[parameter.key] ?? argv[parameter.key];
+    if (provided != null) {
+      parameterValues[parameter.key] = coerce(parameter.type, provided);
+    } else if (typeof parameter.default == 'function') {
       parameterValues[parameter.key] = parameter.default(parameterValues);
     } else {
-      if (parameterValues[parameter.key] == undefined) {
-        parameterValues[parameter.key] = parameter.default;
-      }
+      parameterValues[parameter.key] = parameter.default;
     }
-    // Check if provided by either CLI or continue with interactive
-    if (argv[parameter.key] != null) {
-      parameterValues[parameter.key] = argv[parameter.key];
-    } else {
-      if (
-        parameter.required == 'always' ||
-        (parameter.required == 'interactive' && !argv[NON_INTERACTIVE_KEY])
-      ) {
-        interactiveParameters.push(parameter);
-      }
+
+    if (argv[parameter.key] != null || parameter.required == 'never') {
+      continue;
+    }
+    if (!nonInteractive) {
+      interactiveParameters.push(parameter);
+    } else if (parameter.required == 'always' && provided == null) {
+      throw new Error(`Missing required option --${parameter.key}`);
     }
   }
 

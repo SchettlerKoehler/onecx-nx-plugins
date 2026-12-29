@@ -1,0 +1,9 @@
+import { axiosFactory } from '@onecx/react-auth';
+
+import { environment } from '../environments/environment';
+
+/** Base path of the BFF below the base URL of the application. */
+export const apiBasePath = `${import.meta.env.BASE_URL}${environment.apiPrefix}`;
+
+/** Axios instance that adds the auth headers of the shell to every request. */
+export const apiClient = axiosFactory();

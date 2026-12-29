@@ -1,7 +1,10 @@
 import { Tree, names } from '@nx/devkit';
 
 import { GeneratorStep } from '../../shared/generator.utils';
-import { replacePlaceholder } from '../../shared/replacePlaceholder';
+import {
+  hasFeaturePlaceholder,
+  replacePlaceholder,
+} from '../../shared/replacePlaceholder';
 import { SearchGeneratorSchema } from '../schema';
 
 export class ReactFeaturePageRegistrationStep
@@ -16,7 +19,19 @@ export class ReactFeaturePageRegistrationStep
     const pageComponent = `${resourceClassName}SearchPage`;
     const importLine = `import { ${pageComponent} } from './${resourceFileName}-search/${resourceFileName}-search.page';`;
 
-    replacePlaceholder(tree, indexFilePath, pageComponent, importLine);
+    if (hasFeaturePlaceholder(tree.read(indexFilePath, 'utf8') ?? '')) {
+      replacePlaceholder(tree, indexFilePath, pageComponent, importLine);
+      return;
+    }
+
+    // The feature start view is taken, so the search gets a route of its own
+    replacePlaceholder(
+      tree,
+      'src/router.tsx',
+      pageComponent,
+      `import ${pageComponent} from './pages/${featureFileName}/${resourceFileName}-search/${resourceFileName}-search.page';`,
+      `${featureFileName}/${resourceFileName}-search`
+    );
   }
 
   getTitle(): string {

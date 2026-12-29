@@ -1,12 +1,35 @@
 import { Tree } from '@nx/devkit';
 import { tsquery } from '@phenomnomnominal/tsquery';
-import { ScriptKind } from 'typescript';
+import { Node, ScriptKind } from 'typescript';
 
 interface ReplacePlaceholderOptions {
   routePath?: string;
   find?: string | RegExp;
   replaceWith?: string;
   goal?: string;
+}
+
+const featurePlaceholderRegex =
+  /<div>\s*[^<]*feature - add pages using search generator or other generators\s*<\/div>/;
+
+/** Whether a feature barrel still shows the placeholder of `react-feature`. */
+export function hasFeaturePlaceholder(content: string): boolean {
+  return featurePlaceholderRegex.test(content);
+}
+
+/** The routes array: returned by a `useMemo` or assigned to `routes`. */
+function findRouteArray(ast: Node): Node | undefined {
+  const memoized = tsquery(
+    ast,
+    'CallExpression:has(Identifier[name="useMemo"]) ReturnStatement > ArrayLiteralExpression'
+  );
+  return (
+    memoized[memoized.length - 1] ??
+    tsquery(
+      ast,
+      'VariableDeclaration:has(Identifier[name="routes"]) > ArrayLiteralExpression'
+    )[0]
+  );
 }
 
 /**
@@ -62,14 +85,10 @@ export function replacePlaceholder(
 
   if (routePath) {
     const ast = tsquery.ast(withImport, indexFilePath, ScriptKind.TSX);
-    const routeArrays = tsquery(
-      ast,
-      'CallExpression:has(Identifier[name="useMemo"]) ReturnStatement > ArrayLiteralExpression'
-    );
-    const routeArray = routeArrays[routeArrays.length - 1];
+    const routeArray = findRouteArray(ast);
 
     if (!routeArray) {
-      const comment = `// Generator Failure occurred!\n// The goal of the generation was to: Add route for ${pageComponent}\n//\n// Could not find useMemo route array.\n//\n// Please perform the replacement manually.\n`;
+      const comment = `// Generator Failure occurred!\n// The goal of the generation was to: Add route for ${pageComponent}\n//\n// Could not find the route array.\n//\n// Please perform the replacement manually.\n`;
       tree.write(indexFilePath, `${comment}\n${withImport}`);
       return;
     }
@@ -106,8 +125,6 @@ export function replacePlaceholder(
     return;
   }
 
-  const featurePlaceholderRegex =
-    /<div>\s*[^<]*feature - add pages using search generator or other generators\s*<\/div>/;
   if (featurePlaceholderRegex.test(withImport)) {
     const replaced = withImport.replace(
       featurePlaceholderRegex,

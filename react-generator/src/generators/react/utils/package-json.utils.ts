@@ -23,12 +23,23 @@ export function addBaseToPackageJson(
   });
 }
 
+/** Makes every package use the version the app itself depends on. */
+export function overrideWithDirectDependency(tree: Tree, name: string) {
+  updateJson(tree, 'package.json', (pkgJson) => {
+    pkgJson.overrides = {
+      ...pkgJson.overrides,
+      [name]: pkgJson.devDependencies[name],
+    };
+    return pkgJson;
+  });
+}
+
 export function addScriptsToPackageJson(tree: Tree) {
   updateJson(tree, 'package.json', (pkgJson) => {
     pkgJson.scripts = pkgJson.scripts ?? {};
     pkgJson.scripts[
       'apigen'
-    ] = `openapi-generator-cli generate -i src/assets/api/openapi-bff.yaml -o src/api/generated -g typescript-fetch --type-mappings AnyType=object --additional-properties=removeOperationIdPrefix=true,removeOperationIdPrefixCount=2`;
+    ] = `openapi-generator-cli generate -i src/assets/api/openapi-bff.yaml -o src/api/generated -g typescript-axios --type-mappings AnyType=object --additional-properties=removeOperationIdPrefix=true,removeOperationIdPrefixCount=2`;
     pkgJson.scripts['start'] = 'nx serve';
     pkgJson.scripts['dev'] = 'vite';
     pkgJson.scripts['build'] = `nx build`;

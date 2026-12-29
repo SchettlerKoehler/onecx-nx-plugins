@@ -68,7 +68,7 @@
 - Keep custom CSS minimal and focused on component-specific visuals that Tailwind cannot express.
 - Use Tailwind's spacing scale consistently (`p-`, `m-`, `gap-`) to avoid arbitrary pixel values.
 - Apply responsive prefixes (`sm:`, `md:`, `lg:`, `xl:`, `2xl:`) for adaptive layouts.
-- Configure custom design tokens in `tailwind.config.ts` to maintain design consistency across the codebase.
+- Define custom design tokens in an `@theme` block in `src/styles.css`.
 - Prefer `@apply` in component CSS only for repeated utility combinations – avoid overusing it.
 <% } else { %>
 ## PrimeFlex
@@ -106,7 +106,7 @@
 
 - Use `vi.fn()` for function mocks, `vi.spyOn()` for collaborator methods, and `vi.stubGlobal()` for global mocks.
 - Place `vi.mock()` factory functions at the top level of test files; remember the factory runs before imports are processed.
-- Define global mocks, custom matchers, and environment setup in dedicated setup files referenced in `vitest.config.ts`.
+- Define global mocks, custom matchers, and environment setup in dedicated setup files listed in `setupFiles` in `vite.config.ts` (`src/setupTests.ts`).
 - Use inline snapshots (`toMatchInlineSnapshot()`) for readable assertions.
 - Run `vitest --watch` during development for instant feedback.
 - Set `environment: 'jsdom'` for frontend component tests; combine with testing-library for realistic interaction simulation.

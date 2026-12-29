@@ -1,49 +1,32 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
+import { describe, expect, it, vi } from 'vitest'
 
-const mockUseRoutes = vi.fn()
-const mockUseAppHref = vi.fn()
+import { AppRoutes } from './router'
 
-vi.mock('react-router', () => ({
-  useRoutes: mockUseRoutes
-}))
+const useAppHref = vi.hoisted(() => vi.fn())
 
-vi.mock('@onecx/react-webcomponents', () => ({
-  useAppHref: mockUseAppHref
-}))
+vi.mock('@onecx/react-webcomponents', () => ({ useAppHref }))
 
-vi.mock('./pages/Welcome', () => ({
-  default: () => null
-}))
-
-vi.mock('./i18n/config', () => ({}))
+const renderRoutes = (href: string) => {
+  useAppHref.mockReturnValue({ href })
+  return render(
+    <MemoryRouter initialEntries={['/app']}>
+      <AppRoutes />
+    </MemoryRouter>
+  )
+}
 
 describe('AppRoutes', () => {
-  beforeEach(() => {
-    vi.clearAllMocks()
+  it('given no application href yet, when rendered, then it shows nothing', () => {
+    const { container } = renderRoutes('')
+
+    expect(container).toBeEmptyDOMElement()
   })
 
-  it('returns null when href is not available', async () => {
-    mockUseAppHref.mockReturnValue({ href: '' })
+  it('given the application href, when its start page is opened, then it shows the welcome page', () => {
+    renderRoutes('/app')
 
-    const { AppRoutes } = await import('./router')
-    const { container } = render(<AppRoutes />)
-    expect(container.firstChild).toBeNull()
-    expect(mockUseRoutes).not.toHaveBeenCalled()
-  })
-
-  it('renders routes for the available application href', async () => {
-    mockUseAppHref.mockReturnValue({ href: '/app' })
-    mockUseRoutes.mockReturnValue(<div>routes</div>)
-
-    const { AppRoutes } = await import('./router')
-    const { container } = render(<AppRoutes />)
-    expect(container.textContent).toBe('routes')
-    expect(mockUseRoutes).toHaveBeenCalledWith([
-      {
-        path: '/app/*',
-        element: expect.any(Object)
-      }
-    ])
+    expect(screen.getByRole('link', { name: 'OneCX GitHub' })).toBeInTheDocument()
   })
 })
