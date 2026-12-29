@@ -23,7 +23,7 @@ function syncedSearchKey(propertyName: string): string {
 const IMPORTS_AND_REDUCERS = [
   "import { ActionReducerMap, MetaReducer } from '@ngrx/store'",
   "import { oneCxReducer } from '@onecx/ngrx-integration-interface'",
-  'export const metaReducers: MetaReducer<State>[] = isDevMode() ? [] : []',
+  'export const metaReducers: MetaReducer<State>[] = []',
 ];
 
 const STORE_IMPORTS = `import { ActionReducer, ActionReducerMap, MetaReducer } from '@ngrx/store';
@@ -44,9 +44,7 @@ function localStorageSyncCode(propertyName: string): string {
   })(reducer);
 }
    
-export const metaReducers: MetaReducer<State>[] = isDevMode()
-  ? [localStorageSyncReducer]
-  : [localStorageSyncReducer]`;
+export const metaReducers: MetaReducer<State>[] = [localStorageSyncReducer]`;
 }
 
 /** The first search of the app sets up the localStorage meta reducer. */

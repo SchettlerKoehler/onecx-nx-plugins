@@ -1,3 +1,5 @@
+import { deleteStandaloneOnlyFiles } from './standalone-files';
+import { adaptTsConfig } from './tsconfig';
 import {
   formatFiles,
   generateFiles,
@@ -114,13 +116,7 @@ export async function angularGenerator(
   tree.delete('.eslintignore');
   tree.delete('eslint.config.mjs');
 
-  if (!options.standalone) {
-    tree.delete(`${directory}/src/app/app.module.ts`);
-    tree.delete(`${directory}/src/app/app.component.html`);
-    tree.delete(`${directory}/src/app/app.component.scss`);
-    tree.delete(`${directory}/src/app/app.component.spec.ts`);
-    tree.delete(`${directory}/src/app/app.component.ts`);
-  }
+  if (!options.standalone) deleteStandaloneOnlyFiles(tree);
 
   addNgRxBaseFiles(tree);
 
@@ -153,49 +149,6 @@ export async function angularGenerator(
   spinner.succeed();
 
   return () => finishApp(tree, applicationGeneratorCallback, log);
-}
-
-function adaptTsConfig(tree: Tree, options: AngularGeneratorSchema) {
-  const { remoteModuleFileName } = applicationNames(options);
-  updateJson(tree, 'tsconfig.spec.json', (json) => {
-    json.compilerOptions.moduleResolution = 'bundler';
-    return json;
-  });
-  updateJson(tree, 'tsconfig.app.json', (json) => {
-    json.files = Array.from(
-      new Set([
-        ...(json.files ?? []),
-        'src/main.ts',
-        `src/app/${remoteModuleFileName}.remote.module.ts`,
-        'src/polyfills.ts',
-      ])
-    );
-    json.compilerOptions = {
-      ...json.compilerOptions,
-      useDefineForClassFields: false,
-    };
-    return json;
-  });
-
-  // The application template pins typescript@~6.0.x, where `baseUrl` is deprecated and
-  // hard-fails with TS5101. `baseUrl` is only used to make `src/`-rooted imports
-  // resolvable, so drop it and express the same resolution through `paths` (whose
-  // targets become workspace-relative once `baseUrl` is gone) plus matching Rspack
-  // resolve aliases in rspack.config.js.template. TS path mappings only guide
-  // TypeScript; the bundler resolves the actual imports, hence both sides.
-  updateJson(tree, 'tsconfig.json', (json) => {
-    const { compilerOptions } = json;
-    compilerOptions.moduleResolution = 'bundler';
-    // OneCX exposes ambient const enums that must be inlined in builds and tests.
-    compilerOptions.isolatedModules = false;
-    delete compilerOptions.baseUrl;
-    compilerOptions.paths = {
-      ...compilerOptions.paths,
-      src: ['./src'],
-      'src/*': ['./src/*'],
-    };
-    return json;
-  });
 }
 
 function adaptProjectConfiguration(

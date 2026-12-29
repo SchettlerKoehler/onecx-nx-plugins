@@ -30,7 +30,7 @@ it('given an editable page, when it renders, then it has four inline actions', a
 it('given a read-only page, when it renders, then it has two inline actions', async () => {
   const pageHeader = await context.details.getHeader();
   const inlineActions = await pageHeader.getInlineActionButtons();
-  expect(inlineActions.length).toBe(2);
+  expect(inlineActions.length).toBe(<%= allowDelete ? 3 : 2 %>);
   const backAction = await pageHeader.getInlineActionButtonByLabel('Back');
   expect(backAction).toBeTruthy();
   const moreAction = await pageHeader.getInlineActionButtonByIcon(OpenngIcons.ELLIPSIS_V);
@@ -113,3 +113,17 @@ it('given the details page, when the more button is clicked, then nothing is dis
   expect(moreAction).toBeTruthy();
   expect(store.dispatch).not.toHaveBeenCalled();
 });
+<% if(allowDelete) { %>
+it('given the details page, when delete is clicked, then deletion is requested', async () => {
+  const { store, details } = context;
+  jest.spyOn(store, 'dispatch');
+<%_ if(editMode) { _%>
+  store.overrideSelector(select<%= resourceClassName %>DetailsViewModel, { ...baseDetailsViewModel, editMode: false });
+  store.refreshState();
+<%_ } _%>
+  const pageHeader = await details.getHeader();
+  const deleteAction = await pageHeader.getInlineActionButtonByLabel('Delete');
+  await deleteAction?.click();
+  expect(store.dispatch).toHaveBeenCalledWith(<%= resourcePropertyName %>DetailsActions.deleteButtonClicked());
+});
+<% } %>

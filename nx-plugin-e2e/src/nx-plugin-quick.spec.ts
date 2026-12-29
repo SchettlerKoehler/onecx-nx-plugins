@@ -313,7 +313,7 @@ describe('nx-plugin', () => {
     expect(existsSync(xlfFile)).toBe(true);
     expect(readFileSync(xlfFile, 'utf-8').length).toBeGreaterThan(0);
 
-    execSync(`nx run test --skip-nx-cache`, tcOption);
+    execSync(`npm run test:ci -- --skip-nx-cache`, tcOption);
   });
 });
 

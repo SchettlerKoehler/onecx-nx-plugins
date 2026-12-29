@@ -66,17 +66,15 @@ export class <%= resourceClassName%>CreateUpdateComponent
 
   ocxDialogButtonClicked() {
     this.dialogResult = {
-      ...this.vm()?.itemToEdit,
+      ...this.vm().itemToEdit,
       ...this.formGroup.value,
     };
   }
 
   ngOnInit() {
-    if (this.vm()?.itemToEdit) {
-      this.formGroup.patchValue({
+    this.formGroup.patchValue({
         ...this.vm().itemToEdit,
       });
-    }
   }
 
 }
