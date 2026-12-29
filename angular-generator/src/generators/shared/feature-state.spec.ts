@@ -5,6 +5,7 @@ import detailsGenerator from '../details/generator';
 import featureGenerator from '../feature/generator';
 import pageGenerator from '../ngrx-page/generator';
 import presetGenerator from '../preset/generator';
+import { addFeatureStateMember } from './feature-state';
 import searchGenerator from '../search/generator';
 import { bookOptions } from './book-workflow.test-utils';
 
@@ -82,3 +83,19 @@ it('given a feature with details, when search is added, then the state holds bot
   expect(featureState(tree)).toContain('details: BookDetailsState');
   expect(featureState(tree)).toContain('search: BookSearchState');
 }, 120_000);
+
+it('given a state that holds the member, when it is added again, then nothing changes', () => {
+  const tree = createTreeWithEmptyWorkspace();
+  const path = 'src/app/books/books.state.ts';
+  // Formatted without semicolons, as the workspace formatter may leave it.
+  const state = 'export interface BooksState {\n  search: BookSearchState\n}\n';
+  tree.write(path, state);
+
+  addFeatureStateMember(tree, {
+    featureName: 'books',
+    member: 'search: BookSearchState;',
+    importLine: "import { BookSearchState } from './book-search.state';",
+  });
+
+  expect(tree.read(path, 'utf8')).toBe(state);
+});

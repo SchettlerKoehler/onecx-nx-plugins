@@ -20,7 +20,11 @@ export function addFeatureStateMember(
   const emptyState = new RegExp(
     `(/\\* eslint-[a-z]+[^*]*\\*/\\s*)*export (type ${state} = Record<never, never>;?|interface ${state} \\{\\s*\\})`
   );
-  const isEmpty = emptyState.test(tree.read(path, 'utf8') ?? '');
+  const content = tree.read(path, 'utf8') ?? '';
+  // The formatter may have dropped the semicolon.
+  const member = change.member.replace(/;$/, '');
+  if (new RegExp(`\\b${member}\\b`).test(content)) return;
+  const isEmpty = emptyState.test(content);
   const declaration = `export interface ${state} {\n    ${change.member}`;
 
   safeReplace(
