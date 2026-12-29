@@ -23,7 +23,7 @@ while only the builder is pinned.
 
 ## Completion
 
-Run these commands from the app root, in this order, after your last change:
+Run these commands from the app root, in this order, after your last change and before you commit:
 
 1. `npm run apigen`
 2. `npm run lint`
@@ -33,8 +33,9 @@ Run these commands from the app root, in this order, after your last change:
 
 - A command passes only when it exits with code 0. The task is complete only when all five commands pass.
 - If step 3 fails, run `npm run format`, then start again at step 1.
-- If step 1, 2, 4 or 5 fails, fix the code, then start again at step 1.
-- If the failure is caused by code outside your task, stop. Report the command and its error. Do not report the task as complete.
+- If step 1, 2, 4 or 5 fails, run `git status --porcelain --untracked-files=all`. If it prints nothing, stop. Otherwise fix the code, also in files you had not changed, then start again at step 1.
+- A pass is one run of steps 1 to 5. Every restart at step 1 begins a new pass. Do at most 5 passes. If a command fails in pass 5, stop: do not fix, format or start again.
+- When you stop, report the failed command and its error, and do not report the task as complete.
 - Never edit files in `src/app/shared/generated`; step 1 writes them.
 - Never skip a command, use `--no-verify`, delete or skip a test, change an expected test result only to make it pass, or change lint, test or build configuration.
 

@@ -103,7 +103,7 @@ function createEffectSuiteSource(
   );
   return `${rxjs.length ? `import { ${rxjs.join(', ')} } from 'rxjs';` : ''}
 ${identifiers.has('take') ? "import { take } from 'rxjs/operators';" : ''}
-${context.extraImports}
+${getUsedImports(context.extraImports, identifiers)}
 import { ${context.resourcePropertyName}SearchActions } from './${context.resourceFileName}-search.actions';
 ${getSelectorImport(context, identifiers)}
 import { initializeSearchEffects, ${mocks.join(
@@ -112,6 +112,14 @@ import { initializeSearchEffects, ${mocks.join(
 beforeEach(initializeSearchEffects);
 ${body}
 `;
+}
+
+/** Keeps the single-symbol import lines whose symbol the suite reads. */
+function getUsedImports(imports: string, identifiers: Set<string>): string {
+  return imports
+    .split('\n')
+    .filter((line) => identifiers.has(/\{ (\w+) \}/.exec(line)?.[1] ?? ''))
+    .join('\n');
 }
 
 function getSelectorImport(

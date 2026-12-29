@@ -16,6 +16,6 @@ export function searchPageSteps(): GeneratorStep<SearchGeneratorSchema>[] {
     skipWhenApplied(new SearchComponentTestsStep()),
     skipWhenApplied(new SearchActionsStep()),
     skipWhenApplied(new SearchEffectsStep()),
-    new SearchEffectsSpecStep(),
+    skipWhenApplied(new SearchEffectsSpecStep()),
   ];
 }

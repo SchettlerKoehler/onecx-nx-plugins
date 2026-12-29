@@ -1,13 +1,10 @@
 import { Tree, names } from '@nx/devkit';
 import { GeneratorStep } from '../../shared/generator.utils';
-import { safeReplace } from '@onecx/generator-utils';
+import { addFeatureStateMember } from '../../shared/feature-state';
 import { PageGeneratorSchema } from '../schema';
 
 export class FeatureStateStep implements GeneratorStep<PageGeneratorSchema> {
   process(tree: Tree, options: PageGeneratorSchema): void {
-    const fileName = names(options.featureName).fileName;
-    const filePath = `src/app/${fileName}/${fileName}.state.ts`;
-
     const pageClassName = names(options.pageName).className;
     const pagePropertyName = names(options.pageName).propertyName;
     const pageFileName = names(options.pageName).fileName;
@@ -20,20 +17,11 @@ export class FeatureStateStep implements GeneratorStep<PageGeneratorSchema> {
         ? pageStateName
         : `${pageClassName}State as ${pageStateName}`;
 
-    const find = [/^/, 'State {'];
-    const replaceWith = [
-      `import { ${pageStateImport} } from './pages/${pageFileName}/${pageFileName}.state';`,
-      `State {
-    ${pagePropertyName}: ${pageStateName};`,
-    ];
-
-    safeReplace(
-      `Update ${fileName}State to include ${pagePropertyName} state, map it to ${pageClassName}State, and extend import statements to include the new state`,
-      filePath,
-      find,
-      replaceWith,
-      tree
-    );
+    addFeatureStateMember(tree, {
+      featureName: options.featureName,
+      member: `${pagePropertyName}: ${pageStateName};`,
+      importLine: `import { ${pageStateImport} } from './pages/${pageFileName}/${pageFileName}.state';`,
+    });
   }
   getTitle(): string {
     return 'Adapting Feature State';

@@ -9,6 +9,7 @@ import {
   generateBookWorkflow,
 } from './book-workflow.test-utils';
 import { guidanceViolations } from './guidance-violations.test-utils';
+import { unusedSpecDeclarations } from './unused-declarations.test-utils';
 
 const argv = process.argv;
 beforeAll(() => {
@@ -62,19 +63,21 @@ it.each([true, false])(
   120_000
 );
 
-it('given a search page only, when it is generated, then its component spec reads every variable', async () => {
+it('given a search page only, when it is generated, then its specs declare nothing unused', async () => {
   const tree = createTreeWithEmptyWorkspace({ formatter: 'prettier' });
   await generateBookSearch(tree);
 
-  const spec = tree.read(
-    'src/app/books/pages/book-search/book-search.component.spec.ts',
-    'utf8'
-  ) as string;
-
-  const declared = [...spec.matchAll(/^let (\w+)/gm)].map((match) => match[1]);
-  const unread = declared.filter(
-    // A variable that is read occurs beyond its declaration and assignment.
-    (name) => (spec.match(new RegExp(`\\b${name}\\b`, 'g'))?.length ?? 0) < 3
-  );
-  expect(unread).toEqual([]);
+  expect(unusedSpecDeclarations(tree)).toEqual([]);
 }, 120_000);
+
+it.each([true, false])(
+  'given editing is %s, when all pages are generated, then the specs declare nothing unused',
+  async (editMode) => {
+    const tree = createTreeWithEmptyWorkspace({ formatter: 'prettier' });
+    await generateBookWorkflow(tree, { editMode, allowDelete: editMode });
+    await deleteGenerator(tree, bookOptions);
+
+    expect(unusedSpecDeclarations(tree)).toEqual([]);
+  },
+  120_000
+);
