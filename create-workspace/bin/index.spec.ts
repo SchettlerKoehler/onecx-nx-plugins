@@ -72,3 +72,23 @@ describe('workspace prefix forwarding', () => {
     expect(createReactWorkspace).not.toHaveBeenCalled();
   });
 });
+
+describe('react app option forwarding', () => {
+  beforeEach(() => jest.clearAllMocks());
+
+  it.each([
+    [['--styles=tailwind'], { styles: 'tailwind' }],
+    [['--aiTool', 'copilot'], { aiTool: 'copilot' }],
+    [['--stateManagement=zustand'], { stateManagement: 'zustand' }],
+  ])(
+    'given %s, when the workspace is created, then the preset receives it',
+    async (args, expected) => {
+      await main(['react', 'orders', ...args]);
+
+      expect(createReactWorkspace).toHaveBeenLastCalledWith(
+        expect.stringContaining('@onecx/react-generator@'),
+        expect.objectContaining(expected)
+      );
+    }
+  );
+});

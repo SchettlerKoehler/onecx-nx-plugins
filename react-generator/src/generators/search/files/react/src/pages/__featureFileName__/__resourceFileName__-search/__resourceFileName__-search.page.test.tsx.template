@@ -1,95 +1,69 @@
-import { type ReactElement } from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-
-jest.mock('react-i18next', () => ({
-  useTranslation: () => ({
-    t: (key: string) => key,
-  }),
-}));
-
-const renderWithClient = (ui: ReactElement) => {
-  const queryClient = new QueryClient({
-    defaultOptions: {
-      queries: { retry: false },
-    },
-  });
-  return render(
-    <QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>
-  );
-};
-
-const search<%= resource %>Items = jest.fn();
-
-jest.mock('../../../api/api', () => {
-  class Mock<%= serviceName %> {
-    constructor() {
-      return { search<%= resource %>Items } as any;
-    }
-  }
-  return {
-    <%= serviceName %>: Mock<%= serviceName %>,
-  };
-});
+import { MemoryRouter } from 'react-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { <%= resourceClassName %>SearchPage } from './<%= resourceFileName %>-search.page';
 
+const request = vi.hoisted(() => vi.fn());
+
+vi.mock('@onecx/react-auth', () => ({
+  axiosFactory: () => ({ request, defaults: {} }),
+}));
+vi.mock('react-i18next', () => ({
+  useTranslation: () => ({ t: (key: string) => key }),
+}));
+
+const renderPage = () => {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <MemoryRouter>
+        <<%= resourceClassName %>SearchPage />
+      </MemoryRouter>
+    </QueryClientProvider>
+  );
+};
+
 describe('<%= resourceClassName %>SearchPage', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
-    search<%= resource %>Items.mockResolvedValue({
-      data: {
-        stream: [{ id: 'T-1001', modificationCount: 0 }],
-      },
+    request.mockReset();
+    request.mockResolvedValue({
+      data: { stream: [{ id: 'T-1001', modificationCount: 0 }] },
     });
   });
 
-  it('renders page header', () => {
-    renderWithClient(<<%= resourceClassName %>SearchPage />);
+  it('given results, when the page opens, then it shows its header and them', async () => {
+    renderPage();
 
-    expect(screen.getByText('<%= resourceConstantName %>_SEARCH.HEADER')).toBeTruthy();
+    expect(await screen.findByText('T-1001')).toBeInTheDocument();
+    expect(screen.getByText('<%= resourceConstantName %>_SEARCH.HEADER')).toBeInTheDocument();
   });
 
-  it('loads results from the api on mount', async () => {
-    renderWithClient(<<%= resourceClassName %>SearchPage />);
-
-    await waitFor(() => {
-      expect(search<%= resource %>Items).toHaveBeenCalled();
-      expect(screen.getByText('T-1001')).toBeTruthy();
-    });
-  });
-
-  it('searches with the current criteria', async () => {
-    renderWithClient(<<%= resourceClassName %>SearchPage />);
-
-    await waitFor(() => {
-      expect(search<%= resource %>Items).toHaveBeenCalledTimes(1);
-    });
-
+  it('given a criterion, when searching, then it is sent to the API', async () => {
+    renderPage();
+    await screen.findByText('T-1001');
     fireEvent.change(
       screen.getByLabelText('<%= resourceConstantName %>_SEARCH.CRITERIA.CHANGE_ME.ARIA_LABEL'),
-      {
-        target: { value: 'beta' },
-      }
-    );
-    fireEvent.click(
-      screen.getByRole('button', {
-        name: '<%= resourceConstantName %>_SEARCH.CRITERIA.ACTIONS.SEARCH',
-      })
+      { target: { value: 'beta' } }
     );
 
-    await waitFor(() => {
-      expect(search<%= resource %>Items).toHaveBeenCalledTimes(2);
-    });
+    fireEvent.click(
+      screen.getByRole('button', { name: '<%= resourceConstantName %>_SEARCH.CRITERIA.ACTIONS.SEARCH' })
+    );
+
+    await waitFor(() =>
+      expect(request).toHaveBeenLastCalledWith(
+        expect.objectContaining({ data: expect.stringContaining('"changeMe":"beta"') })
+      )
+    );
   });
 
-  it('renders the header actions overflow menu trigger', () => {
-    renderWithClient(<<%= resourceClassName %>SearchPage />);
+  it('given header actions, when the page opens, then they are in an overflow menu', async () => {
+    renderPage();
 
-    expect(
-      screen.getByRole('button', {
-        name: 'More actions',
-      })
-    ).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'More actions' })).toBeInTheDocument();
   });
 });

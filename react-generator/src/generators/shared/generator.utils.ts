@@ -33,12 +33,12 @@ export class GeneratorProcessor<T> {
       try {
         await step.process(tree, options);
       } catch (error) {
-        if (error instanceof GeneratorStepError) {
-          const gsf = error as GeneratorStepError;
-          this.errors.push(gsf);
-          if (gsf.errorParameters.stopExecution) {
-            break;
-          }
+        if (!(error instanceof GeneratorStepError)) {
+          throw error;
+        }
+        this.errors.push(error);
+        if (error.errorParameters.stopExecution) {
+          break;
         }
       }
     }

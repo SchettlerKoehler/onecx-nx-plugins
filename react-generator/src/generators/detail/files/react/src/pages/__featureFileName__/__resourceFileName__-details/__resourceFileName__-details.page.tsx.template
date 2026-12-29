@@ -5,16 +5,18 @@ import { ProgressSpinner } from 'primereact/progressspinner';
 import { Toast } from 'primereact/toast';
 import { useRef } from 'react';
 import { useAppHref } from '@onecx/react-webcomponents';
-import { <%= serviceName %> } from '../../../api/api';
+import { apiBasePath, apiClient } from '../../../api/client';
+import { <%= serviceName %> } from '../../../api/generated';
 
-import {
-  <%= resourceClassName %>DetailsViewModel,
-  use<%= resourceClassName %>Details,
-} from './<%= resourceFileName %>-details.hook';
+import { use<%= resourceClassName %>Details } from './<%= resourceFileName %>-details.hook';
+<%_ if(editMode){ _%>
 import type { <%= resourceClassName %>DetailsFormData } from './<%= resourceFileName %>-details.types';
+<%_ } _%>
+<%_ if(editMode || allowDelete){ _%>
 import { use<%= resourceClassName %>DetailsStore } from './<%= resourceFileName %>-details.store';
 
 import <%= resourceClassName %>DetailsDialogs from '../../../components/<%= featureFileName %>/<%= featureFileName %>-detail/<%= resourceFileName %>-details-dialogs';
+<%_ } _%>
 import <%= resourceClassName %>DetailsForm from '../../../components/<%= featureFileName %>/<%= featureFileName %>-detail/<%= resourceFileName %>-details-form';
 import <%= resourceClassName %>DetailsHeader, {
   type <%= resourceClassName %>DetailsHeaderAction,
@@ -45,7 +47,10 @@ export const <%= resourceClassName %>DetailsPage = () => {
   } = use<%= resourceClassName %>DetailsStore();
   <%_ } _%>
 
-  const <%= resourcePropertyName %>Service = useMemo(() => new <%= serviceName %>(), []);
+  const <%= resourcePropertyName %>Service = useMemo(
+    () => new <%= serviceName %>(undefined, apiBasePath, apiClient),
+    []
+  );
 
   const {
     details,
@@ -214,7 +219,19 @@ export const <%= resourceClassName %>DetailsPage = () => {
       <%_ } _%>
     ];
     return actions;
-  }, [details, editMode, isSubmitting, <%_ if(allowDelete){ _%>isDeleting, <%_ } _%>handleBack, handleEdit, handleCancel, handleSave, handleDelete]);
+  }, [
+    handleBack,
+    <%_ if(editMode){ _%>
+    isSubmitting,
+    handleEdit,
+    handleCancel,
+    handleSave,
+    <%_ } _%>
+    <%_ if(allowDelete){ _%>
+    isDeleting,
+    handleDelete,
+    <%_ } _%>
+  ]);
 
   const visibleActions = useMemo(() => {
     return headerActions.filter((action) => {
@@ -223,12 +240,12 @@ export const <%= resourceClassName %>DetailsPage = () => {
       if (action.labelKey === 'Cancel' && !editMode) return false;
       if (action.labelKey === 'Save' && !editMode) return false;
       <%_ } _%>
-      <%_ if(allowDelete){ _%>
+      <%_ if(editMode && allowDelete){ _%>
       if (action.labelKey === 'Delete' && editMode) return false;
       <%_ } _%>
       return true;
     });
-  }, [headerActions, editMode]);
+  }, [headerActions<% if (editMode) { %>, editMode<% } %>]);
 
   if (loading) {
     return (
@@ -293,10 +310,11 @@ export const <%= resourceClassName %>DetailsPage = () => {
           modificationCount: details.modificationCount,
         }}
         editMode={false}
-        onChange={() => {}}
+        onChange={() => undefined}
         <%_ } _%>
       />
 
+      <%_ if(editMode || allowDelete){ _%>
       <<%= resourceClassName %>DetailsDialogs
         <%_ if(editMode){ _%>
         showCancelConfirm={showCancelConfirm}
@@ -309,6 +327,7 @@ export const <%= resourceClassName %>DetailsPage = () => {
         onRejectDelete={rejectDelete}
         <%_ } _%>
       />
+      <%_ } _%>
     </section>
   );
 };

@@ -1,6 +1,6 @@
 import {
+  addDependenciesToPackageJson,
   formatFiles,
-  generateFiles,
   GeneratorCallback,
   installPackagesTask,
   joinPathFragments,
@@ -12,6 +12,9 @@ import { execSync } from 'child_process';
 import * as ora from 'ora';
 
 import { GeneratorProcessor } from '../shared/generator.utils';
+import { assertFeatureExists } from '../shared/assert-feature-exists';
+import { generateNewFiles } from '../shared/generate-new-files';
+import { ensureApiClient } from '../shared/api-client';
 import processParams, {
   GeneratorParameter,
 } from '../shared/parameters.utils';
@@ -117,6 +120,8 @@ export async function detailsGenerator(
 ): Promise<GeneratorCallback> {
   const parameters = await processParams(PARAMETERS, options);
   Object.assign(options, parameters);
+  assertFeatureExists(tree, options.featureName);
+  options.resource = names(options.resource).className;
 
   const spinner = ora(
     `Adding React details to feature "${options.featureName}"`
@@ -138,7 +143,7 @@ export async function detailsGenerator(
   const featureNames = names(options.featureName);
   const resourceNames = names(options.resource);
 
-  generateFiles(
+  generateNewFiles(
     tree,
     joinPathFragments(__dirname, './files/react'),
     `${directory}/`,
@@ -156,6 +161,18 @@ export async function detailsGenerator(
       updateResponsePropertyName: names(options.updateResponseName).propertyName,
     }
   );
+
+  ensureApiClient(tree);
+  if (options.editMode || options.allowDelete) {
+    addDependenciesToPackageJson(tree, { zustand: '^5.0.0' }, {});
+  } else {
+    // Without edit and delete there is no dialog and no state to keep
+    const base = `${resourceNames.fileName}-details`;
+    const components = `src/components/${featureNames.fileName}/${featureNames.fileName}-detail`;
+    tree.delete(`src/pages/${featureNames.fileName}/${base}/${base}.store.ts`);
+    tree.delete(`${components}/${base}-dialogs.tsx`);
+    tree.delete(`${components}/${base}-dialogs.test.tsx`);
+  }
 
   const generatorProcessor = new GeneratorProcessor<DetailsGeneratorSchema>();
   generatorProcessor.addStep(new ReactFeatureRoutesStep());

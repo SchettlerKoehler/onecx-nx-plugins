@@ -25,6 +25,7 @@ import {
 import {
   addBaseToPackageJson,
   addScriptsToPackageJson,
+  overrideWithDirectDependency,
 } from './utils/package-json.utils';
 import { adaptTsConfig } from './utils/ts-config.utils';
 import { adaptProjectConfiguration } from './utils/project-config.utils';
@@ -203,6 +204,9 @@ export async function reactGenerator(
       'postcss-import': '^16.1.1',
     }
   );
+
+  // npm 10 crashes without a lockfile if a peer pulls another vitest version
+  overrideWithDirectDependency(tree, 'vitest');
 
   adaptTsConfig(tree);
   adaptProjectConfiguration(tree, options);

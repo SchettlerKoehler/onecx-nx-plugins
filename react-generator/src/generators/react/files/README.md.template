@@ -12,7 +12,7 @@ npm run lint       # Lint
 npm run lint:fix   # Lint with auto-fix
 npm run format     # Format with prettier
 npm run apigen     # Regenerate API client from openapi-bff.yaml
-npm run sonar      # Run SonarQube analysis
+npm run sonar:scan # Run SonarQube analysis
 ```
 
 ## Project structure

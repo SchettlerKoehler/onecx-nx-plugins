@@ -1,12 +1,46 @@
 import { Tree } from '@nx/devkit';
 import { tsquery } from '@phenomnomnominal/tsquery';
-import { ScriptKind } from 'typescript';
+import { Node, ScriptKind } from 'typescript';
+import { GeneratorStepError } from './generator.utils';
 
 interface ReplacePlaceholderOptions {
   routePath?: string;
   find?: string | RegExp;
   replaceWith?: string;
   goal?: string;
+}
+
+const featurePlaceholderRegex =
+  /<div>\s*[^<]*feature - add pages using search generator or other generators\s*<\/div>/;
+
+/** Whether a feature barrel still shows the placeholder of `react-feature`. */
+export function hasFeaturePlaceholder(content: string): boolean {
+  return featurePlaceholderRegex.test(content);
+}
+
+/** Fails the step if the route could not be added to the router. */
+export function assertRouteRegistered(tree: Tree, routePath: string): void {
+  const router = tree.read('src/router.tsx', 'utf8') ?? '';
+  if (!router.includes(`path: \`\${href}/${routePath}\``)) {
+    throw new GeneratorStepError(
+      `Could not insert the route into src/router.tsx. Please add path \`\${href}/${routePath}\` manually.`
+    );
+  }
+}
+
+/** The routes array: returned by a `useMemo` or assigned to `routes`. */
+function findRouteArray(ast: Node): Node | undefined {
+  const memoized = tsquery(
+    ast,
+    'CallExpression:has(Identifier[name="useMemo"]) ReturnStatement > ArrayLiteralExpression'
+  );
+  return (
+    memoized[memoized.length - 1] ??
+    tsquery(
+      ast,
+      'VariableDeclaration[name.name="routes"] > ArrayLiteralExpression'
+    )[0]
+  );
 }
 
 /**
@@ -62,14 +96,10 @@ export function replacePlaceholder(
 
   if (routePath) {
     const ast = tsquery.ast(withImport, indexFilePath, ScriptKind.TSX);
-    const routeArrays = tsquery(
-      ast,
-      'CallExpression:has(Identifier[name="useMemo"]) ReturnStatement > ArrayLiteralExpression'
-    );
-    const routeArray = routeArrays[routeArrays.length - 1];
+    const routeArray = findRouteArray(ast);
 
     if (!routeArray) {
-      const comment = `// Generator Failure occurred!\n// The goal of the generation was to: Add route for ${pageComponent}\n//\n// Could not find useMemo route array.\n//\n// Please perform the replacement manually.\n`;
+      const comment = `// Generator Failure occurred!\n// The goal of the generation was to: Add route for ${pageComponent}\n//\n// Could not find the route array.\n//\n// Please perform the replacement manually.\n`;
       tree.write(indexFilePath, `${comment}\n${withImport}`);
       return;
     }
@@ -106,8 +136,6 @@ export function replacePlaceholder(
     return;
   }
 
-  const featurePlaceholderRegex =
-    /<div>\s*[^<]*feature - add pages using search generator or other generators\s*<\/div>/;
   if (featurePlaceholderRegex.test(withImport)) {
     const replaced = withImport.replace(
       featurePlaceholderRegex,

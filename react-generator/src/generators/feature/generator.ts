@@ -1,6 +1,5 @@
 import {
   formatFiles,
-  generateFiles,
   GeneratorCallback,
   joinPathFragments,
   names,
@@ -11,6 +10,7 @@ import { execSync } from 'child_process';
 import * as ora from 'ora';
 
 import { GeneratorProcessor } from '../shared/generator.utils';
+import { generateNewFiles } from '../shared/generate-new-files';
 import processParams, {
   GeneratorParameter,
 } from '../shared/parameters.utils';
@@ -51,6 +51,7 @@ export async function featureGenerator(
     options
   );
   Object.assign(options, parameters);
+  options.resource = names(options.resource).className;
 
   const spinner = ora(`Adding React feature ${options.name}`).start();
 
@@ -69,7 +70,7 @@ export async function featureGenerator(
     workspaceName = projectJson.name;
   }
 
-  generateFiles(tree, joinPathFragments(__dirname, './files/react'), './', {
+  generateNewFiles(tree, joinPathFragments(__dirname, './files/react'), './', {
     ...options,
     workspaceName: workspaceName,
     featureFileName: names(options.name).fileName,
@@ -82,7 +83,7 @@ export async function featureGenerator(
   generatorProcessor.addStep(new GeneralPermissionStep());
   generatorProcessor.addStep(new GeneralOpenAPIStep());
 
-  generatorProcessor.run(tree, options, spinner);
+  await generatorProcessor.run(tree, options, spinner);
 
   adaptAppRouting(tree, options);
 

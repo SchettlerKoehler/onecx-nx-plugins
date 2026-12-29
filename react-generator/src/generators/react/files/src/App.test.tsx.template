@@ -1,33 +1,32 @@
-import { describe, it, expect, vi } from 'vitest'
+import { type FC } from 'react'
+import { render, screen } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
+import { describe, expect, it, vi } from 'vitest'
+
+import App from './App'
 
 vi.mock('@onecx/react-utils', () => ({
-  withApp: vi.fn((component, config) => () => ({ component, config })),
+  withApp: (Component: FC, config: { PRODUCT_NAME: string }) => () => (
+    <>
+      <p>{config.PRODUCT_NAME}</p>
+      <Component />
+    </>
+  ),
 }))
 
 vi.mock('@onecx/react-webcomponents', () => ({
-  useAppHref: vi.fn(() => ({ href: '' })),
-  createViteAppWebComponent: vi.fn()
-}))
-
-vi.mock('@tanstack/react-query', () => ({
-  QueryClient: class QueryClient {},
-  QueryClientProvider: vi.fn(({ children }) => children),
-}))
-
-vi.mock('./router', () => ({
-  AppRoutes: () => null,
+  useAppHref: () => ({ href: '/app' }),
 }))
 
 describe('App', () => {
-  it('calls withApp with AppRoutes and correct config', async () => {
-    const { withApp } = await import('@onecx/react-utils')
-    const { default: App } = await import('./App')
+  it('given the portal wrapper, when opened, then it shows the start page of the product', () => {
+    render(
+      <MemoryRouter initialEntries={['/app']}>
+        <App />
+      </MemoryRouter>
+    )
 
-    expect(withApp).toHaveBeenCalledTimes(1)
-    expect((App as unknown as () => unknown)()).toEqual({
-      component: expect.any(Function),
-      config: {
-        PRODUCT_NAME: 'onecx-<%= fileName %>'      },
-    })
+    expect(screen.getByText('onecx-<%= fileName %>')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'OneCX GitHub' })).toBeInTheDocument()
   })
 })

@@ -12,6 +12,8 @@ import { execSync } from 'child_process';
 import * as ora from 'ora';
 
 import { GeneratorProcessor } from '../shared/generator.utils';
+import { assertFeatureExists } from '../shared/assert-feature-exists';
+import { generateNewFiles } from '../shared/generate-new-files';
 import processParams, {
   GeneratorParameter,
 } from '../shared/parameters.utils';
@@ -56,6 +58,7 @@ export async function pageGenerator(
     options
   );
   Object.assign(options, parameters);
+  assertFeatureExists(tree, options.featureName);
 
   const spinner = ora(
     `Adding React page to feature "${options.featureName}"`
@@ -92,7 +95,7 @@ export async function pageGenerator(
     standalone: options.standalone,
   };
 
-  generateFiles(
+  generateNewFiles(
     tree,
     joinPathFragments(__dirname, './files/react/src/pages'),
     `${directory}/src/pages`,
