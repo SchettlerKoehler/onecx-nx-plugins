@@ -22,11 +22,17 @@ Run `nx test angular-generator` to execute the unit tests via [Jest](https://jes
 
 ## Installed versions of a generated app
 
-- `preset` adds `overrides` to `package.json` for packages with known vulnerabilities.
-- npm does not apply new overrides to installed packages, so `preset` deletes
-  `package-lock.json` and `node_modules` before it installs.
+- `preset`, `angular` and `ngrx` (without `--skipInitAngular`) add `overrides` to
+  `package.json` for packages with known vulnerabilities. npm does not apply new overrides to installed packages.
+- `preset` (also used by `create-workspace`) deletes `package-lock.json` and
+  `node_modules` before it installs. If that install fails, run `npm install`.
+- `angular` and `ngrx`, run directly, delete nothing. To apply the overrides, delete
+  `package-lock.json` and `node_modules`, then run `npm install`. This resolves all
+  versions again.
 - npm 10 can bring overridden versions back when a package is added later. npm 11 does not.
   Deleting `package-lock.json` and `node_modules` and installing again fixes it.
+- Adding a direct dependency with a version in an overridden range (`uuid@^9`) fails
+  with `EOVERRIDE` on npm 11. npm 10 saves the override version instead.
 
 ## Local Rspack smoke test
 

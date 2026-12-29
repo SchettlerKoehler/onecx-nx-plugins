@@ -9,6 +9,7 @@ const SECURITY_OVERRIDES = {
   'glob@>=9.0.0 <14.0.6': '^14.0.9',
   'http-proxy-middleware@>=4.0.0 <4.2.2': '^4.2.2',
   'minimatch@>=7.0.0 <11.0.0': '^11.0.30',
+  // Nx packages declare exactly 11.0.8, which is vulnerable; this replaces it.
   'minimatch@^11.0.0': '11.0.30',
   'parse5@>=7.0.0 <8.1.1': '^8.1.1',
   'semver@>=7.0.0 <7.8.6': '^7.8.6',
