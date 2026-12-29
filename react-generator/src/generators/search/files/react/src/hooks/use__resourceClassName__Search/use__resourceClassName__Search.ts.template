@@ -1,7 +1,8 @@
 import { useCallback, useMemo, useState } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 
-import { <%= serviceName %> } from '../../api/api';
+import { apiBasePath, apiClient } from '../../api/client';
+import { <%= serviceName %> } from '../../api/generated';
 import {
   type <%= resourceClassName %>SearchCriteria,
   type <%= resourceClassName %>SearchRow,
@@ -25,7 +26,7 @@ const fetch<%= resourceClassName %>SearchResults = async (
     pageNumber: 0,
     pageSize: 100,
   } as any);
-  return ((response.data as any).stream ?? []) as <%= resourceClassName %>SearchRow[];
+  return (response.data.stream ?? []) as <%= resourceClassName %>SearchRow[];
 };
 
 export interface <%= resourceClassName %>SearchViewModel {
@@ -40,7 +41,10 @@ export interface <%= resourceClassName %>SearchViewModel {
 }
 
 export const use<%= resourceClassName %>Search = (): <%= resourceClassName %>SearchViewModel => {
-  const <%= resourcePropertyName %>Service = useMemo(() => new <%= serviceName %>(), []);
+  const <%= resourcePropertyName %>Service = useMemo(
+    () => new <%= serviceName %>(undefined, apiBasePath, apiClient),
+    []
+  );
   const [criteria, setCriteria] = useState<<%= resourceClassName %>SearchCriteria | null>(
     null
   );

@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { environment } from '../../environments/environment'
+import { environment } from '../environments/environment'
 
 interface AppConfig {
   apiPrefix: string

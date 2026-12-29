@@ -40,7 +40,7 @@ export class ReactSearchComponentStep
       !tree.read(filePath, 'utf8')?.includes('const navigate = useNavigate()')
     ) {
       const useTranslationHookRegex =
-        /const\s*\{\s*t\s*\}\s*=\s*useTranslation\(\);/;
+        /const\s*\{\s*t\s*\}\s*=\s*useTranslation\(\);?/;
       replacePlaceholder(
         tree,
         filePath,
@@ -77,8 +77,15 @@ export class ReactSearchComponentStep
     // Add the view handler that navigates to the details page
     if (!tree.read(filePath, 'utf8')?.includes('const handleViewItem =')) {
       const findMethod = 'const handleReset = () => {';
+      // A search with its own route sits one level below the feature
+      const ownRoute = tree
+        .read('src/router.tsx', 'utf8')
+        ?.includes(`/${featureFileName}/${resourceFileName}-search\``);
+      const target = ownRoute
+        ? "`../${item.id}`, { relative: 'path' }"
+        : '`./${item.id}`';
       const replaceWithMethod = `const handleViewItem = (item: ${resourceClassName}SearchRow) => {
-    navigate(\`./\${item.id}\`);
+    navigate(${target});
   };
 
   const handleReset = () => {`;

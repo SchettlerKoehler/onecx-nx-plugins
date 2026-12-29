@@ -1,10 +1,23 @@
 import {
+  NxJsonConfiguration,
+  readNxJson,
   readProjectConfiguration,
+  updateNxJson,
   Tree,
   updateProjectConfiguration,
 } from '@nx/devkit';
 import { ReactGeneratorSchema } from '../schema';
 import { applicationNames } from '@onecx/generator-utils';
+
+/** Keeps the test defaults of `nx.json` on the executor that the app uses. */
+function renameTargetDefault(nxJson: NxJsonConfiguration) {
+  const defaults = nxJson.targetDefaults ?? {};
+  if (defaults['@nx/vite:test']) {
+    defaults['@nx/vitest:test'] = defaults['@nx/vite:test'];
+    delete defaults['@nx/vite:test'];
+  }
+  return nxJson;
+}
 
 export function adaptProjectConfiguration(
   tree: Tree,
@@ -53,4 +66,5 @@ export function adaptProjectConfiguration(
   };
   config.targets['test'].executor = '@nx/vitest:test';
   updateProjectConfiguration(tree, projectName, config);
+  updateNxJson(tree, renameTargetDefault(readNxJson(tree)));
 }

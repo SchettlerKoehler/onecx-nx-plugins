@@ -1,17 +1,22 @@
 import {
+  addDependenciesToPackageJson,
   formatFiles,
-  generateFiles,
   GeneratorCallback,
-  installPackagesTask,
   joinPathFragments,
   names,
   readJson,
   Tree,
 } from '@nx/devkit';
-import { execSync } from 'child_process';
 import * as ora from 'ora';
 
 import { GeneratorProcessor } from '../shared/generator.utils';
+import { assertFeatureExists } from '../shared/assert-feature-exists';
+import { generateNewFiles } from '../shared/generate-new-files';
+import { ensureApiClient } from '../shared/api-client';
+import {
+  addPostGenerationTools,
+  runPostGeneration,
+} from '../shared/post-generation';
 import processParams, {
   GeneratorParameter,
 } from '../shared/parameters.utils';
@@ -117,6 +122,8 @@ export async function detailsGenerator(
 ): Promise<GeneratorCallback> {
   const parameters = await processParams(PARAMETERS, options);
   Object.assign(options, parameters);
+  assertFeatureExists(tree, options.featureName);
+  options.resource = names(options.resource).className;
 
   const spinner = ora(
     `Adding React details to feature "${options.featureName}"`
@@ -138,7 +145,7 @@ export async function detailsGenerator(
   const featureNames = names(options.featureName);
   const resourceNames = names(options.resource);
 
-  generateFiles(
+  generateNewFiles(
     tree,
     joinPathFragments(__dirname, './files/react'),
     `${directory}/`,
@@ -157,6 +164,18 @@ export async function detailsGenerator(
     }
   );
 
+  ensureApiClient(tree);
+  if (options.editMode || options.allowDelete) {
+    addDependenciesToPackageJson(tree, { zustand: '^5.0.0' }, {});
+  } else {
+    // Without edit and delete there is no dialog and no state to keep
+    const base = `${resourceNames.fileName}-details`;
+    const components = `src/components/${featureNames.fileName}/${featureNames.fileName}-detail`;
+    tree.delete(`src/pages/${featureNames.fileName}/${base}/${base}.store.ts`);
+    tree.delete(`${components}/${base}-dialogs.tsx`);
+    tree.delete(`${components}/${base}-dialogs.test.tsx`);
+  }
+
   const generatorProcessor = new GeneratorProcessor<DetailsGeneratorSchema>();
   generatorProcessor.addStep(new ReactFeatureRoutesStep());
   
@@ -170,41 +189,11 @@ export async function detailsGenerator(
   generatorProcessor.addStep(new GeneralOpenAPIStep());
   await generatorProcessor.run(tree, options, spinner, true);
 
+  addPostGenerationTools(tree);
   await formatFiles(tree);
   spinner.succeed('React details generator scaffold is ready.');
 
-  return () => {
-    let cmd = '';
-
-    function log(command: string) {
-      console.log('');
-      console.log('generate react details ==> ' + command);
-    }
-
-    cmd = 'npm run apigen ';
-    log(cmd);
-    execSync(cmd, { cwd: tree.root, stdio: 'inherit' });
-
-    installPackagesTask(tree);
-
-    const files = tree
-      .listChanges()
-      .map((c) => c.path)
-      .filter((p) => p.endsWith('.ts') || p.endsWith('.tsx'))
-      .join(' ');
-
-    if (!files) {
-      return;
-    }
-
-    cmd = 'npx --yes organize-imports-cli ';
-    log(cmd);
-    execSync(cmd + files, { cwd: tree.root, stdio: 'inherit' });
-
-    cmd = 'npx prettier --write ';
-    log(cmd);
-    execSync(cmd + files, { cwd: tree.root, stdio: 'inherit' });
-  };
+  return () => runPostGeneration(tree, 'generate react details');
 }
 
 export default detailsGenerator;
