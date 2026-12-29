@@ -12,6 +12,30 @@
         "index": 0
       },
       "x-prompt": "To which feature would you like add the search?"
+    },
+    "customizeNamingForAPI": {
+      "type": "boolean",
+      "description": "Whether to ask for custom API names when prompting."
+    },
+    "resource": {
+      "type": "string",
+      "description": "Name of the resource, for example Book."
+    },
+    "searchRequestName": {
+      "type": "string",
+      "description": "Name of the search request schema."
+    },
+    "searchResponseName": {
+      "type": "string",
+      "description": "Name of the search response schema."
+    },
+    "standalone": {
+      "type": "boolean",
+      "description": "Whether the application is a standalone NgRx application; detected from package.json when omitted."
+    },
+    "nonInteractive": {
+      "type": "boolean",
+      "description": "Never prompt; missing values get their default, missing required ones fail."
     }
   },
   "required": ["featureName"]

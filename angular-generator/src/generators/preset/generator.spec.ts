@@ -9,14 +9,6 @@ import pageGenerator from '../ngrx-page/generator';
 import { parse } from 'yaml';
 
 describe('preset quality guardrails', () => {
-  const argv = process.argv;
-  beforeAll(() => {
-    process.argv = [...argv, '--non-interactive'];
-  });
-  afterAll(() => {
-    process.argv = argv;
-  });
-
   it('installs compatible dependency and tsconfig setup for the Angular 22 stack', async () => {
     const tree = createTreeWithEmptyWorkspace({ formatter: 'prettier' });
     updateJson(tree, 'package.json', (json) => {
@@ -271,27 +263,13 @@ describe('preset quality guardrails', () => {
     let tree: Tree;
 
     beforeAll(async () => {
-      const originalArgv = process.argv;
-      process.argv = [
-        ...originalArgv,
-        '--resource',
-        'Book',
-        '--pageName',
-        'Overview',
-        '--pageTitle',
-        'Overview',
-      ];
-      try {
-        tree = createTreeWithEmptyWorkspace({ formatter: 'prettier' });
-        await generateBookWorkflow(tree);
-        await pageGenerator(tree, {
-          featureName: 'books',
-          pageName: 'Overview',
-          pageTitle: 'Overview',
-        });
-      } finally {
-        process.argv = originalArgv;
-      }
+      tree = createTreeWithEmptyWorkspace({ formatter: 'prettier' });
+      await generateBookWorkflow(tree);
+      await pageGenerator(tree, {
+        featureName: 'books',
+        pageName: 'Overview',
+        pageTitle: 'Overview',
+      });
     }, 60000);
 
     it('sets OnPush on every generated page and dialog component', () => {

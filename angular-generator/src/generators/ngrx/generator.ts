@@ -69,18 +69,7 @@ export async function ngrxGenerator(
   );
 
   log('addDependenciesToPackageJson');
-  addDependenciesToPackageJson(
-    tree,
-    {
-      '@ngrx/effects': NGRX_VERSION,
-      '@ngrx/router-store': NGRX_VERSION,
-      '@ngrx/store': NGRX_VERSION,
-      '@ngrx/component': NGRX_VERSION,
-      '@ngrx/store-devtools': NGRX_VERSION,
-      zod: '^4.0.0',
-    },
-    {}
-  );
+  addNgRxDependencies(tree);
 
   if (options.standalone) {
     addModulesToAppModule(tree);
@@ -111,6 +100,27 @@ export async function ngrxGenerator(
       installPackagesTask(tree);
     }
   };
+}
+
+function addNgRxDependencies(tree: Tree): void {
+  const packages = [
+    'component',
+    'effects',
+    'operators',
+    'router-store',
+    'store',
+    'store-devtools',
+  ];
+  addDependenciesToPackageJson(
+    tree,
+    {
+      ...Object.fromEntries(
+        packages.map((name) => [`@ngrx/${name}`, NGRX_VERSION])
+      ),
+      zod: '^4.0.0',
+    },
+    {}
+  );
 }
 
 function addModulesToAppModule(tree: Tree) {

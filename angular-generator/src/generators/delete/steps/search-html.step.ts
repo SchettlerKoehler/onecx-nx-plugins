@@ -30,7 +30,7 @@ export class SearchHTMLStep implements GeneratorStep<DeleteGeneratorSchema> {
       '<ocx-interactive-data-view',
       `<ocx-interactive-data-view
       (deleteItem)="delete($event)"
-      ${options.standalone ? '' : `deletePermission="${constantName}#DELETE"`}`,
+      deletePermission="${constantName}#DELETE"`,
       tree
     );
   }

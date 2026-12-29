@@ -12,6 +12,22 @@
         "index": 0
       },
       "x-prompt": "To which feature would you like add the ngrx-page?"
+    },
+    "pageName": {
+      "type": "string",
+      "description": "Name of the page, for example Book."
+    },
+    "pageTitle": {
+      "type": "string",
+      "description": "Title of the page."
+    },
+    "standalone": {
+      "type": "boolean",
+      "description": "Whether the application is a standalone NgRx application; detected from package.json when omitted."
+    },
+    "nonInteractive": {
+      "type": "boolean",
+      "description": "Never prompt; missing values get their default, missing required ones fail."
     }
   },
   "required": ["featureName"]

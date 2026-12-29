@@ -18,6 +18,18 @@
         "index": 0
       },
       "x-prompt": "What name would you like to use?"
+    },
+    "chatty": {
+      "type": "boolean",
+      "description": "Log the commands the generator runs."
+    },
+    "skipInitAngular": {
+      "type": "boolean",
+      "description": "Only add NgRx to an existing Angular application."
+    },
+    "nonInteractive": {
+      "type": "boolean",
+      "description": "Never prompt; missing values get their default, missing required ones fail."
     }
   },
   "required": ["name"]

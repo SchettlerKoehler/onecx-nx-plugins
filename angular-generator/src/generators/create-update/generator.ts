@@ -5,7 +5,6 @@ import {
   installPackagesTask,
   joinPathFragments,
   names,
-  readJson,
   Tree,
 } from '@nx/devkit';
 import { execSync } from 'child_process';
@@ -14,6 +13,12 @@ import * as ora from 'ora';
 import { skipWhenApplied } from '../shared/already-generated';
 import { GeneratorProcessor } from '../shared/generator.utils';
 import processParams, { GeneratorParameter } from '../shared/parameters.utils';
+import {
+  assertFeatureExists,
+  assertNgRxProject,
+  assertSearchPage,
+  isStandaloneApp,
+} from '../shared/preconditions';
 import type { CreateUpdateGeneratorSchema } from './schema';
 import { FeatureModuleStep } from './steps/feature-module.step';
 import { GeneralOpenAPIStep } from './steps/general-openapi.step';
@@ -24,7 +29,6 @@ import { SearchEffectsStep } from './steps/search-effects.step';
 import { SearchEffectsSpecStep } from './steps/search-effects.spec.step';
 import { SearchHTMLStep } from './steps/search-html.step';
 import { SearchTestsStep } from './steps/search-tests.step';
-import { ValidateFeatureModuleStep } from '../shared/steps/validate-feature-module.step';
 
 const PARAMETERS: GeneratorParameter<CreateUpdateGeneratorSchema>[] = [
   {
@@ -98,47 +102,26 @@ const PARAMETERS: GeneratorParameter<CreateUpdateGeneratorSchema>[] = [
     default: (values) =>
       GeneratorProcessor.getServiceName(`${names(values.resource).className}`),
   },
-  {
-    key: 'standalone',
-    type: 'boolean',
-    required: 'never',
-    default: false,
-  },
 ];
 
 export async function createUpdateGenerator(
   tree: Tree,
   options: CreateUpdateGeneratorSchema
 ): Promise<GeneratorCallback> {
+  options.standalone ??= isStandaloneApp(tree);
   const parameters = await processParams<CreateUpdateGeneratorSchema>(
     PARAMETERS,
     options
   );
   Object.assign(options, parameters);
 
+  assertNgRxProject(tree);
+  options.resource = names(options.resource).className;
+  assertFeatureExists(tree, options.featureName);
+  assertSearchPage(tree, options);
+
   const spinner = ora(`Adding create/update to ${options.featureName}`).start();
   const directory = '.';
-
-  const isNgRx = !!Object.keys(
-    readJson(tree, 'package.json').dependencies
-  ).find((k) => k.includes('@ngrx/'));
-  if (!isNgRx) {
-    spinner.fail('Currently only NgRx projects are supported.');
-    throw new Error('Currently only NgRx projects are supported.');
-  }
-
-  const validator = await GeneratorProcessor.runBatch(
-    tree,
-    options,
-    [new ValidateFeatureModuleStep()],
-    spinner,
-    true
-  );
-  if (validator.hasStoppedExecution()) {
-    return () => {
-      // Intentionally left blank
-    };
-  }
 
   generateFiles(
     tree,
@@ -164,19 +147,13 @@ export async function createUpdateGenerator(
   generatorProcessor.addStep(new GeneralTranslationsStep());
   generatorProcessor.addStep(new GeneralOpenAPIStep());
 
-  const featureFileName = names(options.featureName).fileName;
-  const resourceFileName = names(options.resource).fileName;
-
-  const htmlDetailsFilePath = `src/app/${featureFileName}/pages/${resourceFileName}-search/dialogs/${resourceFileName}-create-update/${resourceFileName}-create-update.component.html`;
-  if (tree.exists(htmlDetailsFilePath)) {
-    generatorProcessor.addStep(skipWhenApplied(new SearchActionsStep()));
-    generatorProcessor.addStep(skipWhenApplied(new SearchEffectsStep()));
-    generatorProcessor.addStep(new SearchEffectsSpecStep());
-    generatorProcessor.addStep(skipWhenApplied(new SearchComponentStep()));
-    generatorProcessor.addStep(skipWhenApplied(new SearchHTMLStep()));
-    generatorProcessor.addStep(new SearchTestsStep());
-  }
-  generatorProcessor.run(tree, options, spinner);
+  generatorProcessor.addStep(skipWhenApplied(new SearchActionsStep()));
+  generatorProcessor.addStep(skipWhenApplied(new SearchEffectsStep()));
+  generatorProcessor.addStep(new SearchEffectsSpecStep());
+  generatorProcessor.addStep(skipWhenApplied(new SearchComponentStep()));
+  generatorProcessor.addStep(skipWhenApplied(new SearchHTMLStep()));
+  generatorProcessor.addStep(new SearchTestsStep());
+  await generatorProcessor.run(tree, options, spinner);
 
   await formatFiles(tree);
 

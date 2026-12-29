@@ -47,3 +47,23 @@ describe('safeReplace', () => {
     ).toThrow(GeneratorStepError);
   });
 });
+
+describe('given a pattern that is not in the file', () => {
+  it.each([
+    ['text.ts', 'absent', '// Generator Failure occurred!'],
+    ['page.html', /absent/, '<!--\nGenerator Failure occurred!'],
+  ])(
+    'when %s is edited, then the failure is noted in the file and logged',
+    (file, find, header) => {
+      const tree = createTreeWithEmptyWorkspace();
+      tree.write(file, 'content');
+      const error = jest.spyOn(console, 'error').mockImplementation();
+
+      safeReplace('add a thing', file, find, 'thing', tree);
+
+      expect(tree.read(file, 'utf8')).toContain(header);
+      expect(error).toHaveBeenCalledWith(expect.stringContaining(file));
+      error.mockRestore();
+    }
+  );
+});

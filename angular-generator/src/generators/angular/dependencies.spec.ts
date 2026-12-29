@@ -16,7 +16,7 @@ describe('NgRx versions of the generated application', () => {
 
     addGeneratorDependencies(tree, { name: 'test-app', standalone: false });
 
-    expectInstallableNgrx(tree, 6);
+    expectInstallableNgrx(tree);
   });
 
   it('are installable when the ngrx generator extends an existing app', async () => {
@@ -24,16 +24,17 @@ describe('NgRx versions of the generated application', () => {
 
     await ngrxGenerator(tree, { name: 'test-app', skipInitAngular: true });
 
-    expectInstallableNgrx(tree, 5);
+    expectInstallableNgrx(tree);
   });
 });
 
-function expectInstallableNgrx(tree: Tree, packageCount: number): void {
+function expectInstallableNgrx(tree: Tree): void {
   const ranges = Object.entries<string>(
     readJson(tree, 'package.json').dependencies
   ).filter(([name]) => name.startsWith('@ngrx/'));
 
-  expect(ranges).toHaveLength(packageCount);
+  expect(ranges.map(([name]) => name)).toContain('@ngrx/operators');
+  expect(ranges).toHaveLength(6);
   for (const [name, range] of ranges) {
     expect([name, range]).toEqual([name, PUBLISHED_NGRX_RANGE]);
   }
