@@ -9,7 +9,10 @@ describe('NgRx page FeatureStateStep', () => {
     'adds the %s page state without conflicting with the feature',
     (pageName, importName, field) => {
       const tree = createTree();
-      tree.write('src/app/book/book.state.ts', 'export interface BookState {}');
+      tree.write(
+        'src/app/book/book.state.ts',
+        'export type BookState = Record<never, never>;\n'
+      );
 
       new FeatureStateStep().process(tree, {
         featureName: 'book',

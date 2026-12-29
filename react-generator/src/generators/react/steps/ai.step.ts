@@ -4,43 +4,27 @@ import { ReactGeneratorSchema } from '../schema';
 
 export class AIStep implements GeneratorStep<ReactGeneratorSchema> {
   process(tree: Tree, options: ReactGeneratorSchema): void {
-    const tool = options.aiTool ?? 'none';
-    if (tool === 'copilot') {
-      generateFiles(
-        tree,
-        joinPathFragments(__dirname, '../files-ai-copilot'),
-        '.',
-        {
-          ...options,
-        }
-      );
-      this.removeUnusedStyleRule(
-        tree,
-        options.styles,
-        '.github/instructions/frontend-styling-primeflex.instructions.md',
+    const directory =
+      options.aiTool === 'copilot'
+        ? '../files-ai-copilot'
+        : '../files-ai-none';
+    generateFiles(tree, joinPathFragments(__dirname, directory), '.', {
+      ...options,
+    });
+    if (options.aiTool === 'copilot') {
+      this.removeUnusedStyleRule(tree, options.styles);
+    }
+  }
+
+  private removeUnusedStyleRule(tree: Tree, styles: string): void {
+    if (styles !== 'tailwind') {
+      tree.delete(
         '.github/instructions/frontend-styling-tailwind.instructions.md'
       );
     }
   }
 
-  private removeUnusedStyleRule(
-    tree: Tree,
-    styles: string,
-    primeflexFile: string,
-    tailwindFile: string
-  ): void {
-    if (styles === 'tailwind') {
-      tree.delete(primeflexFile);
-    } else {
-      tree.delete(tailwindFile);
-    }
-  }
-
   getTitle(): string {
     return 'Adding AI agent configuration files';
-  }
-
-  isApplicable(options: ReactGeneratorSchema): boolean {
-    return options.aiTool !== 'none' && options.aiTool !== undefined;
   }
 }

@@ -13,9 +13,6 @@ export const <%= resourcePropertyName %>DetailsActions = createActionGroup({
     'Update <%= resourceClassName %> cancelled': emptyProps(),
     'Update <%= resourceClassName %> succeeded': emptyProps(),
     'Update <%= resourceClassName %> failed': props<{ error: string | null }>(),
-    'Delete <%= resourceClassName %> cancelled': emptyProps(),
-    'Delete <%= resourceClassName %> succeeded': emptyProps(),
-    'Delete <%= resourceClassName %> failed': props<{ error: string | null }>(),
     'Cancel edit back clicked': emptyProps(),
     'Cancel edit confirm clicked': emptyProps(),
     'Cancel edit not dirty': emptyProps(),
@@ -25,6 +22,9 @@ export const <%= resourcePropertyName %>DetailsActions = createActionGroup({
     <%_ } _%>
     <%_ if(allowDelete){ _%>     
     'Delete button clicked': emptyProps(),
+    'Delete <%= resourceClassName %> cancelled': emptyProps(),
+    'Delete <%= resourceClassName %> succeeded': emptyProps(),
+    'Delete <%= resourceClassName %> failed': props<{ error: string | null }>(),
     <%_ } _%>
     'Navigate back button clicked': emptyProps(),
     'Back navigation started': emptyProps(),

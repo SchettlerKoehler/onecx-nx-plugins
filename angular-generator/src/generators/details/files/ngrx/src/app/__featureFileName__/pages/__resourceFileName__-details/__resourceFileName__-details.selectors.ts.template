@@ -4,7 +4,6 @@ import { <%= featurePropertyName %>Feature } from '../../<%= featureFileName %>.
 import { initialState } from './<%= resourceFileName %>-details.reducers';
 import { <%= resourceClassName %>DetailsViewModel } from './<%= resourceFileName %>-details.viewmodel';
 
-import { <%= resource %> } from 'src/app/shared/generated';
 import { selectBackNavigationPossible } from 'src/app/shared/selectors/onecx.selectors';
 
 export const <%= resourcePropertyName %>DetailsSelectors = createChildSelectors(
@@ -12,30 +11,34 @@ export const <%= resourcePropertyName %>DetailsSelectors = createChildSelectors(
   initialState
 );
 
-export const select<%= resourceClassName %>DetailsViewModel = createSelector(
+const selectDetailsData = createSelector(
   <%= resourcePropertyName %>DetailsSelectors.selectDetails,
   <%= resourcePropertyName %>DetailsSelectors.selectDetailsLoadingIndicator,
-  selectBackNavigationPossible,
   <%= resourcePropertyName %>DetailsSelectors.selectDetailsLoaded,
+  (details, detailsLoadingIndicator, detailsLoaded) => ({
+    details,
+    detailsLoadingIndicator,
+    detailsLoaded,
+  })
+);
+
+const selectDetailsControls = createSelector(
+  selectBackNavigationPossible,
   <%_ if(editMode){ _%>
   <%= resourcePropertyName %>DetailsSelectors.selectEditMode,
   <%= resourcePropertyName %>DetailsSelectors.selectIsSubmitting,
-  <%_ } _%>
-  (details: <%= resource %> | undefined,
-  detailsLoadingIndicator: boolean,
-  backNavigationPossible: boolean,
-  detailsLoaded: boolean,
-  <%_ if(editMode){ _%>
-  editMode: boolean,
-  isSubmitting: boolean
-  <%_ } _%>): <%= resourceClassName %>DetailsViewModel => ({
-    details,
-    detailsLoadingIndicator,
+  (backNavigationPossible, editMode, isSubmitting) => ({
     backNavigationPossible,
-    detailsLoaded,
-    <%_ if(editMode){ _%>
-     editMode,
-    isSubmitting
-    <%_ } _%>
+    editMode,
+    isSubmitting,
   })
+  <%_ } else { _%>
+  (backNavigationPossible) => ({ backNavigationPossible })
+  <%_ } _%>
+);
+
+export const select<%= resourceClassName %>DetailsViewModel = createSelector(
+  selectDetailsData,
+  selectDetailsControls,
+  (data, controls): <%= resourceClassName %>DetailsViewModel => ({ ...data, ...controls })
 );

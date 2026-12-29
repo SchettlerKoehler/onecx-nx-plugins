@@ -1,22 +1,15 @@
 import { NgModule } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { RouterModule } from '@angular/router';
-import { SharedModule } from '../shared/shared.module';
+import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import {
   AngularAcceleratorModule,
   providePortalDialogService,
 } from '@onecx/angular-accelerator';
-import { DatePickerModule } from '@openng/optimus-ui/datepicker';
-import { TooltipModule } from '@openng/optimus-ui/tooltip';
-import { FormsModule, ReactiveFormsModule } from '@angular/forms';
-import { LetDirective } from '@ngrx/component';
-import { StoreModule } from '@ngrx/store';
 import { EffectsModule } from '@ngrx/effects';
 import { TranslateModule } from '@ngx-translate/core';
 
-import { routes } from './<%= featureFileName %>.routes';
-import { <%= featurePropertyName %>Feature } from './<%= featureFileName %>.reducers';
-import { PermissionService, PortalPageComponent<% if (standalone) { %>, provideAlwaysGrantPermissionChecker<% } %> } from '@onecx/angular-utils';
+import { <%= featureClassName %>RoutingModule } from './<%= featureFileName %>.routing.module';
+import { <%= featureClassName %>StoreModule } from './<%= featureFileName %>.store.module';
+import { PermissionService<% if (standalone) { %>, provideAlwaysGrantPermissionChecker<% } %> } from '@onecx/angular-utils';
 
 
 @NgModule({
@@ -26,19 +19,13 @@ import { PermissionService, PortalPageComponent<% if (standalone) { %>, provideA
     provideAlwaysGrantPermissionChecker(),<% } %>
   ],
   imports: [
-    CommonModule,
-    SharedModule,
-    LetDirective,
     AngularAcceleratorModule,
-    PortalPageComponent,
-    RouterModule.forChild(routes),
+    <%= featureClassName %>RoutingModule,
     FormsModule,
     ReactiveFormsModule,
-    DatePickerModule,
-    TooltipModule,
-    StoreModule.forFeature(<%= featurePropertyName %>Feature),
+    <%= featureClassName %>StoreModule,
     EffectsModule.forFeature(),
-    TranslateModule
+    TranslateModule,
   ],
 })
 export class <%= featureClassName %>Module {}

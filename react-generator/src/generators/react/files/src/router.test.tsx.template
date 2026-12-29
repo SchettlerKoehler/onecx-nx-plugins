@@ -25,29 +25,20 @@ describe('AppRoutes', () => {
 
   it('returns null when href is not available', async () => {
     mockUseAppHref.mockReturnValue({ href: '' })
-    mockUseRoutes.mockReturnValue(null)
 
     const { AppRoutes } = await import('./router')
     const { container } = render(<AppRoutes />)
     expect(container.firstChild).toBeNull()
+    expect(mockUseRoutes).not.toHaveBeenCalled()
   })
 
-  it('renders routes when href is available', async () => {
+  it('renders routes for the available application href', async () => {
     mockUseAppHref.mockReturnValue({ href: '/app' })
     mockUseRoutes.mockReturnValue(<div>routes</div>)
 
     const { AppRoutes } = await import('./router')
     const { container } = render(<AppRoutes />)
-    expect(container.firstChild).not.toBeNull()
-  })
-
-  it('passes correct routes to useRoutes', async () => {
-    mockUseAppHref.mockReturnValue({ href: '/app' })
-    mockUseRoutes.mockReturnValue(<div>routes</div>)
-
-    const { AppRoutes } = await import('./router')
-    render(<AppRoutes />)
-
+    expect(container.textContent).toBe('routes')
     expect(mockUseRoutes).toHaveBeenCalledWith([
       {
         path: '/app/*',

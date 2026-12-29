@@ -122,6 +122,10 @@ with its MIT license and attribution. Agents can read the guidance without netwo
 access. The `AGENTS.md` compatibility rules take precedence over newer upstream
 recommendations, including the explicit `OnPush` setting required before Angular 22.
 
+Angular and React applications include testing and clean-code instructions in
+`AGENTS.md`. Selecting GitHub Copilot for React adds its other configuration and
+more React-specific guidance to that file.
+
 To use the created generator locally, you can use [Verdaccio](https://verdaccio.org/) which provides a local registry for npm packages.
 For Angular dependency or bootstrap changes, publish `generator-utils`,
 `angular-generator`, and `create-workspace` together at the same local version

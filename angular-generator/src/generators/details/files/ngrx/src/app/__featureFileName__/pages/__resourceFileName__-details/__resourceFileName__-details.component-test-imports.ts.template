@@ -1,0 +1,19 @@
+import { ReactiveFormsModule } from '@angular/forms';
+import { LetDirective } from '@ngrx/component';
+import { AngularAcceleratorModule } from '@onecx/angular-accelerator';
+import { PortalPageComponent } from '@onecx/angular-utils';
+import { TranslateModule } from '@ngx-translate/core';
+import { FloatLabelModule } from '@openng/optimus-ui/floatlabel';
+import { InputTextModule } from '@openng/optimus-ui/inputtext';
+import { <%= resourceClassName %>DetailsComponent } from './<%= resourceFileName %>-details.component';
+
+export const detailsTestImports = [
+  <%= resourceClassName %>DetailsComponent,
+  AngularAcceleratorModule,
+  PortalPageComponent,
+  LetDirective,
+  ReactiveFormsModule,
+  TranslateModule.forRoot(),
+  FloatLabelModule,
+  InputTextModule,
+];

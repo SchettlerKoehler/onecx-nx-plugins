@@ -3,10 +3,23 @@ import { Tree, names } from '@nx/devkit';
 import { GeneratorStep } from '../../shared/generator.utils';
 import { safeReplace } from '@onecx/generator-utils';
 import { CreateUpdateGeneratorSchema } from '../schema';
+import {
+  isAlreadyGenerated,
+  searchPageFile,
+} from '../../shared/already-generated';
 
 export class SearchActionsStep
   implements GeneratorStep<CreateUpdateGeneratorSchema>
 {
+  isApplied(tree: Tree, options: CreateUpdateGeneratorSchema): boolean {
+    const action = names(options.resource).fileName.replaceAll('-', ' ');
+    return isAlreadyGenerated(
+      tree,
+      searchPageFile(options, 'actions.ts'),
+      `'Create ${action} button clicked'`
+    );
+  }
+
   process(tree: Tree, options: CreateUpdateGeneratorSchema): void {
     const featureFileName = names(options.featureName).fileName;
     const resourceFileName = names(options.resource).fileName;

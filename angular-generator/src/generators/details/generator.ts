@@ -10,9 +10,11 @@ import {
 } from '@nx/devkit';
 import { execSync } from 'child_process';
 import * as ora from 'ora';
+import { generateWindowMessageMock } from '../shared/window-message-mock';
+import { skipWhenApplied } from '../shared/already-generated';
 import { GeneratorProcessor } from '../shared/generator.utils';
 import processParams, { GeneratorParameter } from '../shared/parameters.utils';
-import { DetailsGeneratorSchema } from './schema';
+import type { DetailsGeneratorSchema } from './schema';
 
 import { FeatureModuleStep } from './steps/feature-module.step';
 import { FeatureReducerStep } from './steps/feature-reducer.step';
@@ -20,13 +22,8 @@ import { FeatureRoutesStep } from './steps/feature-routes.step';
 import { FeatureStateStep } from './steps/feature-state.step';
 import { GeneralOpenAPIStep } from './steps/general-openapi.step';
 import { GeneralTranslationsStep } from './steps/general-translations.step';
-import { SearchActionsStep } from './steps/search-actions.step';
-import { SearchComponentStep } from './steps/search-component.step';
-import { SearchEffectsStep } from './steps/search-effects.step';
-import { SearchEffectsSpecStep } from './steps/search-effects.spec.step';
-import { SearchHTMLStep } from './steps/search-html.step';
+import { searchPageSteps } from './steps/search-page.steps';
 import { ValidateFeatureModuleStep } from '../shared/steps/validate-feature-module.step';
-import { SearchComponentTestsStep } from './steps/search-component-spec.step';
 
 const PARAMETERS: GeneratorParameter<DetailsGeneratorSchema>[] = [
   {
@@ -106,7 +103,8 @@ const PARAMETERS: GeneratorParameter<DetailsGeneratorSchema>[] = [
     key: 'serviceName',
     type: 'text',
     required: 'never',
-    default: (values) => GeneratorProcessor.getServiceName(`${names(values.resource).className}`),
+    default: (values) =>
+      GeneratorProcessor.getServiceName(`${names(values.resource).className}`),
   },
   {
     key: 'standalone',
@@ -124,7 +122,6 @@ export async function detailsGenerator(
   Object.assign(options, parameters);
 
   const spinner = ora(`Adding detail to ${options.resource}`).start();
-  const directory = '.';
 
   const isNgRx = !!Object.keys(
     readJson(tree, 'package.json').dependencies
@@ -147,34 +144,13 @@ export async function detailsGenerator(
     };
   }
 
-  generateFiles(
-    tree,
-    joinPathFragments(__dirname, './files/ngrx'),
-    `${directory}/`,
-    {
-      ...options,
-      featureFileName: names(options.featureName).fileName,
-      featurePropertyName: names(options.featureName).propertyName,
-      featureClassName: names(options.featureName).className,
-      featureConstantName: names(options.featureName).constantName,
-      resource: options.resource,
-      resourceFileName: names(options.resource).fileName,
-      resourcePropertyName: names(options.resource).propertyName,
-      resourceClassName: names(options.resource).className,
-      resourceConstantName: names(options.resource).constantName,
-      updateRequestPropertyName: names(options.updateRequestName).propertyName,
-      updateResponsePropertyName: names(options.updateResponseName).propertyName,
-      serviceName: options.serviceName,
-      editMode: options.editMode,
-      allowDelete: options.allowDelete,
-    }
-  );
+  generateDetailsFiles(tree, options);
 
   const generatorProcessor = new GeneratorProcessor();
   generatorProcessor.addStep(new FeatureModuleStep());
-  generatorProcessor.addStep(new FeatureRoutesStep());
-  generatorProcessor.addStep(new FeatureStateStep());
-  generatorProcessor.addStep(new FeatureReducerStep());
+  generatorProcessor.addStep(skipWhenApplied(new FeatureRoutesStep()));
+  generatorProcessor.addStep(skipWhenApplied(new FeatureStateStep()));
+  generatorProcessor.addStep(skipWhenApplied(new FeatureReducerStep()));
   generatorProcessor.addStep(new GeneralTranslationsStep());
   generatorProcessor.addStep(new GeneralOpenAPIStep());
 
@@ -183,12 +159,7 @@ export async function detailsGenerator(
   const resourceFileName = names(options.resource).fileName;
   const htmlSearchFilePath = `src/app/${featureFileName}/pages/${resourceFileName}-search/${resourceFileName}-search.component.html`;
   if (tree.exists(htmlSearchFilePath)) {
-    generatorProcessor.addStep(new SearchHTMLStep());
-    generatorProcessor.addStep(new SearchComponentStep());
-    generatorProcessor.addStep(new SearchComponentTestsStep());
-    generatorProcessor.addStep(new SearchActionsStep());
-    generatorProcessor.addStep(new SearchEffectsStep());
-    generatorProcessor.addStep(new SearchEffectsSpecStep());
+    searchPageSteps().forEach((step) => generatorProcessor.addStep(step));
   }
 
   generatorProcessor.run(tree, options, spinner);
@@ -219,3 +190,36 @@ export async function detailsGenerator(
 }
 
 export default detailsGenerator;
+
+function generateDetailsFiles(
+  tree: Tree,
+  options: DetailsGeneratorSchema
+): void {
+  const feature = names(options.featureName);
+  const resource = names(options.resource);
+  generateFiles(tree, joinPathFragments(__dirname, './files/ngrx'), './', {
+    ...options,
+    featureFileName: feature.fileName,
+    featurePropertyName: feature.propertyName,
+    featureClassName: feature.className,
+    featureConstantName: feature.constantName,
+    resourceFileName: resource.fileName,
+    resourcePropertyName: resource.propertyName,
+    resourceClassName: resource.className,
+    resourceConstantName: resource.constantName,
+    updateRequestPropertyName: names(options.updateRequestName).propertyName,
+    updateResponsePropertyName: names(options.updateResponseName).propertyName,
+  });
+  if (!options.editMode) deleteEditingSpecs(tree, feature, resource);
+  generateWindowMessageMock(tree);
+}
+
+function deleteEditingSpecs(
+  tree: Tree,
+  feature: ReturnType<typeof names>,
+  resource: ReturnType<typeof names>
+): void {
+  const page = `src/app/${feature.fileName}/pages/${resource.fileName}-details/${resource.fileName}-details`;
+  tree.delete(`${page}.effects-cancel.spec.ts`);
+  tree.delete(`${page}.effects-save.spec.ts`);
+}

@@ -17,7 +17,7 @@ import { SearchEffectsStep } from '../details/steps/search-effects.step';
 import { SearchHTMLStep } from '../details/steps/search-html.step';
 import { SearchComponentTestsStep } from '../details/steps/search-component-spec.step';
 
-import { SearchGeneratorSchema } from './schema';
+import type { SearchGeneratorSchema } from './schema';
 import { AppModuleStep } from './steps/app-module.step';
 import { AppReducerStep } from './steps/app-reducer.step';
 import { FeatureModuleStep } from './steps/feature-module.step';
@@ -32,6 +32,7 @@ import { GeneratorProcessor } from '../shared/generator.utils';
 import processParams, { GeneratorParameter } from '../shared/parameters.utils';
 import { ValidateFeatureModuleStep } from '../shared/steps/validate-feature-module.step';
 import { toPascalCase } from '../shared/naming.utils';
+import { generateWindowMessageMock } from '../shared/window-message-mock';
 
 const PARAMETERS: GeneratorParameter<SearchGeneratorSchema>[] = [
   {
@@ -89,6 +90,28 @@ const PARAMETERS: GeneratorParameter<SearchGeneratorSchema>[] = [
   },
 ];
 
+function generateSearchFiles(
+  tree: Tree,
+  options: SearchGeneratorSchema,
+  context: { workspaceName: string; apiModelPascal: string; apiModelPlural: string }
+): void {
+  const feature = names(options.featureName);
+  const resource = names(options.resource);
+  generateFiles(tree, joinPathFragments(__dirname, './files/ngrx'), './', {
+    ...options,
+    ...context,
+    featureFileName: feature.fileName,
+    featurePropertyName: feature.propertyName,
+    featureClassName: feature.className,
+    featureConstantName: feature.constantName,
+    resourceClassName: resource.className,
+    resourceConstantName: resource.constantName,
+    resourceFileName: resource.fileName,
+    resourcePropertyName: resource.propertyName,
+  });
+  generateWindowMessageMock(tree);
+}
+
 export async function searchGenerator(
   tree: Tree,
   options: SearchGeneratorSchema
@@ -100,7 +123,6 @@ export async function searchGenerator(
   Object.assign(options, parameters);
 
   const spinner = ora(`Adding search to feature "${options.featureName}"`).start();
-  const directory = '.';
 
   const featureNames = names(options.featureName);
   const rawResource = (options.resource || featureNames.className).trim();
@@ -139,30 +161,7 @@ export async function searchGenerator(
     workspaceName = projectJson.name; // or the relevant property
   }
 
-  generateFiles(
-    tree,
-    joinPathFragments(__dirname, './files/ngrx'),
-    `${directory}/`,
-    {
-      ...options,
-      workspaceName: workspaceName,
-      featureFileName: names(options.featureName).fileName,
-      featurePropertyName: names(options.featureName).propertyName,
-      featureClassName: names(options.featureName).className,
-      featureConstantName: names(options.featureName).constantName,
-      resource: options.resource,
-      resourceClassName: names(options.resource).className,
-      resourceConstantName: names(options.resource).constantName,
-      resourceFileName: names(options.resource).fileName,
-      resourcePropertyName: names(options.resource).propertyName,
-      serviceName: options.serviceName,
-      searchRequestName: options.searchRequestName,
-      searchResponseName: options.searchResponseName,
-      standalone: options.standalone,
-      apiModelPascal,
-      apiModelPlural,
-    }
-  );
+  generateSearchFiles(tree, options, { workspaceName, apiModelPascal, apiModelPlural });
 
   const generatorProcessor = new GeneratorProcessor();
   if(options.standalone){
