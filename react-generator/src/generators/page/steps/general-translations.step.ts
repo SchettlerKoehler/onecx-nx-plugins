@@ -11,7 +11,7 @@ export class GeneralTranslationsStep
   implements GeneratorStep<ReactPageGeneratorSchema>
 {
   process(tree: Tree, options: ReactPageGeneratorSchema): void {
-    const folderPath = 'src/assets/i18n/';
+    const folderPath = 'src/i18n/sources';
     const masterJsonPath = path.resolve(
       __dirname,
       '../input-files/i18n/master.json.template'
@@ -29,19 +29,15 @@ export class GeneralTranslationsStep
 
     tree.children(folderPath).forEach((file) => {
       updateJson(tree, joinPathFragments(folderPath, file), (json) => {
-        try {
-          const jsonPath = joinPathFragments(
-            path.resolve(__dirname, '../input-files/i18n/'),
-            file + '.template'
-          );
-          let jsonContent = {};
-          if (fs.existsSync(jsonPath)) {
-            jsonContent = renderJsonFile(jsonPath, renderVariables);
-          }
-          json = deepMerge(masterJsonContent, jsonContent, json);
-        } catch (error) {
-          console.error(error);
+        const jsonPath = joinPathFragments(
+          path.resolve(__dirname, '../input-files/i18n/'),
+          file + '.template'
+        );
+        let jsonContent = {};
+        if (fs.existsSync(jsonPath)) {
+          jsonContent = renderJsonFile(jsonPath, renderVariables);
         }
+        json = deepMerge(masterJsonContent, jsonContent, json);
         return json;
       });
     });

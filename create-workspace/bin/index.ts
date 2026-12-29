@@ -16,6 +16,29 @@ function resolvePlugin(flavor: string): string {
   return PLUGIN_MAP[flavor] ?? '@onecx/angular-generator';
 }
 
+const FORWARDED_OPTIONS = ['appPrefix', 'styles', 'aiTool', 'stateManagement'];
+
+/** Reads `--name=value` and `--name value` for the options of the preset. */
+function parsePresetOptions(args: string[]): Record<string, string> {
+  const options: Record<string, string> = {};
+  for (let i = 0; i < args.length; i++) {
+    const [flag, ...inline] = args[i].split('=');
+    const name = FORWARDED_OPTIONS.find((option) => flag === `--${option}`);
+    if (!name) continue;
+
+    const value = inline.length ? inline.join('=') : args[++i];
+    if (value === undefined || value.startsWith('--')) {
+      throw new Error(
+        name === 'appPrefix'
+          ? 'Please provide a value for --appPrefix (use --appPrefix="" for no prefix).'
+          : `Please provide a value for --${name}.`
+      );
+    }
+    options[name] = value;
+  }
+  return options;
+}
+
 export async function main(args = process.argv.slice(2)) {
   const flavor = args[0];
   if (!flavor) {
@@ -34,20 +57,7 @@ export async function main(args = process.argv.slice(2)) {
   }
 
   const plugin = resolvePlugin(flavor);
-  let appPrefix: string | undefined;
-  for (let i = 2; i < args.length; i++) {
-    if (args[i].startsWith('--appPrefix=')) {
-      appPrefix = args[i].slice('--appPrefix='.length);
-    } else if (args[i] === '--appPrefix') {
-      const value = args[++i];
-      if (value === undefined || value.startsWith('--')) {
-        throw new Error(
-          'Please provide a value for --appPrefix (use --appPrefix="" for no prefix).'
-        );
-      }
-      appPrefix = value;
-    }
-  }
+  const presetOptions = parsePresetOptions(args.slice(2));
 
   console.log(`Creating the workspace ${name} with the ${flavor} preset`);
 
@@ -58,7 +68,7 @@ export async function main(args = process.argv.slice(2)) {
   const workspaceOptions = {
     flavor,
     name,
-    ...(appPrefix !== undefined ? { appPrefix } : {}),
+    ...presetOptions,
     nxCloud: 'skip',
     packageManager: 'npm',
     formatter: 'prettier',

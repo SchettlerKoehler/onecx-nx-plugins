@@ -17,34 +17,30 @@ export class GeneralTranslationsStep
       '../input-files/i18n/master.json.template'
     );
 
-    try {
-      const masterJsonContent = renderJsonFile(templateJsonPath, {
-        ...options,
-        resourceConstantName: names(options.resource).constantName,
-        resourceClassName: names(options.resource).className,
-      });
+    const masterJsonContent = renderJsonFile(templateJsonPath, {
+      ...options,
+      resourceConstantName: names(options.resource).constantName,
+      resourceClassName: names(options.resource).className,
+    });
 
-      tree.children(folderPath).forEach((file) => {
-        updateJson(tree, joinPathFragments(folderPath, file), (json) => {
-          const jsonPath = joinPathFragments(
-            path.resolve(__dirname, '../input-files/i18n/'),
-            file + '.template'
-          );
-          let jsonContent = {};
-          if (fs.existsSync(jsonPath)) {
-            jsonContent = renderJsonFile(jsonPath, {
-              ...options,
-              resourceConstantName: names(options.resource).constantName,
-              resourceClassName: names(options.resource).className,
-            });
-          }
-          json = deepMerge(masterJsonContent, jsonContent, json);
-          return json;
-        });
+    tree.children(folderPath).forEach((file) => {
+      updateJson(tree, joinPathFragments(folderPath, file), (json) => {
+        const jsonPath = joinPathFragments(
+          path.resolve(__dirname, '../input-files/i18n/'),
+          file + '.template'
+        );
+        let jsonContent = {};
+        if (fs.existsSync(jsonPath)) {
+          jsonContent = renderJsonFile(jsonPath, {
+            ...options,
+            resourceConstantName: names(options.resource).constantName,
+            resourceClassName: names(options.resource).className,
+          });
+        }
+        json = deepMerge(masterJsonContent, jsonContent, json);
+        return json;
       });
-    } catch (e) {
-      console.log(e);
-    }
+    });
   }
 
   getTitle(): string {

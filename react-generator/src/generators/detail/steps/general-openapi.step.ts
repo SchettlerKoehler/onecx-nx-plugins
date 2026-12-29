@@ -1,10 +1,11 @@
-import { Tree, joinPathFragments, names } from '@nx/devkit';
+import { Tree, names } from '@nx/devkit';
 
 import { GeneratorStep } from '../../shared/generator.utils';
 import {
-  COMMENT_KEY,
-  OpenAPIUtil,
-} from '../../shared/openapi/openapi.utils';
+  openBffContract,
+  saveBffContract,
+} from '../../shared/openapi/bff-contract';
+import { COMMENT_KEY } from '../../shared/openapi/openapi.utils';
 import { DetailsGeneratorSchema } from '../schema';
 import { createUpdateEndpoint } from '../endpoint.util';
 
@@ -12,28 +13,10 @@ export class GeneralOpenAPIStep
   implements GeneratorStep<DetailsGeneratorSchema>
 {
   process(tree: Tree, options: DetailsGeneratorSchema): void {
-    const openApiFolderPath = 'src/assets/api';
-    const bffOpenApiPath = 'openapi-bff.yaml';
-    let bffOpenApiContent = tree.read(
-      joinPathFragments(openApiFolderPath, bffOpenApiPath),
-      'utf8'
-    );
-
-    // Create the file if it doesn't exist
-    if (!bffOpenApiContent) {
-      const templatePath = joinPathFragments(
-        'react-generator/src/generators/files/src/assets/api',
-        'openapi-bff.yaml.template'
-      );
-      const defaultOpenApiContent = tree.read(templatePath, 'utf8');
-      tree.write(joinPathFragments(openApiFolderPath, bffOpenApiPath), defaultOpenApiContent);
-      bffOpenApiContent = defaultOpenApiContent;
-    }
-
     const resource = options.resource;
     const propertyName = names(options.resource).propertyName;
     const getResponseName = options.getResponseName;
-    const apiUtil = new OpenAPIUtil(bffOpenApiContent);
+    const apiUtil = openBffContract(tree);
 
     const updateRequestName = options.updateRequestName;
     const updateResponseName = options.updateResponseName;
@@ -188,57 +171,9 @@ export class GeneralOpenAPIStep
       },
     });
 
-    apiUtil.schemas().set('ProblemDetailResponse', {
-      type: 'object',
-      properties: {
-        errorCode: {
-          type: 'string',
-        },
-        detail: {
-          type: 'string',
-        },
-        params: {
-          type: 'array',
-          items: {
-            $ref: '#/components/schemas/ProblemDetailParam',
-          },
-        },
-        invalidParams: {
-          type: 'array',
-          items: {
-            $ref: '#/components/schemas/ProblemDetailInvalidParam',
-          },
-        },
-      },
-    });
-
-    apiUtil.schemas().set('ProblemDetailParam', {
-      type: 'object',
-      properties: {
-        key: {
-          type: 'string',
-        },
-        value: {
-          type: 'string',
-        },
-      },
-    });
-
-    apiUtil.schemas().set('ProblemDetailInvalidParam', {
-      type: 'object',
-      properties: {
-        name: {
-          type: 'string',
-        },
-        message: {
-          type: 'string',
-        },
-      },
-    });
-
     apiUtil.schemas().set(getResponseName, {
       type: 'object',
-      required: ['result'],
+      required: ['resource'],
       properties: {
         resource: {
           $ref: `#/components/schemas/${resource}`,
@@ -246,10 +181,7 @@ export class GeneralOpenAPIStep
       },
     });
 
-    tree.write(
-      joinPathFragments(openApiFolderPath, bffOpenApiPath),
-      apiUtil.finalize()
-    );
+    saveBffContract(tree, apiUtil);
   }
 
   getTitle(): string {

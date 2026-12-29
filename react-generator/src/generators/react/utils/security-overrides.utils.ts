@@ -1,0 +1,59 @@
+import { Tree, updateJson } from '@nx/devkit';
+
+import { AXIOS_VERSION } from '../../shared/api-client';
+
+/**
+ * Lifts transitive dependencies to versions without known vulnerabilities.
+ * Remove an entry once no dependency asks for a vulnerable version anymore.
+ */
+const PATCHED_VERSIONS = {
+  // nx pins a vulnerable version
+  axios: AXIOS_VERSION,
+  'brace-expansion@^5': '^5.0.12',
+  // new majors, ESM only: Node loads them with require(), as Vite 7's Node range allows
+  'css-select': { 'css-what': '^8.1.0', domutils: '^4.1.0' },
+  svgo: { 'css-what': '^8.1.0' },
+  'follow-redirects': '^1.16.2',
+  'form-data@^4': '^4.0.6',
+  'minimatch@^9': '9.0.9',
+  'semver@^7': '^7.8.6',
+  'smol-toml': '^1.9.0',
+  tmp: '^0.2.7',
+};
+
+/**
+ * The plugin itself depends on an older Nx. Without these overrides the app
+ * installs that one too, including its vulnerable dependencies.
+ */
+const NX_PACKAGES = [
+  'devkit',
+  'eslint',
+  'eslint-plugin',
+  'js',
+  'react',
+  'vite',
+  'web',
+];
+
+/** npm rejects an override that differs from the app's own dependency. */
+export function addSecurityOverrides(tree: Tree, nxVersion: string): void {
+  updateJson(tree, 'package.json', (pkgJson) => {
+    const direct = { ...pkgJson.dependencies, ...pkgJson.devDependencies };
+    const patched = {
+      ...Object.fromEntries(
+        NX_PACKAGES.map((name) => [`@nx/${name}`, nxVersion])
+      ),
+      ...PATCHED_VERSIONS,
+    };
+    pkgJson.overrides = {
+      ...pkgJson.overrides,
+      ...Object.fromEntries(
+        Object.entries(patched).map(([name, version]) => [
+          name,
+          direct[name] ?? version,
+        ])
+      ),
+    };
+    return pkgJson;
+  });
+}

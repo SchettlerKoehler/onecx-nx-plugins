@@ -1,16 +1,19 @@
 import {
   formatFiles,
-  generateFiles,
   GeneratorCallback,
   joinPathFragments,
   names,
   readJson,
   Tree,
 } from '@nx/devkit';
-import { execSync } from 'child_process';
 import * as ora from 'ora';
 
 import { GeneratorProcessor } from '../shared/generator.utils';
+import { generateNewFiles } from '../shared/generate-new-files';
+import {
+  addPostGenerationTools,
+  runPostGeneration,
+} from '../shared/post-generation';
 import processParams, {
   GeneratorParameter,
 } from '../shared/parameters.utils';
@@ -51,6 +54,7 @@ export async function featureGenerator(
     options
   );
   Object.assign(options, parameters);
+  options.resource = names(options.resource).className;
 
   const spinner = ora(`Adding React feature ${options.name}`).start();
 
@@ -69,7 +73,7 @@ export async function featureGenerator(
     workspaceName = projectJson.name;
   }
 
-  generateFiles(tree, joinPathFragments(__dirname, './files/react'), './', {
+  generateNewFiles(tree, joinPathFragments(__dirname, './files/react'), './', {
     ...options,
     workspaceName: workspaceName,
     featureFileName: names(options.name).fileName,
@@ -82,36 +86,15 @@ export async function featureGenerator(
   generatorProcessor.addStep(new GeneralPermissionStep());
   generatorProcessor.addStep(new GeneralOpenAPIStep());
 
-  generatorProcessor.run(tree, options, spinner);
+  await generatorProcessor.run(tree, options, spinner);
 
   adaptAppRouting(tree, options);
 
+  addPostGenerationTools(tree);
   await formatFiles(tree);
 
   spinner.succeed();
-  return () => {
-    let cmd = '';
-    function log(command: string) {
-      console.log('');
-      console.log('generate feature ==> ' + command);
-    }
-
-    cmd = 'npm run apigen ';
-    log(cmd);
-    execSync(cmd, { cwd: tree.root, stdio: 'inherit' });
-    const files = tree
-      .listChanges()
-      .map((c) => c.path)
-      .filter((p) => p.endsWith('.ts') || p.endsWith('.tsx'))
-      .join(' ');
-
-    cmd = 'npx --yes organize-imports-cli ';
-    log(cmd);
-    execSync(cmd + files, { cwd: tree.root, stdio: 'inherit' });
-    cmd = 'npx prettier --write ';
-    log(cmd);
-    execSync(cmd + files, { cwd: tree.root, stdio: 'inherit' });
-  };
+  return () => runPostGeneration(tree, 'generate feature');
 }
 
 function adaptAppRouting(tree: Tree, options: ReactFeatureGeneratorSchema) {
