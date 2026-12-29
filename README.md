@@ -32,6 +32,8 @@ for exact syntax, direct-generator usage and derived deployment identifiers.
 
 ## Local Development
 
+Working on this repository requires Node 24 and npm 11 or newer (`npm ci` fails with npm 10).
+
 The Angular workspace creator, Angular generator, and repository
 Angular tooling use Nx 24.1.1. Keep their Nx versions aligned: fresh workspace creation
 installs the published generator before applying its application dependencies.
