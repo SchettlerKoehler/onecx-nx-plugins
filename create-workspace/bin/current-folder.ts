@@ -1,33 +1,12 @@
 import { execFileSync } from 'child_process';
-import {
-  existsSync,
-  mkdtempSync,
-  readdirSync,
-  readFileSync,
-  renameSync,
-  rmSync,
-  writeFileSync,
-} from 'fs';
+import { existsSync, mkdtempSync, readdirSync, rmSync } from 'fs';
 import { basename, join } from 'path';
-
-/** What a repository may already hold before the workspace is created in it. */
-const ALLOWED_ENTRIES = [
-  '.git',
-  '.gitattributes',
-  '.gitignore',
-  'LICENSE',
-  'README.md',
-];
-/** The existing file wins over the generated one. */
-const KEPT_FILES = ['.gitattributes', 'LICENSE'];
-/** The existing file is combined with the generated one. */
-const MERGED_FILES: Record<
-  string,
-  (generated: string, previous: string) => string
-> = {
-  '.gitignore': mergeIgnoreRules,
-  'README.md': (generated, previous) => `${generated.trimEnd()}\n\n${previous}`,
-};
+import {
+  ALLOWED_ENTRIES,
+  assertUsableFiles,
+  IncompleteRollbackError,
+  moveWorkspace,
+} from './move-workspace';
 
 /**
  * Reads `--directory=.` and `--directory .`.
@@ -72,15 +51,9 @@ export async function createInCurrentFolder(
 ): Promise<string> {
   const target = process.cwd();
   assertOnlyAllowedEntries(target);
+  assertUsableFiles(target);
 
-  // Inside the target, so that moving stays on one file system.
-  const temporary = mkdtempSync(join(target, 'create-workspace-tmp-'));
-  try {
-    await generateIn(temporary, generate);
-    moveWorkspace(join(temporary, name), target);
-  } finally {
-    rmSync(temporary, { recursive: true, force: true });
-  }
+  await generateAndMove(target, name, generate);
 
   if (!existsSync(join(target, '.git'))) {
     execFileSync('git', ['init', '-b', 'main'], {
@@ -89,6 +62,25 @@ export async function createInCurrentFolder(
     });
   }
   return target;
+}
+
+async function generateAndMove(
+  target: string,
+  name: string,
+  generate: () => Promise<unknown>
+): Promise<void> {
+  // Inside the target, so that moving stays on one file system.
+  const temporary = mkdtempSync(join(target, 'create-workspace-tmp-'));
+  let isNeeded = false;
+  try {
+    await generateIn(temporary, generate);
+    moveWorkspace(temporary, join(temporary, name), target);
+  } catch (error) {
+    isNeeded = error instanceof IncompleteRollbackError;
+    throw error;
+  } finally {
+    if (!isNeeded) remove(temporary);
+  }
 }
 
 function assertOnlyAllowedEntries(target: string): void {
@@ -126,58 +118,15 @@ function restoreEnvironment(name: string, value: string | undefined): void {
   else process.env[name] = value;
 }
 
-function moveWorkspace(source: string, target: string): void {
-  // Nx's cache and project graph data belong to the temporary location.
-  rmSync(join(source, '.nx'), { recursive: true, force: true });
-  KEPT_FILES.filter((file) => existsSync(join(target, file))).forEach((file) =>
-    rmSync(join(source, file), { force: true })
-  );
-  mergeFiles(source, target);
-  moveEntries(source, target);
-}
-
-function mergeFiles(source: string, target: string): void {
-  Object.entries(MERGED_FILES)
-    .filter(([file]) => existsSync(join(target, file)))
-    .forEach(([file, merge]) => {
-      const generated = join(source, file);
-      const previous = readFileSync(join(target, file), 'utf-8');
-      writeFileSync(
-        generated,
-        existsSync(generated)
-          ? merge(readFileSync(generated, 'utf-8'), previous)
-          : previous
-      );
-    });
-}
-
-/** The generated rules first, so that the existing ones still override them. */
-function mergeIgnoreRules(generated: string, previous: string): string {
-  const rules = new Set(generated.split(/\r?\n/));
-  const additional = previous
-    .split(/\r?\n/)
-    .filter((line) => !line || line.startsWith('#') || !rules.has(line));
-  return `${generated.trimEnd()}\n\n${additional.join('\n').trimEnd()}\n`;
-}
-
-/** Moves all entries, or none: a failed move restores the previous content. */
-function moveEntries(source: string, target: string): void {
-  const previousFiles = Object.keys(MERGED_FILES)
-    .filter((file) => existsSync(join(target, file)))
-    .map((file) => [file, readFileSync(join(target, file))] as const);
-  const moved: string[] = [];
+/** Only warns: an error here must not hide why the creation failed. */
+function remove(temporary: string): void {
   try {
-    for (const entry of readdirSync(source)) {
-      renameSync(join(source, entry), join(target, entry));
-      moved.push(entry);
-    }
+    rmSync(temporary, { recursive: true, force: true });
   } catch (error) {
-    moved.forEach((entry) =>
-      renameSync(join(target, entry), join(source, entry))
+    console.warn(
+      `Could not delete ${temporary}, please delete it yourself: ${
+        (error as Error).message
+      }`
     );
-    previousFiles.forEach(([file, content]) =>
-      writeFileSync(join(target, file), content)
-    );
-    throw error;
   }
 }

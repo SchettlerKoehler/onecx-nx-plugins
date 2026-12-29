@@ -64,7 +64,7 @@ npx @onecx/create-workspace ngrx <product> --directory=.
 * The folder may contain `.git`, `README.md`, `LICENSE`, `.gitignore` and `.gitattributes`. With any other entry the command stops and names it before anything is generated.
 * `LICENSE` and `.gitattributes` are kept. `.gitignore` contains the generated rules followed by your rules. `README.md` contains the generated text followed by your text.
 * An existing repository and its history are kept. A folder without `.git` gets a repository.
-* The App is generated in a temporary `create-workspace-tmp-*` subfolder and then moved up. A failed generation removes it and leaves the folder as it was. If you interrupt the command, delete that subfolder yourself.
+* The App is generated in a temporary `create-workspace-tmp-*` subfolder and then moved up. A failed generation removes it and leaves the folder as it was. If you interrupt the command, delete that subfolder yourself. If moving the files fails and cannot be undone, the subfolder is kept and the error names it. Previous files that could not be restored are in its `.previous` folder.
 
 === Key Naming Conventions
 `appPrefix` is optional and defaults to the empty string.

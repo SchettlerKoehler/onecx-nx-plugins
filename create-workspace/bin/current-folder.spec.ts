@@ -2,72 +2,25 @@
 import { createWorkspace } from 'create-nx-workspace';
 import { createWorkspace as createReactWorkspace } from 'create-nx-workspace-react';
 import { execFileSync } from 'child_process';
+import { mkdirSync, readlinkSync, symlinkSync } from 'fs';
+import { join } from 'path';
 import {
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readdirSync,
-  readFileSync,
-  realpathSync,
-  rmSync,
-  symlinkSync,
-  writeFileSync,
-} from 'fs';
-import { tmpdir } from 'os';
-import { dirname, join } from 'path';
+  entries,
+  folder,
+  generates,
+  nx,
+  read,
+  useEmptyFolder,
+  write,
+} from './current-folder.test-utils';
 import { main } from './index';
 
 jest.mock('create-nx-workspace', () => ({ createWorkspace: jest.fn() }));
 jest.mock('create-nx-workspace-react', () => ({ createWorkspace: jest.fn() }));
 jest.mock('child_process', () => ({ execFileSync: jest.fn() }));
 
-const GENERATED = {
-  'package.json': '{"name":"orders"}',
-  '.editorconfig': 'root = true',
-  '.gitignore': 'node_modules\ndist\n',
-  '.gitattributes': 'generated attributes',
-  LICENSE: 'generated license',
-  'README.md': '# orders\n\n',
-  'apps/orders-ui/project.json': '{"name":"orders-ui"}',
-  'node_modules/tool/cli.js': 'cli',
-  '.nx/workspace-data/graph.json': '{}',
-};
-
-const nx = createWorkspace as jest.Mock;
-const reactNx = createReactWorkspace as jest.Mock;
-const originalDirectory = process.cwd();
-let folder: string;
-
-const write = (root: string, files: Record<string, string>) =>
-  Object.entries(files).forEach(([file, content]) => {
-    mkdirSync(dirname(join(root, file)), { recursive: true });
-    writeFileSync(join(root, file), content);
-  });
-const read = (file: string) => readFileSync(join(folder, file), 'utf-8');
-const entries = () => readdirSync(folder).sort();
-
-/** Stands for create-nx-workspace, which writes into a folder named after the workspace. */
-const generates =
-  (files: Record<string, string> = GENERATED) =>
-  async (_preset: string, options: { name: string }) => {
-    const directory = join(process.cwd(), options.name);
-    write(directory, files);
-    return { directory };
-  };
-
-beforeEach(() => {
-  jest.resetAllMocks();
-  jest.spyOn(console, 'log').mockImplementation(() => undefined);
-  folder = realpathSync(mkdtempSync(join(tmpdir(), 'current-folder-')));
-  process.chdir(folder);
-  nx.mockImplementation(generates());
-  reactNx.mockImplementation(generates());
-});
-
-afterEach(() => {
-  process.chdir(originalDirectory);
-  rmSync(folder, { recursive: true, force: true });
-});
+beforeEach(() => jest.resetAllMocks());
+useEmptyFolder();
 
 describe('workspace in the current folder', () => {
   it.each([
@@ -250,36 +203,36 @@ describe('workspace in the current folder is refused', () => {
   );
 });
 
-describe('failed creation in the current folder', () => {
-  beforeEach(() =>
-    write(folder, { '.gitignore': 'mine\n', 'README.md': 'mine\n' })
+describe('unusable files in the current folder', () => {
+  it.each(['.gitignore', 'README.md', 'LICENSE', '.gitattributes'])(
+    'given %s is a folder, when started, then nothing is generated',
+    async (file) => {
+      mkdirSync(join(folder, file));
+
+      const creation = main(['ngrx', 'orders', '--directory=.']);
+
+      await expect(creation).rejects.toThrow(`must be files: ${file}.`);
+      expect(createWorkspace).not.toHaveBeenCalled();
+    }
   );
 
-  it('given a failing generation, when it stops halfway, then the folder is as before', async () => {
-    nx.mockImplementation(async (preset: string, options: { name: string }) => {
-      await generates()(preset, options);
-      throw new Error('preset failed');
-    });
+  it('given a dangling README link, when started, then nothing is generated', async () => {
+    symlinkSync('nowhere', join(folder, 'README.md'));
 
     const creation = main(['ngrx', 'orders', '--directory=.']);
 
-    await expect(creation).rejects.toThrow('preset failed');
-    expect(entries()).toEqual(['.gitignore', 'README.md']);
-    expect(read('README.md')).toBe('mine\n');
-    expect(process.cwd()).toBe(folder);
-    expect(execFileSync).not.toHaveBeenCalled();
+    await expect(creation).rejects.toThrow('must be files: README.md.');
+    expect(createWorkspace).not.toHaveBeenCalled();
   });
 
-  it('given a file that cannot be moved, when moving, then the moved files are taken back', async () => {
-    write(folder, { '.git/HEAD': 'head' });
-    nx.mockImplementation(generates({ ...GENERATED, '.git': 'a file' }));
+  it('given a dangling LICENSE link and a linked README, when created, then the link stays', async () => {
+    write(folder, { '.git/about': 'linked text\n' });
+    symlinkSync('nowhere', join(folder, 'LICENSE'));
+    symlinkSync('.git/about', join(folder, 'README.md'));
 
-    const creation = main(['ngrx', 'orders', '--directory=.']);
+    await main(['ngrx', 'orders', '--directory=.']);
 
-    await expect(creation).rejects.toThrow();
-    expect(entries()).toEqual(['.git', '.gitignore', 'README.md']);
-    expect(read('.gitignore')).toBe('mine\n');
-    expect(read('README.md')).toBe('mine\n');
-    expect(existsSync(join(folder, '.git/HEAD'))).toBe(true);
+    expect(readlinkSync(join(folder, 'LICENSE'))).toBe('nowhere');
+    expect(read('README.md')).toBe('# orders\n\nlinked text\n');
   });
 });

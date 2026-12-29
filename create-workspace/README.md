@@ -78,6 +78,8 @@ npx @onecx/create-workspace ngrx orders --directory=.
 - The workspace is generated in a temporary `create-workspace-tmp-*` subfolder
   and moved up. A failed generation removes it and leaves the folder as it was.
   If the command is interrupted, delete that subfolder yourself.
+- If a failed move cannot be undone, the subfolder is kept and the error names
+  it. Previous files that could not be restored are in its `.previous` folder.
 - `.` is the only supported value.
 
 ## Building
