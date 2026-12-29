@@ -1,13 +1,10 @@
 import {
-  formatFiles,
   generateFiles,
   GeneratorCallback,
-  installPackagesTask,
   joinPathFragments,
   names,
   Tree,
 } from '@nx/devkit';
-import { execSync } from 'child_process';
 import * as ora from 'ora';
 
 import { SearchActionsStep } from '../details/steps/search-actions.step';
@@ -28,6 +25,7 @@ import { GeneralPermissionsStep } from './steps/general-permissions.step';
 import { GeneralTranslationsStep } from './steps/general-translations.step';
 
 import { GeneratorProcessor } from '../shared/generator.utils';
+import { finishGeneration } from '../shared/finish-generation';
 import processParams, { GeneratorParameter } from '../shared/parameters.utils';
 import {
   assertFeatureExists,
@@ -181,32 +179,14 @@ export async function searchGenerator(
 
   await generatorProcessor.run(tree, options, spinner);
 
-  await formatFiles(tree);
+  const task = await finishGeneration(tree, {
+    label: 'generate search',
+    install: true,
+    apigen: true,
+  });
 
   spinner.succeed();
-
-  return () => {
-    let cmd = '';
-    function log(command: string) {
-      console.log('');
-      console.log('generate search ==> ' + command);
-    }
-    installPackagesTask(tree);
-    cmd = 'npm run apigen ';
-    log(cmd);
-    execSync(cmd, { cwd: tree.root, stdio: 'inherit' });
-    const files = tree
-      .listChanges()
-      .map((c) => c.path)
-      .filter((p) => p.endsWith('.ts'))
-      .join(' ');
-    cmd = 'npx --yes organize-imports-cli ';
-    log(cmd);
-    execSync(cmd + files, { cwd: tree.root, stdio: 'inherit' });
-    cmd = 'npx prettier --write ';
-    log(cmd);
-    execSync(cmd + files, { cwd: tree.root, stdio: 'inherit' });
-  };
+  return task;
 }
 
 export default searchGenerator;

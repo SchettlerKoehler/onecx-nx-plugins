@@ -1,15 +1,13 @@
 import {
-  formatFiles,
   generateFiles,
   GeneratorCallback,
-  installPackagesTask,
   joinPathFragments,
   names,
   Tree,
 } from '@nx/devkit';
-import { execSync } from 'child_process';
 import * as ora from 'ora';
 import { GeneratorProcessor } from '../shared/generator.utils';
+import { finishGeneration } from '../shared/finish-generation';
 import processParams, { GeneratorParameter } from '../shared/parameters.utils';
 import {
   assertFeatureExists,
@@ -90,26 +88,14 @@ export async function componentGenerator(
 
   await generatorProcessor.run(tree, options, spinner);
 
-  await formatFiles(tree);
+  const task = await finishGeneration(tree, {
+    label: 'generate page',
+    install: true,
+    apigen: false,
+  });
 
   spinner.succeed();
-
-  return () => {
-    installPackagesTask(tree);
-    const files = tree
-      .listChanges()
-      .map((c) => c.path)
-      .filter((p) => p.endsWith('.ts'))
-      .join(' ');
-    execSync('npx --yes organize-imports-cli ' + files, {
-      cwd: tree.root,
-      stdio: 'inherit',
-    });
-    execSync('npx prettier --write ' + files, {
-      cwd: tree.root,
-      stdio: 'inherit',
-    });
-  };
+  return task;
 }
 
 export default componentGenerator;

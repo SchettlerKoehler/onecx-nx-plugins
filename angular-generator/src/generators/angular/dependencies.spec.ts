@@ -1,4 +1,4 @@
-import { Tree, readJson } from '@nx/devkit';
+import { Tree, readJson, updateJson } from '@nx/devkit';
 import { createTreeWithEmptyWorkspace } from '@nx/devkit/testing';
 
 import ngrxGenerator from '../ngrx/generator';
@@ -48,4 +48,58 @@ it('given the builder schematics, when dependencies are declared, then only patc
   expect(
     readJson(tree, 'package.json').devDependencies['@schematics/angular']
   ).toBe(`~${ANGULAR_VERSION.replace('^', '')}`);
+});
+
+describe('known vulnerabilities of the generated application', () => {
+  it('given dependencies are declared, when npm resolves them, then vulnerable ranges are overridden', () => {
+    const tree = createTreeWithEmptyWorkspace();
+
+    addGeneratorDependencies(tree, { name: 'test-app', standalone: false });
+
+    const manifest = readJson(tree, 'package.json');
+    expect(manifest.overrides).toMatchObject({
+      'websocket-driver@<0.8.3': '^0.8.3',
+      'minimatch@^11.0.0': '11.0.30',
+      'webpack-dev-server@<=5.2.5': '^5.2.6',
+    });
+    expect(manifest.devDependencies['@angular-devkit/build-angular']).toBe(
+      '22.3.2'
+    );
+    expect(manifest.devDependencies['angular-eslint']).toBe('22.9.0');
+  });
+
+  it('given Nx already pinned a vulnerable Jest, when dependencies are declared, then Jest is raised', () => {
+    const tree = createTreeWithEmptyWorkspace();
+    updateJson(tree, 'package.json', (json) => ({
+      ...json,
+      devDependencies: {
+        jest: '~30.3.0',
+        'jest-environment-jsdom': '~30.3.0',
+        'jest-util': '~30.3.0',
+      },
+    }));
+
+    addGeneratorDependencies(tree, { name: 'test-app', standalone: false });
+
+    expect(readJson(tree, 'package.json').devDependencies).toMatchObject({
+      jest: '^30.5.2',
+      'jest-environment-jsdom': '^30.5.2',
+      'jest-util': '^30.5.1',
+    });
+  });
+
+  it('given the app already overrides a package, when dependencies are declared, then that override is kept', () => {
+    const tree = createTreeWithEmptyWorkspace();
+    updateJson(tree, 'package.json', (json) => ({
+      ...json,
+      overrides: { 'left-pad': '1.3.0' },
+    }));
+
+    addGeneratorDependencies(tree, { name: 'test-app', standalone: false });
+
+    expect(readJson(tree, 'package.json').overrides).toHaveProperty(
+      'left-pad',
+      '1.3.0'
+    );
+  });
 });

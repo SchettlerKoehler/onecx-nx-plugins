@@ -3,6 +3,7 @@ import { PresetGeneratorSchema } from './schema';
 import angularGenerator from '../angular/generator';
 import ngrxGenerator from '../ngrx/generator';
 import standaloneNgRxGenerator from '../standalone/ngrx/generator';
+import { discardNpmInstallation } from './discard-npm-installation';
 
 export async function presetGenerator(
   tree: Tree,
@@ -19,6 +20,7 @@ export async function presetGenerator(
   }
   const generatorCallback = await generators[options.flavor](tree, options);
   return async () => {
+    discardNpmInstallation(tree.root);
     await generatorCallback();
   }
 }

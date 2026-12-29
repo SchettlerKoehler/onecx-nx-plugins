@@ -4,7 +4,6 @@ import {
   addDependenciesToPackageJson,
   formatFiles,
   generateFiles,
-  installPackagesTask,
   joinPathFragments,
   names,
 } from '@nx/devkit';
@@ -13,6 +12,7 @@ import * as ora from 'ora';
 
 import processParams, { GeneratorParameter } from '../shared/parameters.utils';
 import angularGenerator from '../angular/generator';
+import { installPackages } from '../shared/install.utils';
 import { NGRX_VERSION } from '../angular/dependencies';
 import { safeReplace } from '@onecx/generator-utils';
 import { NgrxGeneratorSchema } from './schema';
@@ -96,8 +96,8 @@ export async function ngrxGenerator(
       log(cmd);
       execSync(cmd + files, { cwd: tree.root, stdio: 'inherit' });
 
-      log('installPackagesTask ');
-      installPackagesTask(tree);
+      log('installPackages');
+      installPackages(tree);
     }
   };
 }

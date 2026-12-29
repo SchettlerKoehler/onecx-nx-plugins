@@ -1,6 +1,7 @@
 import { Tree, addDependenciesToPackageJson } from '@nx/devkit';
 
 import { AngularGeneratorSchema } from './schema';
+import { addSecurityOverrides } from './security-overrides';
 
 const ONECX_LIBRARY_VERSION = '^9.2.0';
 const OPTIMUS_VERSION = '^2.0.2';
@@ -22,6 +23,7 @@ export function addGeneratorDependencies(
     ...toolingDependencies(),
     ...testDependencies(),
   });
+  addSecurityOverrides(tree);
 }
 
 function runtimeDependencies(
@@ -110,13 +112,14 @@ function buildDependencies(): Record<string, string> {
     ),
     '@angular-devkit/core': ANGULAR_VERSION,
     '@angular-devkit/schematics': ANGULAR_VERSION,
-    '@angular-devkit/build-angular': ANGULAR_VERSION.substring(1),
+    // Pinned: older builders pull vulnerable build tools.
+    '@angular-devkit/build-angular': '22.3.2',
   };
 }
 
 function toolingDependencies(): Record<string, string> {
   return {
-    ...familyDependencies(ANGULAR_ESLINT_PACKAGES, '', '22.6.0'),
+    ...familyDependencies(ANGULAR_ESLINT_PACKAGES, '', '22.9.0'),
     '@eslint/js': '^9.8.0',
     '@nx/eslint': NX_VERSION,
     '@nx/eslint-plugin': NX_VERSION,
@@ -137,8 +140,10 @@ function toolingDependencies(): Record<string, string> {
 
 function testDependencies(): Record<string, string> {
   return {
-    jest: '^30.0.0',
-    'jest-environment-jsdom': '^30.0.0',
+    // Raises Nx's ~30.3 pin: Jest up to 30.4 pulls a vulnerable glob.
+    jest: '^30.5.2',
+    'jest-environment-jsdom': '^30.5.2',
+    'jest-util': '^30.5.1',
     // 16.x caps @angular/core at < 22, which conflicts with the pinned Angular 22;
     // 17.x is the first line supporting Angular 22 (peers ">= 20 < 23").
     'jest-preset-angular': '^17.0.3',
