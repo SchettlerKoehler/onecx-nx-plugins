@@ -128,3 +128,6 @@ npm run apigen
 
 The result can be found in the generated API folder: +
 `+<root-of-ui-app>/src/app/shared/generated+`.
+
+The generator version used by this command is pinned in `+openapitools.json+` in the root of the application.
+The downloaded generator jar is shared between applications in `+~/.openapi-generator-cli/versions+`.
