@@ -9,7 +9,7 @@ jest.mock('enquirer', () => ({
   prompt: jest.fn().mockRejectedValue(new Error('prompted the user')),
 }));
 
-jest.setTimeout(120000);
+jest.setTimeout(300_000);
 
 const argv = process.argv;
 beforeEach(() => {

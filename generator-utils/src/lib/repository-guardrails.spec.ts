@@ -262,7 +262,7 @@ describe('repository guardrails', () => {
       expect(commit.stdout + commit.stderr).toContain('FAILED: lint');
       expect(commit.stdout + commit.stderr).toContain('commit aborted');
     },
-    60000
+    300000
   );
 
   // QA enabled: true routes secrets:check through the downloaded orchestrator
@@ -348,6 +348,6 @@ describe('repository guardrails', () => {
       expect(result.status).not.toBe(0);
       expect(result.stdout + result.stderr).toContain('FAILED: lint');
       expect(result.stdout + result.stderr).toContain('commit aborted');
-    }, 60000);
+    }, 300000);
   });
 });

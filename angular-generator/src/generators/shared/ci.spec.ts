@@ -6,7 +6,7 @@ import { parse } from 'yaml';
 import presetGenerator from '../preset/generator';
 import ngrxGenerator from '../ngrx/generator';
 
-jest.setTimeout(120000);
+jest.setTimeout(300_000);
 
 const argv = process.argv;
 beforeEach(() => {

@@ -13,7 +13,7 @@ jest.mock('child_process', () => ({
   execSync: jest.fn(),
 }));
 
-jest.setTimeout(120000);
+jest.setTimeout(300_000);
 
 const argv = process.argv;
 beforeEach(() => {

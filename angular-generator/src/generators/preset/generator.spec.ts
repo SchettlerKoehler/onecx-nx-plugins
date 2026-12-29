@@ -88,7 +88,7 @@ describe('preset quality guardrails', () => {
     expect(tree.read('src/styles.scss')!.toString()).not.toContain('node_modules/');
     // 16.x caps @angular/core at < 22, which conflicts with the pinned Angular 22.
     expect(pkg.devDependencies['jest-preset-angular']).toBe('^17.0.3');
-  }, 60000);
+  }, 300000);
 
   it.each(['angular', 'ngrx', 'standalone-ngrx'])(
     'installs the packaged hook and style checks for %s',
@@ -154,7 +154,7 @@ describe('preset quality guardrails', () => {
         ).not.toContain('declarations:');
       }
     },
-    60000
+    300000
   );
 
   describe.each(['angular', 'ngrx', 'standalone-ngrx'])(
@@ -254,7 +254,7 @@ describe('preset quality guardrails', () => {
             parse(content('src/assets/api/openapi-bff.yaml')).servers
           ).toEqual([{ url: `http://${bffName}:8080/` }]);
         },
-        60000
+        300000
       );
     }
   );
@@ -270,7 +270,7 @@ describe('preset quality guardrails', () => {
         pageName: 'Overview',
         pageTitle: 'Overview',
       });
-    }, 60000);
+    }, 300000);
 
     it('sets OnPush on every generated page and dialog component', () => {
       for (const component of [

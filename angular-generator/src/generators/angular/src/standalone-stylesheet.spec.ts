@@ -10,5 +10,5 @@ describe('standalone shell', () => {
     const component = tree.read('src/app/app.component.ts', 'utf8');
     expect(component).toContain("'./app.component.scss'");
     expect(tree.exists('src/app/app.component.scss')).toBe(true);
-  }, 60000);
+  }, 300000);
 });

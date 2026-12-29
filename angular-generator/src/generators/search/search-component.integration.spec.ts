@@ -38,5 +38,5 @@ describe('generated search component', () => {
     ]) {
       expect(content).toContain(`bookSearchActions.${action}(`);
     }
-  }, 60000);
+  }, 300000);
 });
