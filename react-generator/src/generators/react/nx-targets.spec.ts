@@ -50,6 +50,36 @@ describe('react app targets', () => {
     expect(nx.includedScripts).toEqual([]);
   }, 60000);
 
+  // `vite build` does not check types
+  it('given a generated app, when it is built, then its types are checked first', async () => {
+    const tree = await createApp();
+
+    const { targets } = readJson(tree, 'project.json');
+
+    expect(targets.typecheck.options.command).toBe(
+      'tsc --noEmit -p tsconfig.app.json'
+    );
+    expect(targets.build.dependsOn).toEqual(['^build', 'typecheck']);
+  }, 60000);
+
+  it('given a generated app, when its dev server is started, then only the serve target turns on hot reload', async () => {
+    const tree = await createApp();
+
+    const { targets } = readJson(tree, 'project.json');
+    const vite = tree.read('vite.config.ts', 'utf8');
+
+    expect(targets.serve.options.env).toEqual({ ONECX_HMR: 'true' });
+    expect(vite).toContain("hmr: process.env.ONECX_HMR === 'true'");
+  }, 60000);
+
+  it('given a generated app, when its environment is read, then a production build reports production', async () => {
+    const tree = await createApp();
+
+    const environment = tree.read('src/environments/environment.ts', 'utf8');
+
+    expect(environment).toContain('production: import.meta.env.PROD');
+  }, 60000);
+
   it('given a generated app, when its dev server is configured, then it is reachable on port 4200 from outside the container', async () => {
     const tree = await createApp();
 

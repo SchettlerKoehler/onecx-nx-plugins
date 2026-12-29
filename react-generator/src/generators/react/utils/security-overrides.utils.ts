@@ -23,10 +23,7 @@ const PATCHED_VERSIONS = {
   tmp: '^0.2.7',
 };
 
-/**
- * The plugin itself depends on an older Nx. Without these overrides the app
- * installs that one too, including its vulnerable dependencies.
- */
+/** Keeps transitive Nx packages on the Nx version of the app. */
 const NX_PACKAGES = [
   'devkit',
   'eslint',

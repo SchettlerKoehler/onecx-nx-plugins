@@ -3,6 +3,10 @@ import { rmSync, writeFileSync } from 'fs';
 import { join } from 'path';
 import { projectEnv } from './test-project.utils';
 
+// the rule that reports an invalid color depends on the Stylelint version
+const INVALID_COLOR_RULES =
+  /color-no-invalid-hex|declaration-property-value-no-unknown/;
+
 export function assertGeneratedGuardrails(directory: string) {
   expect(
     execFileSync('git', ['config', '--get', 'core.hooksPath'], {
@@ -27,7 +31,7 @@ export function assertGeneratedGuardrails(directory: string) {
       env: projectEnv(),
     });
     expect(result.status).not.toBe(0);
-    expect(result.stdout + result.stderr).toContain('color-no-invalid-hex');
+    expect(result.stdout + result.stderr).toMatch(INVALID_COLOR_RULES);
   } finally {
     rmSync(invalidStyle);
   }

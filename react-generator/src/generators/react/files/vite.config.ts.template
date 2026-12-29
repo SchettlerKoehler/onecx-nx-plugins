@@ -89,7 +89,7 @@ const createPlugins = (mode: string) => [
 const serverConfig = {
   host: '0.0.0.0',
   port: 4200,
-  hmr: false,
+  hmr: process.env.ONECX_HMR === 'true',
   headers: {
     Allow: 'GET, POST, PUT, DELETE, PATCH, OPTIONS',
     'Access-Control-Allow-Origin': '*',

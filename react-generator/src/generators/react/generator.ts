@@ -32,7 +32,7 @@ import { addSecurityOverrides } from './utils/security-overrides.utils';
 import { addReactDependencies, NX_VERSION } from './utils/dependencies.utils';
 import { finishApp } from './finish-app';
 import { adaptTsConfig } from './utils/ts-config.utils';
-import { removeReplacedNxFiles } from './utils/nx-files.utils';
+import { adaptNxApplication } from './utils/nx-files.utils';
 
 const PARAMETERS: GeneratorParameter<ReactGeneratorSchema>[] = [
   {
@@ -110,7 +110,7 @@ export async function reactGenerator(
   tree.delete(`${directory}/src/app/app.module.css`);
 
   tree.delete(`${directory}/src/app/nx-welcome.tsx`);
-  removeReplacedNxFiles(tree);
+  adaptNxApplication(tree, appNames.applicationName);
 
   generateFiles(
     tree,

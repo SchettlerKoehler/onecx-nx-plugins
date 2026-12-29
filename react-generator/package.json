@@ -30,8 +30,5 @@
   "generators": "./generators.json",
   "publishConfig": {
     "access": "public"
-  },
-  "overrides": {
-    "minimatch@^9.0.0": "9.0.9"
   }
 }
