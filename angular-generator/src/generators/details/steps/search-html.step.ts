@@ -27,11 +27,7 @@ export class SearchHTMLStep implements GeneratorStep<SearchGeneratorSchema> {
     const find = '<ocx-interactive-data-view';
 
     const replaceWith = `<ocx-interactive-data-view \n (viewItem)="details($event)"
-      ${
-        options.standalone
-          ? ''
-          : `viewPermission="${resourceConstantName}#VIEW"`
-      }`;
+      viewPermission="${resourceConstantName}#VIEW"`;
 
     safeReplace(
       `Add view event and permission to ${resourceClassName}SearchComponent HTML`,

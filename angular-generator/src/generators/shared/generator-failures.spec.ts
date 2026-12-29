@@ -137,6 +137,24 @@ it('given a standalone app, when a search is generated without a flag, then the 
   );
 });
 
+it('given a standalone app, when row actions are added, then each has a permission', async () => {
+  const tree = await app('standalone-ngrx');
+
+  await searchGenerator(tree, searchOptions('books', 'Book'));
+  await detailsGenerator(tree, detailsOptions);
+  await createUpdateGenerator(tree, searchOptions('books', 'Book'));
+  await deleteGenerator(tree, searchOptions('books', 'Book'));
+
+  // The result list hides a row action that has no permission.
+  const html = tree.read(
+    'src/app/books/pages/book-search/book-search.component.html',
+    'utf8'
+  );
+  expect(html).toContain('viewPermission="BOOK#VIEW"');
+  expect(html).toContain('editPermission="BOOK#EDIT"');
+  expect(html).toContain('deletePermission="BOOK#DELETE"');
+});
+
 it('given a resource in kebab case, when pages are generated, then code uses its class name', async () => {
   const tree = await app();
   const options = searchOptions('books', 'line-item');
