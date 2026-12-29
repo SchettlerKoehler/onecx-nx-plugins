@@ -2,18 +2,20 @@ import {
   formatFiles,
   generateFiles,
   GeneratorCallback,
-  installPackagesTask,
   joinPathFragments,
   names,
   readJson,
   Tree,
 } from '@nx/devkit';
-import { execSync } from 'child_process';
 import * as ora from 'ora';
 
 import { GeneratorProcessor } from '../shared/generator.utils';
 import { assertFeatureExists } from '../shared/assert-feature-exists';
 import { generateNewFiles } from '../shared/generate-new-files';
+import {
+  addPostGenerationTools,
+  runPostGeneration,
+} from '../shared/post-generation';
 import processParams, {
   GeneratorParameter,
 } from '../shared/parameters.utils';
@@ -129,37 +131,11 @@ export async function pageGenerator(
   generatorProcessor.addStep(new GeneralPermissionsStep());
   await generatorProcessor.run(tree, options, spinner, true);
 
+  addPostGenerationTools(tree);
   await formatFiles(tree);
   spinner.succeed('React page generator scaffold is ready.');
 
-  return () => {
-    let cmd = '';
-
-    function log(command: string) {
-      console.log('');
-      console.log('generate react page ==> ' + command);
-    }
-
-    installPackagesTask(tree);
-
-    const files = tree
-      .listChanges()
-      .map((c) => c.path)
-      .filter((p) => p.endsWith('.ts') || p.endsWith('.tsx'))
-      .join(' ');
-
-    if (!files) {
-      return;
-    }
-
-    cmd = 'npx --yes organize-imports-cli ';
-    log(cmd);
-    execSync(cmd + files, { cwd: tree.root, stdio: 'inherit' });
-
-    cmd = 'npx prettier --write ';
-    log(cmd);
-    execSync(cmd + files, { cwd: tree.root, stdio: 'inherit' });
-  };
+  return () => runPostGeneration(tree, 'generate react page');
 }
 
 export default pageGenerator;

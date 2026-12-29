@@ -1,5 +1,5 @@
 /** @jest-environment node */
-import { readJson, Tree, visitNotIgnoredFiles } from '@nx/devkit';
+import { readJson, Tree, updateJson, visitNotIgnoredFiles } from '@nx/devkit';
 import { createTreeWithEmptyWorkspace } from '@nx/devkit/testing';
 import { posix } from 'path';
 import * as ts from 'typescript';
@@ -431,6 +431,77 @@ describe('react-page', () => {
 });
 
 describe('react app', () => {
+  it('given a generated app, when installed, then no override contradicts a dependency', async () => {
+    const tree = await createApp({ stateManagement: 'zustand' });
+    await feature(tree);
+    await details(tree);
+
+    const pkg = readJson(tree, 'package.json');
+    const direct = { ...pkg.dependencies, ...pkg.devDependencies };
+    const contradictions = Object.keys(pkg.overrides).filter(
+      (name) => direct[name] && direct[name] !== pkg.overrides[name]
+    );
+    expect(contradictions).toEqual([]);
+  });
+
+  // the plugin depends on an older Nx, which would otherwise be installed too
+  it('given a generated app, when installed, then every Nx package of the plugin uses the version of the app', async () => {
+    const tree = await createApp();
+
+    const { overrides, devDependencies } = readJson(tree, 'package.json');
+
+    const nx = Object.keys(overrides).filter((name) => name.startsWith('@nx/'));
+    expect(nx.sort()).toEqual(
+      ['devkit', 'eslint', 'eslint-plugin', 'js', 'react', 'vite', 'web'].map(
+        (name) => `@nx/${name}`
+      )
+    );
+    expect(new Set(nx.map((name) => overrides[name]))).toEqual(
+      new Set([devDependencies.nx])
+    );
+  });
+
+  it('given a newer axios in the app, when a search is added, then the override follows it', async () => {
+    const tree = await createApp();
+    await feature(tree);
+    updateJson(tree, 'package.json', (pkg) => {
+      pkg.dependencies.axios = '^1.99.0';
+      return pkg;
+    });
+
+    await search(tree);
+
+    const pkg = readJson(tree, 'package.json');
+    expect(pkg.overrides.axios).toBe('^1.99.0');
+  });
+
+  it.each([
+    ['README.md', 'copilot'],
+    ['AGENTS.md', 'copilot'],
+    ['AGENTS.md', 'none'],
+  ] as const)(
+    'given %s for %s, when read, then it says to change the override with Nx, axios or vitest',
+    async (file, aiTool) => {
+      const tree = await createApp({ aiTool });
+
+      expect(read(tree, file)).toMatch(
+        /version of .*`@nx\/\*`, `axios` or `vitest`.*`overrides`/
+      );
+    }
+  );
+
+  // css-what 6 and domutils 3 have advisories; only these two ask for them
+  it('given a generated app, when installed, then svgo and css-select get the patched CSS packages', async () => {
+    const tree = await createApp();
+
+    const { overrides } = readJson(tree, 'package.json');
+
+    expect(overrides).toMatchObject({
+      svgo: { 'css-what': '^8.1.0' },
+      'css-select': { 'css-what': '^8.1.0', domutils: '^4.1.0' },
+    });
+  });
+
   it('given tailwind, when the stylesheet is read, then its imports come first', async () => {
     const tree = await createApp({ styles: 'tailwind' });
 
