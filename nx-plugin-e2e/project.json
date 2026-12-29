@@ -6,6 +6,7 @@
   "implicitDependencies": [
     "generator-utils",
     "angular-generator",
+    "react-generator",
     "create-workspace"
   ],
   "targets": {

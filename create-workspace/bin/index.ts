@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 
 import { createWorkspace } from 'create-nx-workspace';
-import { createWorkspace as createReactWorkspace } from 'create-nx-workspace-react';
 import { readFileSync, existsSync } from 'fs';
 import { execFileSync } from 'child_process';
 import { resolve } from 'path';
@@ -107,10 +106,7 @@ async function runPreset(
     ...(inCurrentFolder ? { skipGit: true } : {}),
   } as const;
   const preset = `${resolvePlugin(flavor)}@${presetVersion}`;
-  const generate = () =>
-    flavor === 'react'
-      ? createReactWorkspace(preset, workspaceOptions)
-      : createWorkspace(preset, workspaceOptions);
+  const generate = () => createWorkspace(preset, workspaceOptions);
 
   if (inCurrentFolder) return createInCurrentFolder(name, generate);
   return (await generate()).directory;

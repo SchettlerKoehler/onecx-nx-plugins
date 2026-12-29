@@ -1,5 +1,4 @@
 import { createWorkspace } from 'create-nx-workspace';
-import { createWorkspace as createReactWorkspace } from 'create-nx-workspace-react';
 import {
   mkdirSync,
   mkdtempSync,
@@ -25,7 +24,6 @@ export const GENERATED = {
 };
 
 export const nx = createWorkspace as jest.Mock;
-export const reactNx = createReactWorkspace as jest.Mock;
 
 /** The current folder of the running test. */
 export let folder: string;
@@ -55,7 +53,6 @@ export function useEmptyFolder(): void {
     folder = realpathSync(mkdtempSync(join(tmpdir(), 'current-folder-')));
     process.chdir(folder);
     nx.mockImplementation(generates());
-    reactNx.mockImplementation(generates());
   });
   afterEach(() => {
     process.chdir(originalDirectory);

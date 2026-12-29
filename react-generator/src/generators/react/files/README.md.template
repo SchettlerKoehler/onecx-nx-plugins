@@ -30,8 +30,7 @@ src/
 │   │   └── openapi-bff.yaml   # BFF OpenAPI spec
 │   └── env.json               # Runtime environment config
 ├── environments/
-│   ├── environment.ts          # Development config
-│   └── environment.prod.ts     # Production config
+│   └── environment.ts     # Build-time config
 ├── i18n/
 │   └── sources/               # Translation files (en, de)
 ├── pages/                     # Page components

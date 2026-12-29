@@ -8,8 +8,7 @@
     "url": "git+https://github.com/onecx/onecx-nx-plugins.git"
   },
   "dependencies": {
-    "create-nx-workspace": "24.1.1",
-    "create-nx-workspace-react": "npm:create-nx-workspace@19.8.14",
+    "create-nx-workspace": "24.2.1",
     "tslib": "^2.3.0"
   },
   "type": "commonjs",

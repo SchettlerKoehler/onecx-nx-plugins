@@ -36,7 +36,7 @@ Run `nx test angular-generator` to execute the unit tests via [Jest](https://jes
 
 ## Local Rspack smoke test
 
-Generated Angular 22 workspaces use Nx 24.1.1, which supports Angular 22.2+ without
+Generated Angular 22 workspaces use Nx 24.2.1, which supports Angular 22.2+ without
 Angular peer overrides or `legacy-peer-deps`. `src/...` imports are mapped in
 TypeScript, Rspack, and Jest without the deprecated `baseUrl` option.
 Build/serve, Jest, and ESLint targets are inferred from their configuration files.

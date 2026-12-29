@@ -1,0 +1,65 @@
+import { execFileSync, spawnSync } from 'child_process';
+import { readdirSync, readFileSync, rmSync, writeFileSync } from 'fs';
+import { join } from 'path';
+import {
+  createTestProject,
+  projectEnv,
+  readResolvedTestProject,
+} from './test-project.utils';
+
+const projectName = 'react-project';
+
+describe('react app', () => {
+  let projectDirectory: string;
+
+  function build() {
+    return spawnSync('npm', ['run', 'build'], {
+      cwd: projectDirectory,
+      encoding: 'utf8',
+      env: projectEnv(),
+    });
+  }
+
+  beforeAll(() => {
+    projectDirectory = createTestProject('react', projectName);
+  }, 900_000);
+
+  it('given a generated app, when Nx resolves it, then it has every target with its outputs', () => {
+    const { name } = JSON.parse(
+      readFileSync(join(projectDirectory, 'project.json'), 'utf8')
+    );
+
+    const { targets } = readResolvedTestProject(projectDirectory, name);
+
+    expect(Object.keys(targets)).toEqual(
+      expect.arrayContaining(['build', 'serve', 'test', 'lint', 'typecheck'])
+    );
+    expect(targets.build.outputs).toEqual([`{projectRoot}/dist/${name}`]);
+    expect(targets.test.outputs).toEqual([`{projectRoot}/coverage/${name}`]);
+  }, 120_000);
+
+  it('given a generated app, when it is built and tested, then both pass and the build is a production one', () => {
+    execFileSync('npm', ['run', 'test:ci'], {
+      cwd: projectDirectory,
+      stdio: 'inherit',
+      env: projectEnv(),
+    });
+
+    const result = build();
+
+    expect(result.status).toBe(0);
+  }, 600_000);
+
+  it('given a type error, when the app is built, then the build fails', () => {
+    const invalid = join(projectDirectory, 'src/type-error.ts');
+    writeFileSync(invalid, "export const count: number = 'one';\n");
+    try {
+      const result = build();
+
+      expect(result.status).not.toBe(0);
+      expect(result.stdout + result.stderr).toContain('TS2322');
+    } finally {
+      rmSync(invalid);
+    }
+  }, 300_000);
+});

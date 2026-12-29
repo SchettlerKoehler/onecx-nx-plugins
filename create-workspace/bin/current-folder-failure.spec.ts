@@ -14,7 +14,6 @@ import {
 import { main } from './index';
 
 jest.mock('create-nx-workspace', () => ({ createWorkspace: jest.fn() }));
-jest.mock('create-nx-workspace-react', () => ({ createWorkspace: jest.fn() }));
 jest.mock('child_process', () => ({ execFileSync: jest.fn() }));
 /** Real file system; renaming and deleting can be made to fail like on Windows. */
 jest.mock('fs', () => {

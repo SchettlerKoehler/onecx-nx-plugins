@@ -1,6 +1,5 @@
 /** @jest-environment node */
 import { createWorkspace } from 'create-nx-workspace';
-import { createWorkspace as createReactWorkspace } from 'create-nx-workspace-react';
 import { execFileSync } from 'child_process';
 import { mkdirSync, readlinkSync, symlinkSync } from 'fs';
 import { join } from 'path';
@@ -16,21 +15,15 @@ import {
 import { main } from './index';
 
 jest.mock('create-nx-workspace', () => ({ createWorkspace: jest.fn() }));
-jest.mock('create-nx-workspace-react', () => ({ createWorkspace: jest.fn() }));
 jest.mock('child_process', () => ({ execFileSync: jest.fn() }));
 
 beforeEach(() => jest.resetAllMocks());
 useEmptyFolder();
 
 describe('workspace in the current folder', () => {
-  it.each([
-    ['angular', createWorkspace],
-    ['ngrx', createWorkspace],
-    ['standalone-ngrx', createWorkspace],
-    ['react', createReactWorkspace],
-  ])(
+  it.each(['angular', 'ngrx', 'standalone-ngrx', 'react'])(
     'given an empty folder, when %s is created with --directory=., then the files are directly in it',
-    async (flavor, create) => {
+    async (flavor) => {
       await main([flavor, 'orders', '--directory=.']);
 
       expect(entries()).toEqual([
@@ -44,7 +37,7 @@ describe('workspace in the current folder', () => {
         'package.json',
       ]);
       expect(read('apps/orders-ui/project.json')).toContain('orders-ui');
-      expect(create).toHaveBeenCalledWith(
+      expect(createWorkspace).toHaveBeenCalledWith(
         expect.any(String),
         expect.objectContaining({ name: 'orders', skipGit: true })
       );
