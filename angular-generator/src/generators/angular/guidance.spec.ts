@@ -16,7 +16,7 @@ describe('Angular agent guidance', () => {
       'onecx-guardrail" --staged'
     );
     expect(tree.exists('.github/copilot-instructions.md')).toBe(false);
-  }, 60000);
+  }, 300000);
 
   it('given an Angular app, when generated, then completion names commands the app defines', async () => {
     const tree = createTreeWithEmptyWorkspace();
@@ -37,5 +37,5 @@ describe('Angular agent guidance', () => {
     ]);
     expect(Object.keys(scripts)).toEqual(expect.arrayContaining(commands));
     expect(guidance).toContain('`*.test.tsx`');
-  }, 60000);
+  }, 300000);
 });

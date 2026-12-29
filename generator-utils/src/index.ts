@@ -5,5 +5,7 @@ export * from './lib/yaml';
 export * from './lib/safeReplace';
 export * from './lib/repository-guardrails';
 export * from './lib/errors';
+export * from './lib/ci/ci-provider';
+export * from './lib/ci/configure-ci';
 export * from './lib/helm/helm.utils';
 export * from './lib/openapi/models/openapi-default.model';

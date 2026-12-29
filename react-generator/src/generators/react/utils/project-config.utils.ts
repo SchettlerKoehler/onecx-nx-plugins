@@ -2,12 +2,13 @@ import {
   NxJsonConfiguration,
   readNxJson,
   readProjectConfiguration,
+  TargetConfiguration,
   updateNxJson,
   Tree,
   updateProjectConfiguration,
 } from '@nx/devkit';
 import { ReactGeneratorSchema } from '../schema';
-import { applicationNames } from '@onecx/generator-utils';
+import { applicationNames, CiProvider } from '@onecx/generator-utils';
 
 /** Keeps the test defaults of `nx.json` on the executor that the app uses. */
 function renameTargetDefault(nxJson: NxJsonConfiguration) {
@@ -17,6 +18,14 @@ function renameTargetDefault(nxJson: NxJsonConfiguration) {
     delete defaults['@nx/vite:test'];
   }
   return nxJson;
+}
+
+/** The executor option wins over `vite.config.ts`, so CI sets the directory here. */
+function useVitestExecutor(test: TargetConfiguration, ci: CiProvider) {
+  test.executor = '@nx/vitest:test';
+  if (ci !== 'none') {
+    test.options = { ...test.options, reportsDirectory: 'reports/coverage' };
+  }
 }
 
 export function adaptProjectConfiguration(
@@ -64,7 +73,7 @@ export function adaptProjectConfiguration(
       ],
     },
   };
-  config.targets['test'].executor = '@nx/vitest:test';
+  useVitestExecutor(config.targets['test'], options.ci);
   updateProjectConfiguration(tree, projectName, config);
   updateNxJson(tree, renameTargetDefault(readNxJson(tree)));
 }

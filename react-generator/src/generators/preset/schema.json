@@ -19,6 +19,12 @@
       },
       "x-prompt": "What flavor would you like to use?"
     },
+    "ci": {
+      "type": "string",
+      "description": "CI pipeline to generate for the new repository",
+      "enum": ["none", "github", "gitlab"],
+      "default": "none"
+    },
     "name": {
       "type": "string",
       "description": "",

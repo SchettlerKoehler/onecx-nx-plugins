@@ -106,9 +106,14 @@ const testConfig = {
   globals: true,
   testTimeout: 10000,
   environment: "jsdom" as const,
-  setupFiles: "./src/setupTests.ts",
+  setupFiles: "./src/setupTests.ts",<% if (ci === 'github') { %>
+  reporters: [
+    "default",
+    ["vitest-sonar-reporter", { outputFile: "reports/sonarqube_report.xml" }],
+  ],<% } %><% if (ci === 'gitlab') { %>
+  reporters: ["default", ["junit", { outputFile: "reports/junit.xml" }]],<% } %>
   coverage: {
-    reporter: ["text", "html", "cobertura"],
+    reporter: ["text", "html", "cobertura"<% if (ci !== 'none') { %>, "lcov"<% } %>],
     all: true,
     include: ["src/**/*.{ts,tsx}"],
     exclude: [

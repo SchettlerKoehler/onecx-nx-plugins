@@ -22,7 +22,7 @@ The React generator supports different templates and configurations. The creatio
 .Generate the React UI App with following commands
 [source,bash]
 ----
-npx <namespace>/create-workspace react <product> [--appPrefix=<prefix>]
+npx <namespace>/create-workspace react <product> [--appPrefix=<prefix>] [--ci=<none|github|gitlab>]
 cd <product>
 npm install
 ----
@@ -34,6 +34,7 @@ include::partial$_parameter.adoc[tag=namespace]
 include::partial$_parameter.adoc[tag=flavor]
 include::partial$_parameter.adoc[tag=product]
 include::partial$_parameter.adoc[tag=appPrefix]
+include::partial$_parameter.adoc[tag=ci]
 endif::[]
 
 The generator creates a new directory with the specified product name and sets up the OneCX React UI App according to the chosen template.
@@ -78,6 +79,8 @@ Direct generator usage also supports the option:
 ----
 nx g @onecx/react-generator:react orders --appPrefix=acme --non-interactive
 ----
+
+The `--ci` option adds a xref:documentation:onecx-nx-plugins:continuous-integration.adoc[CI pipeline] to the new repository.
 
 Next step may xref:./create-feature.adoc[create a feature module].
 

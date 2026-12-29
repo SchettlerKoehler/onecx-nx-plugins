@@ -1,5 +1,4 @@
 import {
-  addDependenciesToPackageJson,
   formatFiles,
   generateFiles,
   GeneratorCallback,
@@ -7,12 +6,11 @@ import {
   names,
   Tree,
 } from '@nx/devkit';
-import { execSync } from 'child_process';
 import * as ora from 'ora';
 
 import processParams, { GeneratorParameter } from '../shared/parameters.utils';
 import { GeneratorProcessor } from '../shared/generator.utils';
-import { ReactGeneratorSchema } from './schema';
+import type { ReactGeneratorSchema } from './schema';
 import { GeneralOpenAPIStep } from './steps/general-openapi.step';
 import { StylesStep } from './steps/styles.step';
 import { AIStep } from './steps/ai.step';
@@ -20,6 +18,8 @@ import { StateManagementStep } from './steps/state-management.step';
 import {
   configurePreCommit,
   configureQualityChecks,
+  configureCi,
+  parseCiProvider,
   applicationNames,
 } from '@onecx/generator-utils';
 import {
@@ -29,6 +29,8 @@ import {
 } from './utils/package-json.utils';
 import { addPostGenerationTools } from '../shared/post-generation';
 import { addSecurityOverrides } from './utils/security-overrides.utils';
+import { addReactDependencies, NX_VERSION } from './utils/dependencies.utils';
+import { finishApp } from './finish-app';
 import { adaptTsConfig } from './utils/ts-config.utils';
 import { adaptProjectConfiguration } from './utils/project-config.utils';
 
@@ -75,6 +77,7 @@ export async function reactGenerator(
       console.log('generate react ==> ' + command);
     }
   }
+  options.ci = parseCiProvider(options.ci);
   const parameters = await processParams<ReactGeneratorSchema>(
     PARAMETERS,
     options
@@ -136,80 +139,11 @@ export async function reactGenerator(
     joinPathFragments(__dirname, '../pre-commit-validation/files-upstream')
   );
 
-  const oneCXLibVersion = '^8.12.0';
-  const reactVersion = '^19.0.0';
-  const nxVersion = '22.7.12';
-
-  addDependenciesToPackageJson(
-    tree,
-    {
-      '@onecx/accelerator': oneCXLibVersion,
-      '@onecx/react-utils': oneCXLibVersion,
-      '@onecx/react-remote-components': oneCXLibVersion,
-      '@onecx/react-integration-interface': oneCXLibVersion,
-      '@onecx/react-webcomponents': oneCXLibVersion,
-      '@onecx/react-auth': oneCXLibVersion,
-      '@onecx/integration-interface': oneCXLibVersion,
-      '@r2wc/react-to-web-component': '^2.1.1',
-      react: reactVersion,
-      'react-dom': reactVersion,
-      'react-router': '^7.13.0',
-      'react-i18next': '16.5.4',
-      i18next: '^26.3.4',
-      primereact: '^10.9.7',
-      primeicons: '^7.0.0',
-      primeflex: '^4.0.0',
-      // 2.0.3 has an XSS advisory
-      quill: '2.0.2',
-      'chart.js': '^4.5.0',
-      '@tanstack/react-query': '^5.62.0',
-    },
-    {
-      '@nx/vite': nxVersion,
-      '@nx/eslint': nxVersion,
-      '@nx/eslint-plugin': nxVersion,
-      '@nx/react': nxVersion,
-      '@nx/js': nxVersion,
-      '@nx/web': nxVersion,
-      '@nx/workspace': nxVersion,
-      '@openapitools/openapi-generator-cli': '^2.16.3',
-      '@swc-node/register': '~1.11.1',
-      '@swc/cli': '~0.8.2',
-      '@swc/core': '^1.15.8',
-      '@swc/helpers': '~0.5.11',
-      '@vitejs/plugin-react': '^5.1.1',
-      '@vitest/ui': '^4.1.7',
-      '@eslint/js': '^8.57.1',
-      eslint: '^9.8.0',
-      'eslint-config-prettier': '^10.0.0',
-      'eslint-plugin-import': '2.31.0',
-      'eslint-plugin-prettier': '^5.2.1',
-      'eslint-plugin-jsx-a11y': '^6.10.0',
-      'eslint-plugin-react': '^7.37.0',
-      'eslint-plugin-react-hooks': '^5.0.0',
-      nx: nxVersion,
-      prettier: '^3.7.4',
-      'sonar-scanner': '^3.1.0',
-      typescript: '^5.9.3',
-      vite: '^7.1.7',
-      vitest: '^4.1.7',
-      '@vitest/coverage-v8': '^4.1.7',
-      jsdom: '^27.0.1',
-      '@module-federation/vite': '^1.26.3',
-      'vite-plugin-static-copy': '^4.1.0',
-      '@testing-library/dom': '^10.0.0',
-      '@testing-library/jest-dom': '^6.0.0',
-      '@testing-library/react': '^16.0.0',
-      '@types/react': '^19.0.0',
-      '@types/react-dom': '^19.0.0',
-      '@types/node': '^22.0.0',
-      '@types/postcss-import': '^14.0.3',
-      'postcss-import': '^16.1.1',
-    }
-  );
+  addReactDependencies(tree);
 
   addPostGenerationTools(tree);
-  addSecurityOverrides(tree, nxVersion);
+  configureCi(tree, { provider: options.ci, framework: 'react' });
+  addSecurityOverrides(tree, NX_VERSION);
 
   // npm 10 crashes without a lockfile if a peer pulls another vitest version
   overrideWithDirectDependency(tree, 'vitest');
@@ -221,32 +155,7 @@ export async function reactGenerator(
 
   spinner.succeed();
 
-  return async () => {
-    await applicationGeneratorCallback();
-
-    const dirsToClean = ['.vscode', 'apps', 'libs'].filter((d) =>
-      tree.exists(d)
-    );
-    if (dirsToClean.length > 0) {
-      const cmd = `rm -rf ${dirsToClean.join(' ')}`;
-      log(cmd);
-      execSync(cmd, { cwd: tree.root, stdio: 'inherit' });
-    }
-
-    if (tree.exists('.gitignore.org')) {
-      const cmd = 'mv -f .gitignore.org .gitignore';
-      log(cmd);
-      execSync(cmd, { cwd: tree.root, stdio: 'inherit' });
-    }
-
-    const cmd = 'npm run apigen ';
-    log(cmd);
-    execSync(cmd, { cwd: tree.root, stdio: 'inherit' });
-
-    const prettierCmd = 'npm run format';
-    log(prettierCmd);
-    execSync(prettierCmd, { cwd: tree.root, stdio: 'inherit' });
-  };
+  return () => finishApp(tree, applicationGeneratorCallback, log);
 }
 
 export default reactGenerator;
