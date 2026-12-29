@@ -220,6 +220,6 @@ function acceleratorSupplies(source: ts.SourceFile, symbol: string): boolean {
 
 function getGeneratedEffects(context: SearchEffectsContext): string {
   return deleteEffects.replace(/\{\{(\w+)\}\}/g, (_match, key: string) => {
-    return context[key as keyof SearchEffectsContext] ?? '';
+    return context[key as keyof SearchEffectsContext];
   });
 }

@@ -147,7 +147,7 @@ function updateLegacyImports(
 
 function renderSpecs(context: SearchEffectsSpecContext): string {
   return deleteSpecs.replace(/\{\{(\w+)\}\}/g, (_match, key: string) => {
-    return context[key as keyof SearchEffectsSpecContext] ?? '';
+    return context[key as keyof SearchEffectsSpecContext];
   });
 }
 

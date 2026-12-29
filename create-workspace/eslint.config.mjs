@@ -24,7 +24,11 @@ const eslintConfig = [
       '@nx/dependency-checks': [
         'error',
         {
-          ignoredFiles: ['{projectRoot}/eslint.config.{js,cjs,mjs}'],
+          ignoredFiles: [
+            '{projectRoot}/eslint.config.{js,cjs,mjs}',
+            // Test infrastructure, not shipped.
+            '{projectRoot}/jest.shebang-transform.js',
+          ],
         },
       ],
     },

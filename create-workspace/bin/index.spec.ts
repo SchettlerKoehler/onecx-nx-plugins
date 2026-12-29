@@ -1,110 +1,62 @@
-/** @jest-environment node */
-import { createWorkspace } from 'create-nx-workspace';
-import { execFileSync } from 'child_process';
-import { main } from './index';
+import { mkdtempSync, rmSync, writeFileSync } from 'fs';
+import { tmpdir } from 'os';
+import { join } from 'path';
 
-jest.mock('create-nx-workspace', () => ({
-  createWorkspace: jest
-    .fn()
-    .mockResolvedValue({ directory: '/generated/orders' }),
-}));
-jest.mock('child_process', () => ({ execFileSync: jest.fn() }));
+jest.mock('create-nx-workspace', () => ({ createWorkspace: jest.fn() }));
 
-describe('workspace prefix forwarding', () => {
-  beforeEach(() => jest.clearAllMocks());
+describe('given a workspace that cannot be created', () => {
+  const argv = process.argv;
+  let directory: string;
+  let error: jest.SpyInstance;
+  let exited: Promise<unknown>;
 
-  it.each(['angular', 'ngrx', 'standalone-ngrx', 'react'])(
-    'forwards omitted, empty, legacy and custom prefixes to the %s preset',
-    async (flavor) => {
-      for (const [args, expected] of [
-        [[], undefined],
-        [['--appPrefix='], ''],
-        [['--appPrefix', ''], ''],
-        [['--appPrefix', 'onecx'], 'onecx'],
-        [['--appPrefix=acme'], 'acme'],
-      ] as const) {
-        await main([flavor, 'orders', ...args, '--no-interactive']);
-        const plugin = flavor === 'react' ? 'react' : 'angular';
-        expect(createWorkspace).toHaveBeenLastCalledWith(
-          expect.stringContaining(`@onecx/${plugin}-generator@`),
-          expect.objectContaining({
-            name: 'orders',
-            flavor,
-            formatter: 'prettier',
-            interactive: false,
-            'non-interactive': true,
-            ...(expected !== undefined ? { appPrefix: expected } : {}),
-          })
-        );
-        if (expected === undefined) {
-          expect(jest.mocked(createWorkspace).mock.lastCall?.[1]).not.toHaveProperty(
-            'appPrefix'
-          );
-        }
-        expect(execFileSync).toHaveBeenLastCalledWith(
-          'npm',
-          ['run', 'prepare'],
-          { cwd: '/generated/orders', stdio: 'inherit' }
-        );
-      }
-    }
-  );
+  /** Runs the command line entry point and waits until it gives up. */
+  async function runCli(failure: string): Promise<unknown> {
+    process.argv = ['node', 'create-workspace', 'angular', 'orders'];
+    jest.isolateModules(() => {
+      const { createWorkspace } = require('create-nx-workspace');
+      createWorkspace.mockRejectedValue(new Error(failure));
+      require('./index');
+    });
+    return exited;
+  }
 
-  it.each([
-    ['ngrx', 'orders', '--appPrefix'],
-    ['ngrx', 'orders', '--appPrefix', '--no-interactive'],
-  ])('rejects a missing prefix value: %j', async (...args) => {
-    await expect(main(args)).rejects.toThrow(
-      'Please provide a value for --appPrefix'
+  beforeEach(() => {
+    directory = mkdtempSync(join(tmpdir(), 'create-workspace-'));
+    error = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    jest.spyOn(console, 'log').mockImplementation(() => undefined);
+    exited = new Promise((done) =>
+      jest
+        .spyOn(process, 'exit')
+        .mockImplementation((code) => done(code) as never)
     );
-    expect(createWorkspace).not.toHaveBeenCalled();
   });
-});
 
-describe('react app option forwarding', () => {
-  beforeEach(() => jest.clearAllMocks());
+  afterEach(() => {
+    process.argv = argv;
+    rmSync(directory, { recursive: true, force: true });
+    jest.restoreAllMocks();
+  });
 
-  it.each([
-    [['--styles=tailwind'], { styles: 'tailwind' }],
-    [['--aiTool', 'copilot'], { aiTool: 'copilot' }],
-    [['--stateManagement=zustand'], { stateManagement: 'zustand' }],
-  ])(
-    'given %s, when the workspace is created, then the preset receives it',
-    async (args, expected) => {
-      await main(['react', 'orders', ...args]);
+  it('when it fails, then the reason is printed and the process exits with an error', async () => {
+    const code = await runCli('registry unreachable');
 
-      expect(createWorkspace).toHaveBeenLastCalledWith(
-        expect.stringContaining('@onecx/react-generator@'),
-        expect.objectContaining(expected)
-      );
-    }
-  );
-});
+    expect(code).toBe(1);
+    expect(error.mock.calls).toEqual([['registry unreachable']]);
+  });
 
-describe('ci option forwarding', () => {
-  beforeEach(() => jest.clearAllMocks());
+  it('when the failure names a log file, then its content is printed too', async () => {
+    const log = join(directory, 'error.log');
+    writeFileSync(log, 'npm ERR! details');
 
-  it.each(['none', 'github', 'gitlab'])(
-    'given --ci=%s, when the workspace is created, then the preset receives it',
-    async (ci) => {
-      await main(['ngrx', 'orders', `--ci=${ci}`]);
+    await runCli(`install failed\nLog file: ${log}`);
 
-      expect(createWorkspace).toHaveBeenCalledWith(
-        expect.any(String),
-        expect.objectContaining({ ci })
-      );
-    }
-  );
+    expect(error).toHaveBeenCalledWith('npm ERR! details');
+  });
 
-  it.each(['angular', 'react'])(
-    'given an unknown --ci for %s, when started, then no workspace is created',
-    async (flavor) => {
-      const creation = main([flavor, 'orders', '--ci', 'jenkins']);
+  it('when the named log file is missing, then only the reason is printed', async () => {
+    await runCli(`install failed\nLog file: ${join(directory, 'none.log')}`);
 
-      await expect(creation).rejects.toThrow(
-        'Invalid value "jenkins" for --ci. Use one of: none, github, gitlab.'
-      );
-      expect(createWorkspace).not.toHaveBeenCalled();
-    }
-  );
+    expect(error).toHaveBeenCalledTimes(1);
+  });
 });

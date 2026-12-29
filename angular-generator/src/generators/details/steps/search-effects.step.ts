@@ -135,6 +135,6 @@ function renderNavigation(
   context: NavigationContext
 ): string {
   return template.replace(/\{\{(\w+)\}\}/g, (_match, key: string) => {
-    return context[key as keyof NavigationContext] ?? '';
+    return context[key as keyof NavigationContext];
   });
 }

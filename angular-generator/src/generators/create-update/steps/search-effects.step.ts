@@ -169,7 +169,7 @@ function supplied(source: ts.SourceFile, symbol: string): boolean {
 function getGeneratedEffects(context: SearchEffectsContext): string {
   return createUpdateEffectsTemplate
     .replace(/\{\{(\w+)\}\}/g, (_match, key: string) => {
-      return context[key as keyof SearchEffectsContext] ?? '';
+      return context[key as keyof SearchEffectsContext];
     })
     .replace(
       '@@createRequestPropertyName@@',
