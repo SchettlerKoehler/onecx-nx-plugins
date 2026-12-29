@@ -1,5 +1,6 @@
 import { joinPathFragments, Tree, visitNotIgnoredFiles } from '@nx/devkit';
 import { posix } from 'path';
+import { parse } from 'yaml';
 import type { CreateUpdateGeneratorSchema } from '../create-update/schema';
 import type { DetailsGeneratorSchema } from '../details/schema';
 import type { FeatureGeneratorSchema } from '../feature/schema';
@@ -22,6 +23,11 @@ export function snapshot(tree: Tree): Record<string, string> {
     files[path] = tree.read(path, 'utf8') ?? '';
   });
   return files;
+}
+
+export function entitySchema(tree: Tree, resource: string): unknown {
+  const contract = tree.read('src/assets/api/openapi-bff.yaml', 'utf8') ?? '';
+  return parse(contract).components.schemas[resource];
 }
 
 export function filesWithGeneratorFailure(tree: Tree): string[] {

@@ -1,4 +1,5 @@
 import { Tree, joinPathFragments, names } from '@nx/devkit';
+import { addProblemDetailSchemas } from '../../shared/openapi/problem-detail.schemas';
 import { GeneratorStep } from '../../shared/generator.utils';
 import { DetailsGeneratorSchema } from '../schema';
 import { COMMENT_KEY, OpenAPIUtil } from '../../shared/openapi/openapi.utils';
@@ -160,7 +161,7 @@ export class GeneralOpenAPIStep implements GeneratorStep<DetailsGeneratorSchema>
 
     apiUtil.schemas().set(resource, {
       type: 'object',
-      required: ['id', 'modificationCount'],
+      required: ['id'],
       properties: {
         modificationCount: {
           type: 'integer',
@@ -173,53 +174,7 @@ export class GeneralOpenAPIStep implements GeneratorStep<DetailsGeneratorSchema>
       },
     });
 
-    apiUtil.schemas().set('ProblemDetailResponse', {
-      type: 'object',
-      properties: {
-        errorCode: {
-          type: 'string',
-        },
-        detail: {
-          type: 'string',
-        },
-        params: {
-          type: 'array',
-          items: {
-            $ref: '#/components/schemas/ProblemDetailParam',
-          },
-        },
-        invalidParams: {
-          type: 'array',
-          items: {
-            $ref: '#/components/schemas/ProblemDetailInvalidParam',
-          },
-        },
-      },
-    });
-
-    apiUtil.schemas().set('ProblemDetailParam', {
-      type: 'object',
-      properties: {
-        key: {
-          type: 'string',
-        },
-        value: {
-          type: 'string',
-        },
-      },
-    });
-
-    apiUtil.schemas().set('ProblemDetailInvalidParam', {
-      type: 'object',
-      properties: {
-        name: {
-          type: 'string',
-        },
-        message: {
-          type: 'string',
-        },
-      },
-    });
+    addProblemDetailSchemas(apiUtil);
 
     apiUtil.schemas().set(getResponseName, {
       type: 'object',

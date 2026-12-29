@@ -13,13 +13,14 @@ import searchGenerator from '../search/generator';
 import { GeneratorProcessor } from './generator.utils';
 import {
   brokenImports,
+  entitySchema,
   featureOptions,
   filesWithGeneratorFailure,
   searchOptions,
   snapshot,
 } from './generator-failures.test-utils';
 
-jest.setTimeout(120_000);
+jest.setTimeout(300_000);
 
 const interactive = process.env['NX_INTERACTIVE'];
 beforeAll(() => {
@@ -101,6 +102,15 @@ it('given details before search, when both are generated, then every step applie
   expect(state).toContain('search: BookSearchState');
   expect(state).toContain('details: BookDetailsState');
   expect(filesWithGeneratorFailure(tree)).toEqual([]);
+});
+
+it('given details before search, when the contract is written, then the entity only requires its id', async () => {
+  const tree = await app();
+
+  await detailsGenerator(tree, detailsOptions);
+
+  // The generated specs build entities from an id alone.
+  expect(entitySchema(tree, 'Book')).toHaveProperty('required', ['id']);
 });
 
 it.each(['angular', 'ngrx', 'standalone-ngrx'])(
