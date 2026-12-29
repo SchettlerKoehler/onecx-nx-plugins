@@ -38,3 +38,13 @@ function expectInstallableNgrx(tree: Tree, packageCount: number): void {
     expect([name, range]).toEqual([name, PUBLISHED_NGRX_RANGE]);
   }
 }
+
+it('given the builder schematics, when dependencies are declared, then only patch updates are allowed', () => {
+  const tree = createTreeWithEmptyWorkspace();
+
+  addGeneratorDependencies(tree, { name: 'test-app', standalone: false });
+
+  expect(
+    readJson(tree, 'package.json').devDependencies['@schematics/angular']
+  ).toBe('~22.2.3');
+});

@@ -5,6 +5,10 @@ import { GeneratorStep } from '../../shared/generator.utils';
 import { SearchGeneratorSchema } from '../../search/schema';
 import { ensureRowListGridDataImport } from '../../search/steps/row-list-grid-data-import';
 import { ensureSpecImport } from '../../shared/spec-import';
+import {
+  isAlreadyGenerated,
+  searchPageFile,
+} from '../../shared/already-generated';
 
 function createDetailsTestSnippet(resourcePropertyName: string): string {
   return `
@@ -31,15 +35,22 @@ function appendDetailsTest(
     `Add details effect tests to search effects spec file. Look for the marker comment '// <<SPEC-EXTENSIONS-MARKER-!!!-DO-NOT-REMOVE-!!!>>' in ${filePath} and insert the test code above it.`,
     filePath,
     ['// <<SPEC-EXTENSIONS-MARKER-!!!-DO-NOT-REMOVE-!!!>>'],
-    [
-      snippetEscaped +
-        '  // <<SPEC-EXTENSIONS-MARKER-!!!-DO-NOT-REMOVE-!!!>>',
-    ],
+    [snippetEscaped + '  // <<SPEC-EXTENSIONS-MARKER-!!!-DO-NOT-REMOVE-!!!>>'],
     tree
   );
 }
 
-export class SearchComponentTestsStep implements GeneratorStep<SearchGeneratorSchema> {
+export class SearchComponentTestsStep
+  implements GeneratorStep<SearchGeneratorSchema>
+{
+  isApplied(tree: Tree, options: SearchGeneratorSchema): boolean {
+    return isAlreadyGenerated(
+      tree,
+      searchPageFile(options, 'component.spec.ts'),
+      'component.details(row)'
+    );
+  }
+
   process(tree: Tree, options: SearchGeneratorSchema): void {
     const featureFileName = names(options.featureName).fileName;
     const resourceFileName = names(options.resource).fileName;

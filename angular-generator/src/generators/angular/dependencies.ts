@@ -100,7 +100,7 @@ function buildDependencies(): Record<string, string> {
     '@types/node': '^22.12.0',
     '@openapitools/openapi-generator-cli': '^2.16.3',
     'ngx-translate-testing': '^7.0.0',
-    '@schematics/angular': ANGULAR_VERSION.substring(1),
+    '@schematics/angular': `~${ANGULAR_VERSION.substring(1)}`,
     '@swc-node/register': '~1.11.1',
     '@swc/core': '~1.15.8',
     ...familyDependencies(

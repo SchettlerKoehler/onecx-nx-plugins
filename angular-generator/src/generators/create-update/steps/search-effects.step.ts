@@ -9,6 +9,10 @@ import {
 } from '../../shared/search-effects-imports';
 import { CreateUpdateGeneratorSchema } from '../schema';
 import { createUpdateEffectsTemplate } from './search-effects-template';
+import {
+  isAlreadyGenerated,
+  searchPageFile,
+} from '../../shared/already-generated';
 
 /** Module specifier the generated request types are imported under. */
 const generatedModule = 'src/app/shared/generated';
@@ -35,12 +39,23 @@ interface SearchEffectsContext {
 export class SearchEffectsStep
   implements GeneratorStep<CreateUpdateGeneratorSchema>
 {
+  isApplied(tree: Tree, options: CreateUpdateGeneratorSchema): boolean {
+    return isAlreadyGenerated(
+      tree,
+      searchPageFile(options, 'effects.ts'),
+      'refreshSearchAfterCreateUpdate$'
+    );
+  }
+
   process(tree: Tree, options: CreateUpdateGeneratorSchema): void {
     const context = getContext(options);
     const filePath = getEffectsPath(context);
     const content = tree.read(filePath, 'utf8') ?? '';
     const find = [/^/, 'searchByUrl$'];
-    const replaceWith = [getImports(content, context), getGeneratedEffects(context)];
+    const replaceWith = [
+      getImports(content, context),
+      getGeneratedEffects(context),
+    ];
 
     if (!content.includes('inject(PortalDialogService)')) {
       find.push('private readonly actions$ = inject(Actions)');
@@ -64,7 +79,9 @@ export class SearchEffectsStep
   }
 }
 
-function getContext(options: CreateUpdateGeneratorSchema): SearchEffectsContext {
+function getContext(
+  options: CreateUpdateGeneratorSchema
+): SearchEffectsContext {
   return {
     featureFileName: names(options.featureName).fileName,
     resourceFileName: names(options.resource).fileName,
@@ -82,10 +99,7 @@ function getEffectsPath(context: SearchEffectsContext): string {
   return `src/app/${context.featureFileName}/pages/${context.resourceFileName}-search/${context.resourceFileName}-search.effects.ts`;
 }
 
-function getImports(
-  content: string,
-  context: SearchEffectsContext
-): string {
+function getImports(content: string, context: SearchEffectsContext): string {
   const source = parse(content);
   const dialogImport = content.includes('inject(PortalDialogService)')
     ? ''
@@ -114,7 +128,9 @@ function getRequestImport(
     context.updateRequestName,
   ].filter((symbol) => !supplied.has(symbol));
   return missing.length
-    ? `import type {\n        ${missing.join(',\n        ')},\n      } from '${generatedModule}';`
+    ? `import type {\n        ${missing.join(
+        ',\n        '
+      )},\n      } from '${generatedModule}';`
     : '';
 }
 
@@ -155,5 +171,8 @@ function getGeneratedEffects(context: SearchEffectsContext): string {
     .replace(/\{\{(\w+)\}\}/g, (_match, key: string) => {
       return context[key as keyof SearchEffectsContext] ?? '';
     })
-    .replace('@@createRequestPropertyName@@', context.createRequestPropertyName);
+    .replace(
+      '@@createRequestPropertyName@@',
+      context.createRequestPropertyName
+    );
 }

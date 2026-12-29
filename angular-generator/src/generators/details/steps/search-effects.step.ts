@@ -3,6 +3,10 @@ import { Tree, names } from '@nx/devkit';
 import { safeReplace } from '@onecx/generator-utils';
 import { GeneratorStep } from '../../shared/generator.utils';
 import { SearchGeneratorSchema } from '../../search/schema';
+import {
+  isAlreadyGenerated,
+  searchPageFile,
+} from '../../shared/already-generated';
 
 interface NavigationContext {
   filePath: string;
@@ -45,6 +49,14 @@ const inlineNavigation = `navigateToOrderDetailsPage$ = createEffect(
         searchByUrl$`;
 
 export class SearchEffectsStep implements GeneratorStep<SearchGeneratorSchema> {
+  isApplied(tree: Tree, options: SearchGeneratorSchema): boolean {
+    return isAlreadyGenerated(
+      tree,
+      searchPageFile(options, 'effects.ts'),
+      'navigateToOrderDetailsPage$'
+    );
+  }
+
   process(tree: Tree, options: SearchGeneratorSchema): void {
     const context = getNavigationContext(options);
     if (tree.exists(context.navigationPath)) {

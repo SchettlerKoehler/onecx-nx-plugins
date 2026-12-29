@@ -8,6 +8,10 @@ import {
   suppliedSymbols,
 } from '../../shared/search-effects-imports';
 import { DeleteGeneratorSchema } from '../schema';
+import {
+  isAlreadyGenerated,
+  searchPageFile,
+} from '../../shared/already-generated';
 
 const iconsModule = '@openng/optimus-ui/api';
 
@@ -103,12 +107,23 @@ const deleteEffects = `
       searchByUrl$`;
 
 export class SearchEffectsStep implements GeneratorStep<DeleteGeneratorSchema> {
+  isApplied(tree: Tree, options: DeleteGeneratorSchema): boolean {
+    return isAlreadyGenerated(
+      tree,
+      searchPageFile(options, 'effects.ts'),
+      'refreshSearchAfterDelete$'
+    );
+  }
+
   process(tree: Tree, options: DeleteGeneratorSchema): void {
     const context = getContext(options);
     const filePath = getEffectsPath(context);
     const content = tree.read(filePath, 'utf8') ?? '';
     const find = [/^/, 'searchByUrl$'];
-    const replaceWith = [getImports(content, context), getGeneratedEffects(context)];
+    const replaceWith = [
+      getImports(content, context),
+      getGeneratedEffects(context),
+    ];
 
     if (!content.includes('inject(PortalDialogService)')) {
       find.push('private readonly actions$ = inject(Actions)');
