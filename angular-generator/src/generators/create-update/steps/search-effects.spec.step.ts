@@ -22,7 +22,7 @@ interface LegacyImportsContext extends SearchEffectsSpecContext {
 
 const createUpdateSpecs = `
       describe('refreshSearchAfterCreateUpdate$', () => {
-        it('should dispatch ResultsLoadingFailed when search after create/update fails', (done) => {
+        it('given a failing search, when results refresh after saving, then a loading failure is dispatched', (done) => {
           const mockError = 'Refresh search failed';
 
           store.overrideSelector({{resourcePropertyName}}SearchSelectors.selectCriteria, {});
@@ -44,7 +44,7 @@ const createUpdateSpecs = `
           store.refreshState();
         });
 
-        it('should dispatch updateSucceeded and show a success message when update succeeds', (done) => {
+        it('given a confirmed edit, when the update succeeds, then success is dispatched and shown', (done) => {
           const dialog = { button: 'primary', result: { ...item } };
 
           portalDialogService.openDialog.mockReturnValue(of(dialog) as never);
@@ -60,7 +60,7 @@ const createUpdateSpecs = `
           actions$.next({{resourcePropertyName}}SearchActions.edit{{resourceClassName}}ButtonClicked({ id: 'test-123' }));
         });
 
-        it('should dispatch updateCancelled and not call the service when dialog is cancelled', (done) => {
+        it('given an edit dialog, when it is cancelled, then the update is cancelled without a service call', (done) => {
 
           portalDialogService.openDialog.mockReturnValue(of({ button: 'secondary', result: null }) as never);
 
@@ -74,7 +74,7 @@ const createUpdateSpecs = `
           actions$.next({{resourcePropertyName}}SearchActions.edit{{resourceClassName}}ButtonClicked({ id: 'test-123' }));
         });
 
-        it('should dispatch updateFailed and show an error message when API update call fails', (done) => {
+        it('given a confirmed edit, when the update call fails, then failure is dispatched and shown', (done) => {
           const dialog = { button: 'primary', result: { ...item } };
           portalDialogService.openDialog.mockReturnValue(of(dialog) as never);
           {{resourcePropertyName}}Service.update{{resourceClassName}}ById.mockReturnValue(throwError(() => 'Update failed'));
@@ -89,7 +89,7 @@ const createUpdateSpecs = `
           actions$.next({{resourcePropertyName}}SearchActions.edit{{resourceClassName}}ButtonClicked({ id: 'test-123' }));
         });
 
-        it('should dispatch updateFailed when dialog confirms but returns no result', (done) => {
+        it('given a confirmed edit dialog, when it returns no result, then an update failure is dispatched', (done) => {
           portalDialogService.openDialog.mockReturnValue(of({ button: 'primary', result: undefined }) as never);
 
           effects.editButtonClicked$.pipe(take(1)).subscribe((action) => {
@@ -104,7 +104,7 @@ const createUpdateSpecs = `
       });
 
       describe('createButtonClicked$', () => {
-        it('should dispatch createSucceeded and show a success message when creation succeeds', (done) => {
+        it('given a confirmed create dialog, when creation succeeds, then success is dispatched and shown', (done) => {
           const dialog = { button: 'primary', result: { name: 'New' } };
           portalDialogService.openDialog.mockReturnValue(of(dialog) as never);
           {{resourcePropertyName}}Service.create{{resourceClassName}}.mockReturnValue(of({}) as never);
@@ -118,7 +118,7 @@ const createUpdateSpecs = `
           actions$.next({{resourcePropertyName}}SearchActions.create{{resourceClassName}}ButtonClicked());
         });
 
-        it('should dispatch createCancelled and not call the service when dialog is cancelled', (done) => {
+        it('given a create dialog, when it is cancelled, then creation is cancelled without a service call', (done) => {
           portalDialogService.openDialog.mockReturnValue(of({ button: 'secondary', result: { name: 'x' } }) as never);
 
           effects.createButtonClicked$.pipe(take(1)).subscribe((action) => {
@@ -130,7 +130,7 @@ const createUpdateSpecs = `
           actions$.next({{resourcePropertyName}}SearchActions.create{{resourceClassName}}ButtonClicked());
         });
 
-        it('should dispatch createFailed when dialog confirms but returns no result', (done) => {
+        it('given a confirmed create dialog, when it returns no result, then a creation failure is dispatched', (done) => {
           portalDialogService.openDialog.mockReturnValue(of({ button: 'primary', result: undefined }) as never);
 
           effects.createButtonClicked$.pipe(take(1)).subscribe((action) => {
@@ -142,7 +142,7 @@ const createUpdateSpecs = `
           actions$.next({{resourcePropertyName}}SearchActions.create{{resourceClassName}}ButtonClicked());
         });
 
-        it('should dispatch createFailed and show an error message when API create call fails', (done) => {
+        it('given a confirmed create dialog, when the create call fails, then failure is dispatched and shown', (done) => {
           const dialog = { button: 'primary', result: { name: 'New' } };
           portalDialogService.openDialog.mockReturnValue(of(dialog) as never);
           {{resourcePropertyName}}Service.create{{resourceClassName}}.mockReturnValue(throwError(() => 'API Error'));

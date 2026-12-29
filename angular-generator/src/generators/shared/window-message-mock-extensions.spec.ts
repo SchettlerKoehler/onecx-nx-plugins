@@ -66,7 +66,7 @@ function assertDeleteStepRunsTwice(): void {
   step.process(tree, searchOptions);
   step.process(tree, searchOptions);
   assertInsertedOnce(
-    "it('should dispatch deleteBookButtonClicked on delete(row)', () => {",
+    "it('given a result row, when it is deleted, then deleting that row is requested', () => {",
     readTreeFile(tree, searchPath)
   );
 }
@@ -79,11 +79,11 @@ function assertCreateUpdateStepRunsTwice(): void {
   step.process(tree, searchOptions);
   const source = readTreeFile(tree, searchPath);
   assertInsertedOnce(
-    "it('should dispatch editBookButtonClicked action on item edit click', async () => {",
+    "it('given a result row, when its edit button is clicked, then editing that row is requested', async () => {",
     source
   );
   assertInsertedOnce(
-    "it('should dispatch createBookButtonClicked action on create click', async () => {",
+    "it('given the search page, when create is clicked, then creation is requested', async () => {",
     source
   );
   assertNoGeneratorDirectives(source);
@@ -117,15 +117,15 @@ function assertImportsStaySingleAfterSecondRun(): void {
 
 function assertSearchTestsInsertedOnce(source: string): void {
   assertInsertedOnce(
-    "it('should dispatch editBookButtonClicked action on item edit click', async () => {",
+    "it('given a result row, when its edit button is clicked, then editing that row is requested', async () => {",
     source
   );
   assertInsertedOnce(
-    "it('should dispatch createBookButtonClicked action on create click', async () => {",
+    "it('given the search page, when create is clicked, then creation is requested', async () => {",
     source
   );
   assertInsertedOnce(
-    "it('should dispatch deleteBookButtonClicked on delete(row)', () => {",
+    "it('given a result row, when it is deleted, then deleting that row is requested', () => {",
     source
   );
   assertNoGeneratorDirectives(source);
@@ -201,8 +201,8 @@ function createSearchSteps(): GeneratorStep<typeof searchOptions>[] {
   ] as GeneratorStep<typeof searchOptions>[];
 }
 
-// The details step has no idempotency guard yet (tracked separately), so the
-// double-run scenarios exercise only the two search-tests steps.
+// The details step is skipped by its generator on a rerun rather than guarding
+// itself, so the double-run scenarios exercise only the two search-tests steps.
 function createSearchTestsSteps(): GeneratorStep<typeof searchOptions>[] {
   return [
     new CreateUpdateSearchTestsStep(),

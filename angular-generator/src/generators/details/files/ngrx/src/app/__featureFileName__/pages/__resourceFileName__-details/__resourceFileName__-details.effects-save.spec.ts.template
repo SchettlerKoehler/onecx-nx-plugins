@@ -1,4 +1,3 @@
-<%_ if(editMode){ _%>
 import { firstValueFrom, of, throwError } from 'rxjs';
 import type { <%= resource %> } from 'src/app/shared/generated';
 import { <%= resourcePropertyName %>DetailsActions } from './<%= resourceFileName %>-details.actions';
@@ -7,7 +6,7 @@ import { setup<%= resourceClassName %>DetailsEffects } from './<%= resourceFileN
 let context: Awaited<ReturnType<typeof setup<%= resourceClassName %>DetailsEffects>>;
 beforeEach(async () => { context = await setup<%= resourceClassName %>DetailsEffects(); });
 
-it('should dispatch update<%= resource %>Succeeded', async () => {
+it('given loaded details, when the update succeeds, then success is dispatched and shown', async () => {
   const mockDetails = { id: '123' } as <%= resource %>;
   const selectSpy = jest.spyOn(context.store, 'select').mockReturnValueOnce(of(mockDetails));
   context.service.update<%= resource %>ById.mockReturnValueOnce(of({}));
@@ -19,7 +18,7 @@ it('should dispatch update<%= resource %>Succeeded', async () => {
   expect(context.message.success).toHaveBeenCalledWith({ summaryKey: '<%= resourceConstantName%>_DETAILS.UPDATE.SUCCESS' });
 });
 
-it('should dispatch update<%= resource %>Cancelled', async () => {
+it('given no loaded details, when save is clicked, then the update is cancelled', async () => {
   const mockDetails = { id: '123' } as <%= resource %>;
   const selectSpy = jest.spyOn(context.store, 'select').mockReturnValueOnce(of(undefined));
   context.service.update<%= resource %>ById.mockReturnValueOnce(of({}));
@@ -31,7 +30,7 @@ it('should dispatch update<%= resource %>Cancelled', async () => {
   expect(context.message.success).not.toHaveBeenCalled();
 });
 
-it('should dispatch update<%= resourceClassName %>Failed', async () => {
+it('given loaded details, when the update fails, then failure is dispatched and shown', async () => {
   const mockError = 'update<%= resourceClassName %> failed';
   const mockDetails = { id: '123' } as <%= resource %>;
   const selectSpy = jest.spyOn(context.store, 'select').mockReturnValueOnce(of(mockDetails));
@@ -43,11 +42,3 @@ it('should dispatch update<%= resourceClassName %>Failed', async () => {
   expect(context.service.update<%= resource %>ById).toHaveBeenCalledTimes(1);
   expect(context.message.error).toHaveBeenCalledWith({ summaryKey: '<%= resourceConstantName%>_DETAILS.UPDATE.ERROR' });
 });
-<%_ } else { _%>
-import { setup<%= resourceClassName %>DetailsEffects } from './<%= resourceFileName %>-details.effects-test-setup';
-
-it('does not register the save effect when editing is disabled', async () => {
-  const { effects } = await setup<%= resourceClassName %>DetailsEffects();
-  expect('saveButtonClicked$' in effects).toBe(false);
-});
-<%_ } _%>

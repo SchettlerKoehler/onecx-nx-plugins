@@ -34,7 +34,8 @@ export function syncSearchParams(actions$: Actions, store: Store, navigation: { 
   );
 }
 
-export function searchOnNavigation(actions$: Actions, store: Store, router: Router, search: (criteria: SearchCriteria) => Observable<Action>) {
+export function searchOnNavigation(actions$: Actions, navigation: { store: Store; router: Router }, search: (criteria: SearchCriteria) => Observable<Action>) {
+  const { store, router } = navigation;
   return actions$.pipe(
     ofType(routerNavigatedAction),
     filterForNavigatedTo(router, <%= resourceClassName %>SearchComponent),

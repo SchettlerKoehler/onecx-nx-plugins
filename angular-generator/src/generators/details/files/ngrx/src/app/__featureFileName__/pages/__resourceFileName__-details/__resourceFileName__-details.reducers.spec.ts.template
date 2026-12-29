@@ -2,7 +2,7 @@ import { <%= resourcePropertyName %>DetailsActions } from './<%= resourceFileNam
 import { <%= resourcePropertyName %>DetailsReducer, initialState } from './<%= resourceFileName %>-details.reducers';
 
 describe('<%= resourcePropertyName %>DetailsReducer loading', () => {
-  it('should set details on <%= resourcePropertyName %>DetailsReceived', () => {
+  it('given a state, when details are received, then they are stored', () => {
     const details = { id: '1' };
     const action = <%= resourcePropertyName %>DetailsActions.<%= resourcePropertyName %>DetailsReceived({
       details,
@@ -17,7 +17,7 @@ describe('<%= resourcePropertyName %>DetailsReducer loading', () => {
     });
   });
 
-  it('should handle <%= resourcePropertyName %>DetailsLoadingFailed action', () => {
+  it('given a state, when loading fails, then the failure is stored', () => {
     const action = <%= resourcePropertyName %>DetailsActions.<%= resourcePropertyName %>DetailsLoadingFailed({
       error: null,
     });
@@ -31,7 +31,7 @@ describe('<%= resourcePropertyName %>DetailsReducer loading', () => {
     });
   });
 
-  it('should handle navigatedToDetailsPage action', () => {
+  it('given a state, when the page is opened, then loading is shown', () => {
     const action = <%= resourcePropertyName %>DetailsActions.navigatedToDetailsPage({ id: '1' });
     const nextState = <%= resourcePropertyName %>DetailsReducer(initialState, action);
 
@@ -44,7 +44,7 @@ describe('<%= resourcePropertyName %>DetailsReducer loading', () => {
 
 <%_ if(editMode){ _%>
 describe('<%= resourcePropertyName %>DetailsReducer entering edit mode', () => {
-  it('should set editMode true on editButtonClicked', () => {
+  it('given view mode, when edit is clicked, then edit mode starts', () => {
     const action = <%= resourcePropertyName %>DetailsActions.editButtonClicked();
     const nextState = <%= resourcePropertyName %>DetailsReducer(initialState, action);
 
@@ -54,7 +54,7 @@ describe('<%= resourcePropertyName %>DetailsReducer entering edit mode', () => {
     });
   });
 
-  it('should set isSubmitting true on saveButtonClicked', () => {
+  it('given edit mode, when save is clicked, then submitting is shown', () => {
     const details = { id: '1' };
     const action = <%= resourcePropertyName %>DetailsActions.saveButtonClicked({ details });
     const nextState = <%= resourcePropertyName %>DetailsReducer(initialState, action);
@@ -68,7 +68,7 @@ describe('<%= resourcePropertyName %>DetailsReducer entering edit mode', () => {
 });
 
 describe('<%= resourcePropertyName %>DetailsReducer cancelling edit', () => {
-  it('should set editMode false on cancelEditConfirmClicked', () => {
+  it('given edit mode, when cancelling is confirmed, then view mode returns', () => {
     const newState = { ...initialState, editMode: true };
     const action = <%= resourcePropertyName %>DetailsActions.cancelEditConfirmClicked();
     const nextState = <%= resourcePropertyName %>DetailsReducer(newState, action);
@@ -79,7 +79,7 @@ describe('<%= resourcePropertyName %>DetailsReducer cancelling edit', () => {
     });
   });
 
-  it('should set editMode false on cancelEditNotDirty', () => {
+  it('given an unchanged form, when editing is cancelled, then view mode returns', () => {
     const newState = { ...initialState, editMode: true };
     const action = <%= resourcePropertyName %>DetailsActions.cancelEditNotDirty();
     const nextState = <%= resourcePropertyName %>DetailsReducer(newState, action);
@@ -90,7 +90,7 @@ describe('<%= resourcePropertyName %>DetailsReducer cancelling edit', () => {
     });
   });
 
-  it('should set editMode false on update<%= resourceClassName %>Cancelled', () => {
+  it('given edit mode, when the update is cancelled, then view mode returns', () => {
     const newState = { ...initialState, editMode: true };
     const action = <%= resourcePropertyName %>DetailsActions.update<%= resourceClassName %>Cancelled();
     const nextState = <%= resourcePropertyName %>DetailsReducer(newState, action);
@@ -104,7 +104,7 @@ describe('<%= resourcePropertyName %>DetailsReducer cancelling edit', () => {
 });
 
 describe('<%= resourcePropertyName %>DetailsReducer update outcome', () => {
-  it('should set editMode false on update<%= resourceClassName %>Succeeded', () => {
+  it('given edit mode, when the update succeeds, then view mode returns', () => {
     const newState = { ...initialState, editMode: true };
     const action = <%= resourcePropertyName %>DetailsActions.update<%= resourceClassName %>Succeeded();
     const nextState = <%= resourcePropertyName %>DetailsReducer(newState, action);
@@ -115,7 +115,7 @@ describe('<%= resourcePropertyName %>DetailsReducer update outcome', () => {
     });
   });
 
-  it('should handle update<%= resourceClassName %>Failed action', () => {
+  it('given a submitted form, when the update fails, then submitting ends', () => {
     const newState = { ...initialState, isSubmitting: true };
     const action = <%= resourcePropertyName %>DetailsActions.update<%= resourceClassName %>Failed({
       error: null,

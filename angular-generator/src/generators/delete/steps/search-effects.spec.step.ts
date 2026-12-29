@@ -21,7 +21,7 @@ interface LegacyImportsContext extends SearchEffectsSpecContext {
 
 const deleteSpecs = `
       describe('refreshSearchAfterDelete$', () => {
-        it('should dispatch ResultsLoadingFailed when refresh search after delete fails', (done) => {
+        it('given a failing search, when results refresh after deleting, then a loading failure is dispatched', (done) => {
           const mockError = 'Refresh search after delete failed'
           store.overrideSelector({{resourcePropertyName}}SearchSelectors.selectCriteria, { changeMe: 'x' })
           {{resourcePropertyName}}Service.search{{resourceClassName}}Items.mockReturnValueOnce(throwError(() => mockError))
@@ -40,9 +40,9 @@ const deleteSpecs = `
           store.refreshState()
         })
 
-        it('should delete the item and show a success message when the user confirms the dialog', (done) => {
+        it('given a confirmation dialog, when the user confirms, then the item is deleted and success is shown', (done) => {
           portalDialogService.openDialog.mockReturnValue(of({ button: 'primary', result: null }) as never)
-          {{resourcePropertyName}}Service.delete{{resourceClassName}}ById.mockReturnValue(of({}) as any)
+          {{resourcePropertyName}}Service.delete{{resourceClassName}}ById.mockReturnValue(of({}) as never)
           effects.deleteButtonClicked$.pipe(take(1)).subscribe((action) => {
             expect(action.type).toBe({{resourcePropertyName}}SearchActions.delete{{resourceClassName}}Succeeded.type)
             expect(messageService.success).toHaveBeenCalled()
@@ -52,7 +52,7 @@ const deleteSpecs = `
           actions$.next({{resourcePropertyName}}SearchActions.delete{{resourceClassName}}ButtonClicked({ id: 'test-123' }))
         })
 
-        it('should dispatch deleteCancelled and not call the service when the user cancels the dialog', (done) => {
+        it('given a confirmation dialog, when the user cancels, then deletion is cancelled without a service call', (done) => {
           portalDialogService.openDialog.mockReturnValue(of({ button: 'secondary', result: null }) as never)
           effects.deleteButtonClicked$.pipe(take(1)).subscribe((action) => {
             expect(action.type).toBe({{resourcePropertyName}}SearchActions.delete{{resourceClassName}}Cancelled.type)
@@ -62,7 +62,7 @@ const deleteSpecs = `
           actions$.next({{resourcePropertyName}}SearchActions.delete{{resourceClassName}}ButtonClicked({ id: 'test-123' }))
         })
 
-        it('should dispatch deleteFailed and show an error message when the API call fails', (done) => {
+        it('given a confirmed deletion, when the API call fails, then failure is dispatched and shown', (done) => {
           portalDialogService.openDialog.mockReturnValue(of({ button: 'primary', result: null }) as never)
           {{resourcePropertyName}}Service.delete{{resourceClassName}}ById.mockReturnValue(throwError(() => 'Delete failed'))
           effects.deleteButtonClicked$.pipe(take(1)).subscribe((action) => {
@@ -73,7 +73,7 @@ const deleteSpecs = `
           actions$.next({{resourcePropertyName}}SearchActions.delete{{resourceClassName}}ButtonClicked({ id: 'test-123' }))
         })
 
-        it('should throw an error when attempting to delete a non‑existing item', (done) => {
+        it('given an unknown item, when its deletion is confirmed, then an error is raised', (done) => {
           store.overrideSelector({{resourcePropertyName}}SearchSelectors.selectResults, [{ id: 'other' }])
           store.refreshState()
           portalDialogService.openDialog.mockReturnValue(of({ button: 'primary', result: null }) as never)

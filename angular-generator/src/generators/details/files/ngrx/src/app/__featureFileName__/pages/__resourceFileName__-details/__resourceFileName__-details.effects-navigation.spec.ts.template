@@ -8,7 +8,7 @@ import { setup<%= resourceClassName %>DetailsEffects } from './<%= resourceFileN
 let context: Awaited<ReturnType<typeof setup<%= resourceClassName %>DetailsEffects>>;
 beforeEach(async () => { context = await setup<%= resourceClassName %>DetailsEffects(); });
 
-it('should dispatch navigatedToDetailsPage with the route id', async () => {
+it('given a route id, when the page is opened, then navigation with the id is dispatched', async () => {
   const selectSpy = jest.spyOn(context.store, 'select').mockReturnValueOnce(of('test-123'));
   context.actions$.next(routerNavigatedAction({ payload: {} as RouterNavigatedPayload<SerializedRouterStateSnapshot> }));
   const action = await firstValueFrom(context.effects.navigatedToDetailsPage$);
@@ -16,7 +16,7 @@ it('should dispatch navigatedToDetailsPage with the route id', async () => {
   expect(selectSpy).toHaveBeenCalledTimes(1);
 });
 
-it('should dispatch backNavigationStarted', async () => {
+it('given a possible back navigation, when back is clicked, then navigation starts', async () => {
   const selectSpy = jest.spyOn(context.store, 'select').mockReturnValueOnce(of(selectBackNavigationPossible));
   context.actions$.next(<%= resourcePropertyName %>DetailsActions.navigateBackButtonClicked());
   const action = await firstValueFrom(context.effects.navigateBack$);
@@ -24,7 +24,7 @@ it('should dispatch backNavigationStarted', async () => {
   expect(selectSpy).toHaveBeenCalledTimes(1);
 });
 
-it('should dispatch backNavigationFailed', async () => {
+it('given no back navigation, when back is clicked, then a failure is dispatched', async () => {
   const selectSpy = jest.spyOn(context.store, 'select').mockReturnValueOnce(of(false));
   context.actions$.next(<%= resourcePropertyName %>DetailsActions.navigateBackButtonClicked());
   const action = await firstValueFrom(context.effects.navigateBack$);

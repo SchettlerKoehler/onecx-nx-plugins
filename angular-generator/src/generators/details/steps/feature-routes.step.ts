@@ -15,7 +15,7 @@ export class FeatureRoutesStep
     return isAlreadyGenerated(
       tree,
       featureFile(options.featureName, 'routes.ts'),
-      `path: 'details/:id', component: ${className}DetailsComponent`
+      `component: ${className}DetailsComponent`
     );
   }
 

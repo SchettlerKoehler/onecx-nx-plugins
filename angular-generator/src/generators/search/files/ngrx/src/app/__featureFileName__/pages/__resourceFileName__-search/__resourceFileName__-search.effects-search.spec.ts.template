@@ -23,7 +23,7 @@ beforeEach(async () => {
   );
 });
 
-it('should dispatch resultsLoadingFailed on search error', (done) => {
+it('given a failing service, when searching, then a loading failure is dispatched', (done) => {
   const mockError = 'Search failed';
   context.service.search<%= apiModelPascal %>Items.mockReturnValueOnce(throwError(() => mockError));
   context.effects.performSearch(mockCriteria).pipe(take(1)).subscribe((action) => {
@@ -33,7 +33,7 @@ it('should dispatch resultsLoadingFailed on search error', (done) => {
   });
 });
 
-it('should convert Date objects in search criteria before calling <%= resourcePropertyName %>Service', (done) => {
+it('given date criteria, when searching, then the service receives ISO strings', (done) => {
   const criteriaWithDate = { ...mockCriteria, startDate: new Date('2023-01-01'), endDate: new Date('2023-12-31') };
   const searchSpy = jest.spyOn(context.service, 'search<%= apiModelPascal %>Items');
   context.effects.performSearch(criteriaWithDate).pipe(take(1)).subscribe(() => {
@@ -45,15 +45,13 @@ it('should convert Date objects in search criteria before calling <%= resourcePr
   });
 });
 
-it('should use latest criteria from store and call performSearch on routerNavigatedAction', (done) => {
+it('given criteria in the store, when navigation completes, then the service is searched with them', (done) => {
   const criteriaFromStore = { changeMe: 'fromStore' };
   context.store.overrideSelector(<%= resourcePropertyName %>SearchSelectors.selectCriteria, criteriaFromStore);
   context.store.refreshState();
-  const markerAction = <%= resourcePropertyName %>SearchActions.<%= resourcePropertyName %>SearchResultsLoadingFailed({ error: null });
-  const performSearchSpy = jest.spyOn(context.effects, 'performSearch').mockReturnValue(of(markerAction));
   context.effects.searchByUrl$.pipe(take(1)).subscribe((action) => {
-    expect(performSearchSpy).toHaveBeenCalledWith(criteriaFromStore);
-    expect(action).toBe(markerAction);
+    expect(context.service.search<%= apiModelPascal %>Items).toHaveBeenCalledWith(expect.objectContaining(criteriaFromStore));
+    expect(action.type).toBe(<%= resourcePropertyName %>SearchActions.<%= resourcePropertyName %>SearchResultsReceived.type);
     done();
   });
   context.actions$.next({ type: routerNavigatedAction.type });

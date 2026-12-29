@@ -23,7 +23,20 @@ while only the builder is pinned.
 
 ## Completion
 
-Run the relevant quality checks using scripts defined by this app's `package.json`; allow configured pre-commit hooks to run.
+Run these commands from the app root, in this order, after your last change:
+
+1. `npm run apigen`
+2. `npm run lint`
+3. `npm run prettier`
+4. `npm run test:ci`
+5. `npm run build`
+
+- A command passes only when it exits with code 0. The task is complete only when all five commands pass.
+- If step 3 fails, run `npm run format`, then start again at step 1.
+- If step 1, 2, 4 or 5 fails, fix the code, then start again at step 1.
+- If the failure is caused by code outside your task, stop. Report the command and its error. Do not report the task as complete.
+- Never edit files in `src/app/shared/generated`; step 1 writes them.
+- Never skip a command, use `--no-verify`, delete or skip a test, change an expected test result only to make it pass, or change lint, test or build configuration.
 
 ## Testing
 
@@ -36,7 +49,7 @@ Run the relevant quality checks using scripts defined by this app's `package.jso
 ## Clean code
 
 - Use meaningful names and focused, single-responsibility functions. Explain non-obvious reasons in comments, not what the code does; document public APIs with TSDoc.
-- New files and functions must meet these limits: 25 non-blank, non-comment lines per function or method (50 in `*.spec.ts` and `*.test.ts` files), 250 lines per file, cyclomatic complexity 10, cognitive complexity 15, nesting depth 3, 5 cases per switch, 3 parameters, and 15 non-type imports per file. Avoid boolean flag parameters, new dependency cycles, and copy-paste.
+- New files and functions must meet these limits: 25 non-blank, non-comment lines per function or method (50 in `*.spec.ts`, `*.test.ts`, `*.spec.tsx` and `*.test.tsx` files), 250 lines per file, cyclomatic complexity 10, cognitive complexity 15, nesting depth 3, 5 cases per switch, 3 parameters, and 15 non-type imports per file. Avoid boolean flag parameters, new dependency cycles, and copy-paste.
 - For existing violations, do not increase an already exceeded metric or newly cross a limit relative to `HEAD` or `.guardrail-baseline.json`. An over-250-line legacy file cannot grow; place new code elsewhere. Improve touched legacy code with behavior-neutral, tested refactoring.
 - Work toward `--strict`: compare strict violations on touched legacy files before and after changes, reduce their count, and fix violations on changed lines, functions, or classes. Pure renames, moves, and import-path-only edits are exempt. Existing strict violations need not all be fixed at once.
 - Resolve ESLint and SonarQube errors and code smells. Fix the design instead of adding suppression comments (such as `eslint-disable`, `@ts-ignore`, `@ts-expect-error`, or `jscpd:ignore`) or changing guardrail configuration or baselines to pass checks.

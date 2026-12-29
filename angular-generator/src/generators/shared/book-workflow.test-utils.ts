@@ -14,7 +14,7 @@ export const bookOptions = {
   updateResponseName: 'UpdateBookResponse',
 };
 
-async function generateBookSearch(tree: Tree): Promise<void> {
+export async function generateBookSearch(tree: Tree): Promise<void> {
   await presetGenerator(tree, { name: 'example', flavor: 'ngrx' });
   await featureGenerator(tree, {
     name: 'books',
@@ -31,14 +31,17 @@ async function generateBookSearch(tree: Tree): Promise<void> {
 }
 
 /** Generates the shared book search, details, and create/update workflow. */
-export async function generateBookWorkflow(tree: Tree): Promise<void> {
+export async function generateBookWorkflow(
+  tree: Tree,
+  details = { editMode: true, allowDelete: true }
+): Promise<void> {
   await generateBookSearch(tree);
   await detailsGenerator(tree, {
     ...bookOptions,
     getResponseName: 'GetBookResponse',
-    editMode: true,
-    allowDelete: true,
+    ...details,
   });
+  if (!details.editMode) return;
   await createUpdateGenerator(tree, {
     ...bookOptions,
     createRequestName: 'CreateBookRequest',

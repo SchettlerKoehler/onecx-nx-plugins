@@ -17,11 +17,11 @@ describe('<%= resourceClassName%>CreateUpdateComponent initialization', () => {
     });
   });
 
-  it('should create', () => {
+  it('given the component setup, when it is created, then it exists', () => {
     expect(fixture.componentInstance).toBeTruthy();
   });
 
-  it('should patch formGroup values from vm.itemToEdit on ngOnInit', () => {
+  it('given an item to edit, when the dialog initializes, then the form shows its values', () => {
     const itemToEdit = { id: '1', changeMe: 'editVal' } as <%= resourceClassName%>;
     fixture.componentRef.setInput('vm', { itemToEdit });
     fixture.componentInstance.ngOnInit();

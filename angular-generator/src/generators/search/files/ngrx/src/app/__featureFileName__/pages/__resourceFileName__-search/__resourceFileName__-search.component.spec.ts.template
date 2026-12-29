@@ -20,8 +20,15 @@ beforeEach(async () => {
   <%= resourcePropertyName %>Search = context.search;
 });
 
-it('should create the component', () => {
+it('given the component setup, when it is created, then it exists', () => {
   expect(component).toBeTruthy();
+});
+
+it('given the rendered page, when its header is read, then no search is requested', async () => {
+  await <%= resourcePropertyName %>Search.getHeader();
+  expect(store.dispatch).not.toHaveBeenCalledWith(
+    expect.objectContaining({ type: <%= resourcePropertyName %>SearchActions.searchButtonClicked.type })
+  );
 });
 
 // <<SPEC-EXTENSIONS-MARKER-!!!-DO-NOT-REMOVE-!!!>>

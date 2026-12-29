@@ -36,7 +36,7 @@ export class <%= resourceClassName %>SearchEffects {
   );
 
   searchByUrl$ = createEffect(() => {
-    return searchOnNavigation(this.actions$, this.store, this.router, (criteria) => this.performSearch(criteria));
+    return searchOnNavigation(this.actions$, { store: this.store, router: this.router }, (criteria) => this.performSearch(criteria));
   });
 
   performSearch(searchCriteria: Record<string, string | number | boolean | Date | undefined>) {

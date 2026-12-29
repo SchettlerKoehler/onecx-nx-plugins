@@ -1,5 +1,6 @@
 import { ColumnType } from '@onecx/angular-accelerator';
 import { select<%= resourceClassName %>SearchViewModel } from './<%= resourceFileName %>-search.selectors';
+import type { <%= resourceClassName %>SearchViewModel } from './<%= resourceFileName %>-search.viewmodel';
 import { base<%= resourceClassName %>SearchViewModel, setupSearchComponent, setupSearchWindow } from './<%= resourceFileName %>-search.component-test-setup';
 
 let context: Awaited<ReturnType<typeof setupSearchComponent>>;
@@ -26,7 +27,7 @@ const columns = [{
   ],
 }];
 
-it('should display chosen column in the diagram', async () => {
+it('given a chosen column, when the chart is shown, then it counts that column', async () => {
   const { component, store, search } = context;
   component.diagramColumnId = 'changeMe';
   store.overrideSelector(select<%= resourceClassName %>SearchViewModel, {
@@ -41,13 +42,11 @@ it('should display chosen column in the diagram', async () => {
   });
   store.refreshState();
   const diagram = await (await search.getDiagram())?.getDiagram();
-  if (diagram) {
-    expect(await diagram.getTotalNumberOfResults()).toBe(3);
-    expect(await diagram.getSumLabel()).toEqual('Total');
-  }
+  expect(await diagram?.getTotalNumberOfResults()).toBe(3);
+  expect(await diagram?.getSumLabel()).toEqual('Total');
 });
 
-it('should display translated empty message when no search results', async () => {
+it('given no results, when the page renders, then a translated empty message is shown', async () => {
   const { store, search, fixture } = context;
   store.overrideSelector(select<%= resourceClassName %>SearchViewModel, {
     ...base<%= resourceClassName %>SearchViewModel,
@@ -57,36 +56,29 @@ it('should display translated empty message when no search results', async () =>
   const interactiveDataView = await search.getSearchResults();
   const dataView = await interactiveDataView.getDataView();
   const dataTable = await dataView.getDataListGrid();
-  if (dataTable) {
-    const rows = await dataTable.getActionButtons('list');
-    expect(rows.length).toBe(0);
-  }
+  expect((await dataTable?.getActionButtons('list')) ?? []).toHaveLength(0);
   expect(fixture.nativeElement.textContent).toContain('No results.');
 });
 
-it('should not display chart when no results or toggled to not visible', async () => {
+it.each([
+  { state: 'there are no results', results: [], chartVisible: true },
+  { state: 'the chart is hidden', results: [{ id: '1', imagePath: '', changeMe: 'val_1' }], chartVisible: false },
+])('given $state, when the page renders, then no chart is shown', async ({ results, chartVisible }) => {
+  expect(await renderDiagram({ results, chartVisible })).toBeNull();
+});
+
+it('given results and a visible chart, when the page renders, then the chart is shown', async () => {
+  const results = [{ id: '1', imagePath: '', changeMe: 'val_1' }];
+  expect(await renderDiagram({ results, chartVisible: true })).toBeTruthy();
+});
+
+async function renderDiagram(shown: Pick<<%= resourceClassName %>SearchViewModel, 'results' | 'chartVisible'>) {
   const { component, store, fixture, search } = context;
   component.diagramColumnId = 'changeMe';
-  const results = [{ id: '1', imagePath: '', changeMe: 'val_1' }];
   store.overrideSelector(select<%= resourceClassName %>SearchViewModel, {
-    ...base<%= resourceClassName %>SearchViewModel, results: [], chartVisible: true, columns,
+    ...base<%= resourceClassName %>SearchViewModel, ...shown, columns,
   });
   store.refreshState();
   fixture.detectChanges();
-  let diagram = await search.getDiagram();
-  expect(diagram).toBeNull();
-  store.overrideSelector(select<%= resourceClassName %>SearchViewModel, {
-    ...base<%= resourceClassName %>SearchViewModel, results, chartVisible: false, columns,
-  });
-  store.refreshState();
-  fixture.detectChanges();
-  diagram = await search.getDiagram();
-  expect(diagram).toBeNull();
-  store.overrideSelector(select<%= resourceClassName %>SearchViewModel, {
-    ...base<%= resourceClassName %>SearchViewModel, results, chartVisible: true, columns,
-  });
-  store.refreshState();
-  fixture.detectChanges();
-  diagram = await search.getDiagram();
-  expect(diagram).toBeTruthy();
-});
+  return search.getDiagram();
+}

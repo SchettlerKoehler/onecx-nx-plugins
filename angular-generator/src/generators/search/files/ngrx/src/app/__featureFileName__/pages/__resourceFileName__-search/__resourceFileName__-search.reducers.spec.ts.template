@@ -9,7 +9,7 @@ import { <%= resourcePropertyName %>SearchActions } from './<%= resourceFileName
 import * as reducers from './<%= resourceFileName %>-search.reducers'
 
 describe('<%= resourcePropertyName %>SearchReducer search criteria', () => {
-  it('should reset results and criteria on resetButtonClicked', () => {
+  it('given results and criteria, when reset is clicked, then both are cleared', () => {
     const preState = { ...reducers.initialState, results: [{ id: '1' }], criteria: { changeMe: 'val' } }
     const action = <%= resourcePropertyName %>SearchActions.resetButtonClicked()
     const nextState = reducers.<%= resourcePropertyName %>SearchReducer(preState, action)
@@ -18,7 +18,7 @@ describe('<%= resourcePropertyName %>SearchReducer search criteria', () => {
     expect(nextState.criteria).toEqual({})
   })
 
-  it('should set searchLoadingIndicator and criteria on searchButtonClicked', () => {
+  it('given criteria, when search is clicked, then they are stored and loading is shown', () => {
     const searchCriteria = { changeMe: 'foo' }
     const action = <%= resourcePropertyName %>SearchActions.searchButtonClicked({ searchCriteria })
     const nextState = reducers.<%= resourcePropertyName %>SearchReducer(reducers.initialState, action)
@@ -30,7 +30,7 @@ describe('<%= resourcePropertyName %>SearchReducer search criteria', () => {
 })
 
 describe('<%= resourcePropertyName %>SearchReducer search results', () => {
-  it('should set results on <%= resourcePropertyName %>SearchResultsReceived', () => {
+  it('given a state, when results are received, then they are stored', () => {
     const stream = [{ id: '1' }, { id: '2' }]
     const action = <%= resourcePropertyName %>SearchActions.<%= resourcePropertyName %>SearchResultsReceived({
       stream,
@@ -44,7 +44,7 @@ describe('<%= resourcePropertyName %>SearchReducer search results', () => {
     expect(nextState.results).toEqual(stream)
   })
 
-  it('should clear results on <%= resourcePropertyName %>SearchResultsLoadingFailed', () => {
+  it('given stored results, when loading fails, then they are cleared', () => {
     const preState = { ...reducers.initialState, results: [{ id: '1' }] }
     const action = <%= resourcePropertyName %>SearchActions.<%= resourcePropertyName %>SearchResultsLoadingFailed({ error: null })
     const nextState = reducers.<%= resourcePropertyName %>SearchReducer(preState, action)
@@ -55,23 +55,20 @@ describe('<%= resourcePropertyName %>SearchReducer search results', () => {
 })
 
 describe('<%= resourcePropertyName %>SearchReducer chart visibility', () => {
-  it('should toggle chartVisible on chartVisibilityToggled', () => {
-    const initialStateWithChartHidden = { ...reducers.initialState, chartVisible: false }
+  it.each([
+    { from: 'hidden', chartVisible: false },
+    { from: 'visible', chartVisible: true }
+  ])('given a $from chart, when its visibility is toggled, then the visibility flips', ({ chartVisible }) => {
     const action = <%= resourcePropertyName %>SearchActions.chartVisibilityToggled()
-    let nextState = reducers.<%= resourcePropertyName %>SearchReducer(initialStateWithChartHidden, action)
+    const nextState = reducers.<%= resourcePropertyName %>SearchReducer({ ...reducers.initialState, chartVisible }, action)
 
-    expect(nextState.chartVisible).toBe(true)
-
-    const stateWithChartVisible = { ...reducers.initialState, chartVisible: true }
-    nextState = reducers.<%= resourcePropertyName %>SearchReducer(stateWithChartVisible, action)
-
-    expect(nextState.chartVisible).toBe(false)
+    expect(nextState.chartVisible).toBe(!chartVisible)
   })
 
 })
 
 describe('<%= resourcePropertyName %>SearchReducer data view state', () => {
-  it('should update resultComponentState when resultComponentStateChanged', () => {
+  it('given a state, when the result view changes, then its state is updated', () => {
     const newComponentState: InteractiveDataViewComponentState = {}
     const action = <%= resourcePropertyName %>SearchActions.resultComponentStateChanged(newComponentState)
     const nextState = reducers.<%= resourcePropertyName %>SearchReducer(reducers.initialState, action)
@@ -80,7 +77,7 @@ describe('<%= resourcePropertyName %>SearchReducer data view state', () => {
     expect(nextState).not.toBe(reducers.initialState)
   })
 
-  it('should update searchHeaderComponentState when searchHeaderComponentStateChanged', () => {
+  it('given a state, when the search header changes, then its state is updated', () => {
     const newHeaderState: SearchHeaderComponentState = {
       activeViewMode: 'basic',
       selectedSearchConfig: 'config1'
@@ -88,35 +85,29 @@ describe('<%= resourcePropertyName %>SearchReducer data view state', () => {
     const action = <%= resourcePropertyName %>SearchActions.searchHeaderComponentStateChanged(newHeaderState)
     const nextState = reducers.<%= resourcePropertyName %>SearchReducer(reducers.initialState, action)
 
-    expect(nextState.searchHeaderComponentState).toBeDefined()
-    if (nextState.searchHeaderComponentState) {
-      expect(nextState.searchHeaderComponentState.activeViewMode).toBe('basic')
-      expect(nextState.searchHeaderComponentState.selectedSearchConfig).toBe('config1')
-    }
+    expect(nextState.searchHeaderComponentState?.activeViewMode).toBe('basic')
+    expect(nextState.searchHeaderComponentState?.selectedSearchConfig).toBe('config1')
     expect(nextState).not.toBe(reducers.initialState)
   })
 
 })
 
 describe('<%= resourcePropertyName %>SearchReducer diagram state', () => {
-  it('should update diagramComponentState when diagramComponentStateChanged', () => {
+  it('given a state, when the diagram changes, then its state is updated', () => {
     const newDiagramState: GroupByCountDiagramComponentState = {
       activeDiagramType: DiagramType.PIE
     }
     const action = <%= resourcePropertyName %>SearchActions.diagramComponentStateChanged(newDiagramState)
     const nextState = reducers.<%= resourcePropertyName %>SearchReducer(reducers.initialState, action)
 
-    expect(nextState.diagramComponentState).toBeDefined()
-    if (nextState.diagramComponentState) {
-      expect(nextState.diagramComponentState.activeDiagramType).toBe('PIE')
-    }
+    expect(nextState.diagramComponentState).toEqual(expect.objectContaining({ activeDiagramType: 'PIE' }))
     expect(nextState).not.toBe(reducers.initialState)
   })
 
 })
 
 describe('<%= resourcePropertyName %>SearchReducer route criteria', () => {
-  it('should set criteria and searchLoadingIndicator=true when routerNavigatedAction succeeds and queryParams present', () => {
+  it('given valid query params, when navigation completes, then they become the criteria', () => {
     const { routerNavigatedAction } = require('@ngrx/router-store')
     const mockSchema = require('./<%= resourceFileName %>-search.parameters')
     jest.spyOn(mockSchema.<%= resourcePropertyName %>SearchCriteriasSchema, 'safeParse').mockReturnValue({
@@ -131,7 +122,7 @@ describe('<%= resourcePropertyName %>SearchReducer route criteria', () => {
     expect(nextState.searchLoadingIndicator).toBe(true)
   })
 
-  it('should not change state when routerNavigatedAction fails schema parse', () => {
+  it('given invalid query params, when navigation completes, then the state is unchanged', () => {
     const { routerNavigatedAction } = require('@ngrx/router-store')
     const mockSchema = require('./<%= resourceFileName %>-search.parameters')
     jest.spyOn(mockSchema.<%= resourcePropertyName %>SearchCriteriasSchema, 'safeParse').mockReturnValue({

@@ -11,32 +11,30 @@ beforeEach(async () => { context = await setup<%= resourceClassName %>SearchEffe
 
 const cases = [
   {
-    desc: 'should handle export with empty displayed columns',
+    state: 'no displayed columns',
     viewModel: {
       results: [{ id: '1', name: 'Context 1', description: 'Description 1', imagePath: '' }],
       resultComponentState: { displayedColumns: undefined },
     } as Partial<<%= resourceClassName %>SearchViewModel>,
   },
   {
-    desc: 'should handle export with null resultComponentState',
+    state: 'no result component state',
     viewModel: {
       results: [{ id: '1', name: 'Context 1', description: 'Description 1', imagePath: '' }],
       resultComponentState: null,
     } as Partial<<%= resourceClassName %>SearchViewModel>,
   },
 ];
-cases.forEach(({ desc, viewModel }) => {
-  it(desc, (done) => {
+it.each(cases)('given $state, when export is clicked, then the results are exported without columns', ({ viewModel }, done) => {
     context.store.overrideSelector(select<%= resourceClassName %>SearchViewModel, viewModel as <%= resourceClassName %>SearchViewModel);
     context.effects.exportData$.pipe(take(1)).subscribe(() => {
       expect(context.exportData.exportCsv).toHaveBeenCalledWith([], viewModel.results, 'export_<%= resourcePropertyName %>.csv');
       done();
     });
     context.actions$.next(<%= resourcePropertyName %>SearchActions.exportButtonClicked());
-  });
 });
 
-it('should export CSV with correct parameters when export button is clicked', (done) => {
+it('given displayed columns, when export is clicked, then they are exported with the results', (done) => {
   const mockColumns: DataTableColumn[] = [{
     columnType: ColumnType.STRING, id: 'changeMe', nameKey: '<%= resourceConstantName %>_SEARCH.RESULTS.CHANGE_ME',
   }];
@@ -53,7 +51,7 @@ it('should export CSV with correct parameters when export button is clicked', (d
   context.actions$.next(<%= resourcePropertyName %>SearchActions.exportButtonClicked());
 });
 
-it('should handle export with empty results', (done) => {
+it('given no results, when export is clicked, then an empty export is requested', (done) => {
   const mockColumns: DataTableColumn[] = [{
     columnType: ColumnType.STRING, id: 'changeMe', nameKey: '<%= resourceConstantName %>_SEARCH.RESULTS.CHANGE_ME',
   }];

@@ -16,11 +16,11 @@ beforeEach(async () => {
   });
 });
 
-it('should create', () => {
+it('given the component setup, when it is created, then it exists', () => {
   expect(context.component).toBeTruthy();
 });
 
-it('should display correct breadcrumbs', async () => {
+it('given the page, when it initializes, then its breadcrumbs are shown', async () => {
   const { breadcrumbService, component, fixture, details } = context;
   jest.spyOn(breadcrumbService, 'setItems');
   component.ngOnInit();
@@ -31,13 +31,13 @@ it('should display correct breadcrumbs', async () => {
   expect(await searchBreadcrumbItem?.getText()).toEqual('Details');
 });
 
-it('should display translated headers', async () => {
+it('given translations, when the page renders, then the headers are translated', async () => {
   const pageHeader = await context.details.getHeader();
   expect(await pageHeader.getHeaderText()).toEqual('<%= resourceClassName%> Details');
   expect(await pageHeader.getSubheaderText()).toEqual('Display of <%= resourceClassName%> Details');
 });
 
-it('should display item details in page header', async () => {
+it('given header labels, when the page renders, then the header shows them', async () => {
   const { component, fixture, details } = context;
   component.headerLabels = signal([
     { label: '<%= resourceConstantName %>_DETAILS.FORM.ID', labelPipe: TranslatePipe, value: 'test id' },
@@ -59,10 +59,11 @@ it('should display item details in page header', async () => {
     { label: 'third', value: '', icon: OpenngIcons.PLUS },
     { label: 'fourth', value: 'fourth value', icon: OpenngIcons.QUESTION },
   ];
-  for (const expected of expectedDetails) {
-    const item = await pageHeader.getObjectInfoByLabel(expected.label);
-    expect(await item?.getLabel()).toEqual(expected.label);
-    expect(await item?.getValue()).toEqual(expected.value);
-    expect(await item?.getIcon()).toEqual(expected.icon);
-  }
+  const shownDetails = await Promise.all(
+    expectedDetails.map(async ({ label }) => {
+      const item = await pageHeader.getObjectInfoByLabel(label);
+      return { label: await item?.getLabel(), value: await item?.getValue(), icon: await item?.getIcon() };
+    })
+  );
+  expect(shownDetails).toEqual(expectedDetails);
 });

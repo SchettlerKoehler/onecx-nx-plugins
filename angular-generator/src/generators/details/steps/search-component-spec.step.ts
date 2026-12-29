@@ -12,7 +12,7 @@ import {
 
 function createDetailsTestSnippet(resourcePropertyName: string): string {
   return `
-      it('should dispatch detailsButtonClicked action on details', () => {
+      it('given a result row, when its details are requested, then the row id is dispatched', () => {
         jest.spyOn(store, 'dispatch');
         const row: RowListGridData = { id: 'test-id', imagePath: '' };
         component.details(row);

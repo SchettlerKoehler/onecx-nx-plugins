@@ -11,34 +11,22 @@ export class FeatureStateStep implements GeneratorStep<SearchGeneratorSchema> {
     const resourceClassName = names(options.resource).className;
     const filePath = `src/app/${featureFileName}/${featureFileName}.state.ts`;
 
-    // remove linter directive needed for linting an empty feature
-    let find: (string | RegExp)[] = ['/* eslint-disable  @typescript-eslint/no-empty-interface */', '/* eslint-disable  @typescript-eslint/no-empty-object-type */'];
-    let replaceWith = [``, ``];
-
-    safeReplace(
-      `Removing linter directives from ${featureName} feature`,
-      filePath,
-      find,
-      replaceWith,
-      tree
+    const state = `${names(featureName).className}State`;
+    // Also matches the suppressed empty interface of earlier generator versions.
+    const emptyState = new RegExp(
+      `(/\\* eslint-[a-z]+[^*]*\\*/\\s*)*export (type ${state} = Record<never, never>;?|interface ${state} \\{\\s*\\})`
     );
-
-    find = ['{', /^/];
-    replaceWith = [
-      `{
-    search: ${resourceClassName}SearchState;
-  `,
-      `import { ${resourceClassName}SearchState } from './pages/${resourceFileName}-search/${resourceFileName}-search.state';`,
-    ];
 
     safeReplace(
       `Injecting search state into ${featureName} feature`,
       filePath,
-      find,
-      replaceWith,
+      [emptyState, /^/],
+      [
+        `export interface ${state} {\n    search: ${resourceClassName}SearchState;\n  }`,
+        `import { ${resourceClassName}SearchState } from './pages/${resourceFileName}-search/${resourceFileName}-search.state';\n`,
+      ],
       tree
     );
-
   }
   getTitle(): string {
     return 'Adapting Feature State';

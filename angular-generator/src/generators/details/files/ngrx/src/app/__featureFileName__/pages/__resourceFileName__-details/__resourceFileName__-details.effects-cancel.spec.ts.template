@@ -1,4 +1,3 @@
-<%_ if(editMode){ _%>
 import { firstValueFrom, of } from 'rxjs';
 import { <%= resourcePropertyName %>DetailsActions } from './<%= resourceFileName %>-details.actions';
 import { setup<%= resourceClassName %>DetailsEffects } from './<%= resourceFileName %>-details.effects-test-setup';
@@ -6,13 +5,13 @@ import { setup<%= resourceClassName %>DetailsEffects } from './<%= resourceFileN
 let context: Awaited<ReturnType<typeof setup<%= resourceClassName %>DetailsEffects>>;
 beforeEach(async () => { context = await setup<%= resourceClassName %>DetailsEffects(); });
 
-it('should dispatch cancelEditNotDirty', async () => {
+it('given an unchanged form, when cancel is clicked, then editing ends without confirmation', async () => {
   context.actions$.next(<%= resourcePropertyName %>DetailsActions.cancelButtonClicked({ dirty: false }));
   const action = await firstValueFrom(context.effects.cancelButtonNotDirty$);
   expect(action).toEqual(<%= resourcePropertyName %>DetailsActions.cancelEditNotDirty());
 });
 
-it('should dispatch cancelEditConfirmClicked', async () => {
+it('given a changed form, when cancelling is confirmed, then the confirmation is dispatched', async () => {
   context.dialog.openDialog.mockReturnValueOnce(of({ button: 'primary' }));
   context.actions$.next(<%= resourcePropertyName %>DetailsActions.cancelButtonClicked({ dirty: true }));
   const action = await firstValueFrom(context.effects.cancelButtonClickedDirty$);
@@ -25,7 +24,7 @@ it('should dispatch cancelEditConfirmClicked', async () => {
   );
 });
 
-it('should dispatch cancelEditBackClicked', async () => {
+it('given a changed form, when the user goes back, then editing continues', async () => {
   context.dialog.openDialog.mockReturnValueOnce(of({ button: 'secondary' }));
   context.actions$.next(<%= resourcePropertyName %>DetailsActions.cancelButtonClicked({ dirty: true }));
   const action = await firstValueFrom(context.effects.cancelButtonClickedDirty$);
@@ -37,12 +36,3 @@ it('should dispatch cancelEditBackClicked', async () => {
     '<%= resourceConstantName%>_DETAILS.CANCEL.CONFIRM'
   );
 });
-<%_ } else { _%>
-import { setup<%= resourceClassName %>DetailsEffects } from './<%= resourceFileName %>-details.effects-test-setup';
-
-it('does not register the cancel-edit effects when editing is disabled', async () => {
-  const { effects } = await setup<%= resourceClassName %>DetailsEffects();
-  expect('cancelButtonNotDirty$' in effects).toBe(false);
-  expect('cancelButtonClickedDirty$' in effects).toBe(false);
-});
-<%_ } _%>

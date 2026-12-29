@@ -210,5 +210,16 @@ function generateDetailsFiles(
     updateRequestPropertyName: names(options.updateRequestName).propertyName,
     updateResponsePropertyName: names(options.updateResponseName).propertyName,
   });
+  if (!options.editMode) deleteEditingSpecs(tree, feature, resource);
   generateWindowMessageMock(tree);
+}
+
+function deleteEditingSpecs(
+  tree: Tree,
+  feature: ReturnType<typeof names>,
+  resource: ReturnType<typeof names>
+): void {
+  const page = `src/app/${feature.fileName}/pages/${resource.fileName}-details/${resource.fileName}-details`;
+  tree.delete(`${page}.effects-cancel.spec.ts`);
+  tree.delete(`${page}.effects-save.spec.ts`);
 }

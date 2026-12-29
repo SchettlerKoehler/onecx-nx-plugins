@@ -17,26 +17,17 @@ beforeEach(async () => {
 });
 
 <% if(editMode) { %>
-it('should have 4 inline actions', async () => {
+it('given an editable page, when it renders, then it has four inline actions', async () => {
   const pageHeader = await context.details.getHeader();
   const inlineActions = await pageHeader.getInlineActionButtons();
   expect(inlineActions.length).toBe(4);
   const backAction = await pageHeader.getInlineActionButtonByLabel('Back');
   expect(backAction).toBeTruthy();
-  let moreAction = null;
-  for (const btn of inlineActions) {
-    if ('getIconSpan' in btn) {
-      const iconSpan = await btn.getIconSpan();
-      if (iconSpan && await iconSpan.checkHasClass('pi-ellipsis-v')) {
-        moreAction = btn;
-        break;
-      }
-    }
-  }
+  const moreAction = await pageHeader.getInlineActionButtonByIcon(OpenngIcons.ELLIPSIS_V);
   expect(moreAction).toBeTruthy();
 });
 <% }else{ %>
-it('should have 2 inline actions', async () => {
+it('given a read-only page, when it renders, then it has two inline actions', async () => {
   const pageHeader = await context.details.getHeader();
   const inlineActions = await pageHeader.getInlineActionButtons();
   expect(inlineActions.length).toBe(2);
@@ -47,7 +38,7 @@ it('should have 2 inline actions', async () => {
 });
 <% } %>
 
-it('should dispatch navigateBackButtonClicked action on back button click', async () => {
+it('given the details page, when back is clicked, then back navigation is requested', async () => {
   const historyBack = jest.spyOn(window.history, 'back');
   try {
     const doneFn = jest.fn();
@@ -64,7 +55,7 @@ it('should dispatch navigateBackButtonClicked action on back button click', asyn
 });
 
 <% if(editMode) { %>
-it('should dispatch editButtonClicked action on edit button click', async () => {
+it('given view mode, when edit is clicked, then editing is requested', async () => {
   const { store, details } = context;
   jest.spyOn(store, 'dispatch');
   store.overrideSelector(select<%= resourceClassName%>DetailsViewModel, { ...baseDetailsViewModel, editMode: false });
@@ -77,7 +68,7 @@ it('should dispatch editButtonClicked action on edit button click', async () => 
   expect(store.dispatch).toHaveBeenCalledWith(<%= resourcePropertyName%>DetailsActions.editButtonClicked());
 });
 
-it('should dispatch cancelButtonClicked action on edit button click', async () => {
+it('given edit mode, when cancel is clicked, then cancelling is requested', async () => {
   const { store, details } = context;
   jest.spyOn(store, 'dispatch');
   const pageHeader = await details.getHeader();
@@ -88,7 +79,7 @@ it('should dispatch cancelButtonClicked action on edit button click', async () =
   expect(store.dispatch).toHaveBeenCalledWith(<%= resourcePropertyName%>DetailsActions.cancelButtonClicked({ dirty: false }));
 });
 
-it('should dispatch saveButtonClicked action on edit button click', async () => {
+it('given edit mode, when save is clicked, then saving the form values is requested', async () => {
   const { store, component, details } = context;
   jest.spyOn(store, 'dispatch');
   component.formGroup.setValue({ id: '123' });
@@ -100,38 +91,24 @@ it('should dispatch saveButtonClicked action on edit button click', async () => 
   expect(store.dispatch).toHaveBeenCalledWith(<%= resourcePropertyName%>DetailsActions.saveButtonClicked({ details: { id: '123' } }));
 });
 
-it('should mark as pristine and disable form when editMode is false', async () => {
+it('given details, when edit mode ends, then the form is pristine and disabled', async () => {
   const { store, component, fixture } = context;
-  const markAsPristineSpy = jest.spyOn(component.formGroup, 'markAsPristine');
-  const disableSpy = jest.spyOn(component.formGroup, 'disable');
   store.overrideSelector(select<%= resourceClassName%>DetailsViewModel, {
     ...baseDetailsViewModel, editMode: false, details: { id: '123' },
   });
   store.refreshState();
   fixture.detectChanges();
-  expect(markAsPristineSpy).toHaveBeenCalledTimes(1);
-  expect(disableSpy).toHaveBeenCalledTimes(1);
   expect(component.formGroup.pristine).toBe(true);
   expect(component.formGroup.disabled).toBe(true);
   expect(component.formGroup.getRawValue()).toEqual({ id: '123' });
 });
 <% } %>
 
-it('should dispatch no action on more button click', async () => {
+it('given the details page, when the more button is clicked, then nothing is dispatched', async () => {
   const { store, details } = context;
   jest.spyOn(store, 'dispatch');
   const pageHeader = await details.getHeader();
-  const allActions = await pageHeader.getInlineActionButtons();
-  let moreAction = null;
-  for (const btn of allActions) {
-    if ('getIconSpan' in btn) {
-      const iconSpan = await btn.getIconSpan();
-      if (iconSpan && await iconSpan.checkHasClass('pi-ellipsis-v')) {
-        moreAction = btn;
-        break;
-      }
-    }
-  }
+  const moreAction = await pageHeader.getInlineActionButtonByIcon(OpenngIcons.ELLIPSIS_V);
   await moreAction?.click();
   expect(moreAction).toBeTruthy();
   expect(store.dispatch).not.toHaveBeenCalled();

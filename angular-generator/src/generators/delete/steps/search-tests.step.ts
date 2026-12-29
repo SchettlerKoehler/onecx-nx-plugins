@@ -8,13 +8,9 @@ import { ensureSpecImport } from '../../shared/spec-import';
 const SPEC_EXTENSIONS_MARKER =
   '// <<SPEC-EXTENSIONS-MARKER-!!!-DO-NOT-REMOVE-!!!>>';
 
-function deleteTestTitle(resourceClassName: string): string {
-  return `it('should dispatch delete${resourceClassName}ButtonClicked on delete(row)'`;
-}
-
 function deleteTestSnippet(resourceClassName: string, propertyName: string) {
   return `
-      ${deleteTestTitle(resourceClassName)}, () => {
+      it('given a result row, when it is deleted, then deleting that row is requested', () => {
         jest.spyOn(store, 'dispatch');
         const row = { id: '1' } as Parameters<typeof component.delete>[0];
         component.delete(row);
@@ -34,7 +30,7 @@ export class SearchTestsStep implements GeneratorStep<DeleteGeneratorSchema> {
     const filePath = `src/app/${featureFileName}/pages/${resourceFileName}-search/${resourceFileName}-search.component.spec.ts`;
 
     const content = tree.read(filePath, 'utf8') ?? '';
-    if (content.includes(deleteTestTitle(resourceClassName))) {
+    if (content.includes(`delete${resourceClassName}ButtonClicked(`)) {
       return;
     }
 

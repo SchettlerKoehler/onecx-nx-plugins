@@ -1,4 +1,3 @@
-import { FormGroup } from '@angular/forms';
 import { ofType } from '@ngrx/effects';
 import { ColumnType, DiagramType } from '@onecx/angular-accelerator';
 import type { DiagramComponentState, InteractiveDataViewComponentState } from '@onecx/angular-accelerator';
@@ -17,7 +16,7 @@ beforeEach(async () => {
   });
 });
 
-it('should dispatch resetButtonClicked action on resetSearch', (done) => {
+it('given the search page, when the search is reset, then the reset is dispatched', (done) => {
   const { store, component } = context;
   store.scannedActions$.pipe(ofType(<%= resourcePropertyName %>SearchActions.resetButtonClicked)).subscribe(() => {
     done();
@@ -25,7 +24,7 @@ it('should dispatch resetButtonClicked action on resetSearch', (done) => {
   component.resetSearch();
 });
 
-it('should dispatch searchButtonClicked action on search', (done) => {
+it('given form values, when searching, then the criteria are dispatched', (done) => {
   const { formBuilder, component, store } = context;
   const formValue = formBuilder.group({ changeMe: '123' });
   component.<%= resourcePropertyName %>SearchFormGroup = formValue;
@@ -36,7 +35,7 @@ it('should dispatch searchButtonClicked action on search', (done) => {
   component.search(formValue);
 });
 
-it('should dispatch viewModeChanged action on view mode changes', async () => {
+it('given a new view mode, when the header state changes, then it is dispatched', async () => {
   const { store, component } = context;
   jest.spyOn(store, 'dispatch');
   component.searchHeaderComponentStateChanged({ activeViewMode: 'advanced' });
@@ -45,108 +44,50 @@ it('should dispatch viewModeChanged action on view mode changes', async () => {
   );
 });
 
-it.skip('should dispatch displayedColumnsChanged on data view column change', async () => {
-  const { store, search } = context;
-  jest.spyOn(store, 'dispatch');
-  const columns = [{
-    columnType: ColumnType.STRING, id: 'changeMe',
-    nameKey: '<%= resourceConstantName %>_SEARCH.RESULTS.CHANGE_ME', filterable: true, sortable: true,
-    predefinedGroupKeys: [
-      '<%= resourceConstantName %>_SEARCH.PREDEFINED_GROUP.DEFAULT',
-      '<%= resourceConstantName %>_SEARCH.PREDEFINED_GROUP.EXTENDED',
-      '<%= resourceConstantName %>_SEARCH.PREDEFINED_GROUP.FULL',
-    ],
-  }];
-  store.overrideSelector(select<%= resourceClassName %>SearchViewModel, {
-    ...base<%= resourceClassName %>SearchViewModel, results: [], columns, displayedColumns: columns,
-  });
-  store.refreshState();
-  const interactiveDataView = await search.getSearchResults();
-  await (await interactiveDataView.getDataLayoutSelection()).selectTableLayout();
-  const columnGroupSelector = await interactiveDataView?.getCustomGroupColumnSelector();
-  expect(columnGroupSelector).toBeTruthy();
-  if (columnGroupSelector) {
-    await columnGroupSelector.openCustomGroupColumnSelectorDialog();
-    const pickList = await columnGroupSelector.getPicklist();
-    const transferControlButtons = await pickList.getTransferControlsButtons();
-    expect(transferControlButtons.length).toBe(4);
-    const deactivateAllColumnsButton = transferControlButtons[1];
-    await deactivateAllColumnsButton.click();
-    const inactiveItems = await pickList.getTargetListItems();
-    await inactiveItems[0].selectItem();
-    const activateCurrentColumnButton = transferControlButtons[2];
-    await activateCurrentColumnButton.click();
-    const saveButton = await columnGroupSelector.getSaveButton();
-    await saveButton.click();
-    expect(store.dispatch).toHaveBeenLastCalledWith(expect.objectContaining({ displayedColumns: columns }));
-  }
-});
-
 const criteriaCases = [
   {
-    desc: 'should convert Date values to UTC and dispatch searchButtonClicked',
+    value: 'a date',
     formValue: { changeMe: new Date(2024, 4, 15) },
     expected: { changeMe: new Date(Date.UTC(2024, 4, 15)) },
   },
   {
-    desc: 'should pass through non-date, non-empty values unchanged',
+    value: 'a text',
     formValue: { changeMe: 'testName' },
     expected: { changeMe: 'testName' },
   },
   {
-    desc: 'should set searchCriteria property to undefined for null values',
+    value: 'an empty',
     formValue: { changeMe: null },
     expected: { changeMe: undefined },
   },
 ];
-criteriaCases.forEach(({ desc, formValue, expected }) => {
-  it(desc, () => {
-    const { store, component } = context;
-    jest.spyOn(store, 'dispatch');
-    component.<%= resourcePropertyName %>SearchFormGroup = {
-      value: formValue, getRawValue: () => formValue,
-    } as unknown as FormGroup;
-    component.search(component.<%= resourcePropertyName %>SearchFormGroup);
-    const calls = (store.dispatch as jest.Mock).mock.calls;
-    expect(calls.length).toBeGreaterThan(0);
-    const lastAction = calls[calls.length - 1][0];
-    expect(lastAction.type).toBe(<%= resourcePropertyName %>SearchActions.searchButtonClicked.type);
-    expect(lastAction.searchCriteria).toEqual(expected);
-  });
+it.each(criteriaCases)('given $value form value, when searching, then the matching criteria are dispatched', ({ formValue, expected }) => {
+  const { store, component, formBuilder } = context;
+  jest.spyOn(store, 'dispatch');
+  component.<%= resourcePropertyName %>SearchFormGroup = formBuilder.group(formValue);
+  component.search(component.<%= resourcePropertyName %>SearchFormGroup);
+  expect(store.dispatch).toHaveBeenLastCalledWith(
+    { type: <%= resourcePropertyName %>SearchActions.searchButtonClicked.type, searchCriteria: expected }
+  );
 });
 
-const actionCases = [
-  {
-    method: 'resultComponentStateChanged',
-    action: <%= resourcePropertyName %>SearchActions.resultComponentStateChanged,
-    run: () => {
-      const payload: InteractiveDataViewComponentState = { activeColumnGroupKey: 'test-group' };
-      context.component.resultComponentStateChanged(payload);
-      expect(context.store.dispatch).toHaveBeenCalledWith(<%= resourcePropertyName %>SearchActions.resultComponentStateChanged(payload));
-    },
-  },
-  {
-    method: 'searchHeaderComponentStateChanged',
-    action: <%= resourcePropertyName %>SearchActions.searchHeaderComponentStateChanged,
-    run: () => {
-      const payload = { activeViewMode: 'basic' as 'basic' | 'advanced', selectedSearchConfig: 'config1' };
-      context.component.searchHeaderComponentStateChanged(payload);
-      expect(context.store.dispatch).toHaveBeenCalledWith(<%= resourcePropertyName %>SearchActions.searchHeaderComponentStateChanged(payload));
-    },
-  },
-  {
-    method: 'diagramComponentStateChanged',
-    action: <%= resourcePropertyName %>SearchActions.diagramComponentStateChanged,
-    run: () => {
-      const payload: DiagramComponentState = { activeDiagramType: DiagramType.PIE };
-      context.component.diagramComponentStateChanged(payload);
-      expect(context.store.dispatch).toHaveBeenCalledWith(<%= resourcePropertyName %>SearchActions.diagramComponentStateChanged(payload));
-    },
-  },
-];
-actionCases.forEach(({ method, action, run }) => {
-  it(`should dispatch ${action.type} when ${method} is called`, () => {
-    jest.spyOn(context.store, 'dispatch');
-    run();
-  });
+it('given a new component state, when resultComponentStateChanged is called, then it is dispatched', () => {
+  jest.spyOn(context.store, 'dispatch');
+  const payload: InteractiveDataViewComponentState = { activeColumnGroupKey: 'test-group' };
+  context.component.resultComponentStateChanged(payload);
+  expect(context.store.dispatch).toHaveBeenCalledWith(<%= resourcePropertyName %>SearchActions.resultComponentStateChanged(payload));
+});
+
+it('given a new component state, when searchHeaderComponentStateChanged is called, then it is dispatched', () => {
+  jest.spyOn(context.store, 'dispatch');
+  const payload = { activeViewMode: 'basic' as const, selectedSearchConfig: 'config1' };
+  context.component.searchHeaderComponentStateChanged(payload);
+  expect(context.store.dispatch).toHaveBeenCalledWith(<%= resourcePropertyName %>SearchActions.searchHeaderComponentStateChanged(payload));
+});
+
+it('given a new component state, when diagramComponentStateChanged is called, then it is dispatched', () => {
+  jest.spyOn(context.store, 'dispatch');
+  const payload: DiagramComponentState = { activeDiagramType: DiagramType.PIE };
+  context.component.diagramComponentStateChanged(payload);
+  expect(context.store.dispatch).toHaveBeenCalledWith(<%= resourcePropertyName %>SearchActions.diagramComponentStateChanged(payload));
 });

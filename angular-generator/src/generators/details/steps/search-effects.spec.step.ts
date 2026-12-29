@@ -17,7 +17,7 @@ export class SearchEffectsSpecStep
     const specToAppend = `
       describe('navigateToOrderDetailsPage$', () => {
 
-        it('should navigate to details page with correct URL structure', (done) => {
+        it('given a result id, when details are clicked, then the details page is opened', (done) => {
           const testId = 'test-123';
           const navigateSpy = jest.spyOn(router, 'navigate');
 
@@ -29,7 +29,7 @@ export class SearchEffectsSpecStep
           actions$.next(${propertyName}SearchActions.detailsButtonClicked({ id: testId }));
         });
 
-        it('should dynamically clear query params and fragment from URL on navigateToOrderDetailsPage$', (done) => {
+        it('given a URL with query and fragment, when details are opened, then both are cleared', (done) => {
           const testId = 'test-456';
           const mockUrlTree = router.parseUrl('/search');
           mockUrlTree.queryParams = { a: 1 };

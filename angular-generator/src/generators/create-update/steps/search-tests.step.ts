@@ -12,7 +12,11 @@ function ensureSearchTestSetupImport(
 ): void {
   const featureFileName = names(options.featureName).fileName;
   const { fileName, className } = names(options.resource);
-  if (tree.exists(`src/app/${featureFileName}/pages/${fileName}-search/${fileName}-search.component-test-setup.ts`)) {
+  if (
+    tree.exists(
+      `src/app/${featureFileName}/pages/${fileName}-search/${fileName}-search.component-test-setup.ts`
+    )
+  ) {
     ensureSpecImport(tree, filePath, {
       symbol: `base${className}SearchViewModel`,
       module: `./${fileName}-search.component-test-setup`,
@@ -41,12 +45,9 @@ function ensureSearchTestImports(
   ensureSearchTestSetupImport(tree, filePath, options);
 }
 
-function editTestTitle(resourceClassName: string): string {
-  return `it('should dispatch edit${resourceClassName}ButtonClicked action on item edit click'`;
-}
-
 export class SearchTestsStep
-  implements GeneratorStep<CreateUpdateGeneratorSchema> {
+  implements GeneratorStep<CreateUpdateGeneratorSchema>
+{
   process(tree: Tree, options: CreateUpdateGeneratorSchema): void {
     const featureFileName = names(options.featureName).fileName;
     const resourceFileName = names(options.resource).fileName;
@@ -55,14 +56,14 @@ export class SearchTestsStep
     const filePath = `src/app/${featureFileName}/pages/${resourceFileName}-search/${resourceFileName}-search.component.spec.ts`;
 
     const content = tree.read(filePath, 'utf8') ?? '';
-    if (content.includes(editTestTitle(resourceClassName))) {
+    if (content.includes(`edit${resourceClassName}ButtonClicked(`)) {
       return;
     }
 
     ensureSearchTestImports(tree, filePath, options);
 
     const snippet = `
-      it('should dispatch edit${resourceClassName}ButtonClicked action on item edit click', async () => {
+      it('given a result row, when its edit button is clicked, then editing that row is requested', async () => {
         jest.spyOn(store, 'dispatch');
 
         store.overrideSelector(select${resourceClassName}SearchViewModel, {
@@ -89,26 +90,18 @@ export class SearchTestsStep
         const dataTable = await dataView.getDataListGrid();
         const rowActionButtons = await dataTable?.getActionButtons('list');
 
-        if (rowActionButtons) {
-          expect(rowActionButtons?.length).toBeGreaterThan(0);
-          let editButton;
-          for (const actionButton of rowActionButtons ?? []) {
-            const icon = await actionButton.getAttribute('icon');
-            expect(icon).toBeTruthy();
-            if (icon === 'pi pi-pencil') {
-              editButton = actionButton;
-            }
-          }
-          expect(editButton).toBeTruthy();
-          await editButton?.click();
-  
-          expect(store.dispatch).toHaveBeenCalledWith(
-            ${resourcePropertyName}SearchActions.edit${resourceClassName}ButtonClicked({ id: '1' })
-          );
-        }
+        const buttons = rowActionButtons ?? [];
+        const icons = await Promise.all(buttons.map((button) => button.getAttribute('icon')));
+        const editButton = buttons[icons.indexOf('pi pi-pencil')];
+        expect(editButton).toBeDefined();
+        await editButton.click();
+
+        expect(store.dispatch).toHaveBeenCalledWith(
+          ${resourcePropertyName}SearchActions.edit${resourceClassName}ButtonClicked({ id: '1' })
+        );
       });
 
-      it('should dispatch create${resourceClassName}ButtonClicked action on create click', async () => {
+      it('given the search page, when create is clicked, then creation is requested', async () => {
         jest.spyOn(store, 'dispatch');
 
         const header = await ${resourcePropertyName}Search.getHeader();

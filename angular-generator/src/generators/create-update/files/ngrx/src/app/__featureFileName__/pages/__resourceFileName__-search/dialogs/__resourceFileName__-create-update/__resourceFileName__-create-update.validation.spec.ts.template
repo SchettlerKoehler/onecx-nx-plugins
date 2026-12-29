@@ -18,7 +18,7 @@ describe('<%= resourceClassName%>CreateUpdateComponent form validity', () => {
     });
   });
 
-  it('should emit primaryButtonEnabled as true when form is valid', fakeAsync(() => {
+  it('given a valid form, when validity is checked, then the primary button is enabled', fakeAsync(() => {
     const emissions: boolean[] = [];
     fixture.componentInstance.primaryButtonEnabled.pipe(distinctUntilChanged()).subscribe((enabled) => emissions.push(enabled));
     fixture.detectChanges();
@@ -29,7 +29,7 @@ describe('<%= resourceClassName%>CreateUpdateComponent form validity', () => {
     expect(emissions).toEqual([false, true]);
   }));
 
-  it('should dynamically emit primaryButtonEnabled based on form validity changes', fakeAsync(() => {
+  it('given a form, when its validity changes, then the primary button state follows', fakeAsync(() => {
     fixture.componentInstance.formGroup.reset();
     fixture.detectChanges();
     const emissions: boolean[] = [];

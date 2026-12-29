@@ -6,7 +6,7 @@ import { setup<%= resourceClassName %>DetailsEffects } from './<%= resourceFileN
 let context: Awaited<ReturnType<typeof setup<%= resourceClassName %>DetailsEffects>>;
 beforeEach(async () => { context = await setup<%= resourceClassName %>DetailsEffects(); });
 
-it('should dispatch <%= resourcePropertyName %>DetailsReceived on success with id', async () => {
+it('given an id, when loading succeeds, then the details are dispatched', async () => {
   const mockId = '123';
   const mockDetails = { id: mockId } as <%= resource %>;
   context.service.get<%= resource %>ById.mockReturnValue(of({ resource: mockDetails }));
@@ -17,7 +17,7 @@ it('should dispatch <%= resourcePropertyName %>DetailsReceived on success with i
   expect(context.service.get<%= resource %>ById).toHaveBeenCalledWith({ id: mockId });
 });
 
-it('should dispatch <%= resourcePropertyName %>DetailsLoadingFailedMissingId on error', async () => {
+it('given no id, when the page is opened, then a missing id failure is dispatched', async () => {
   const mockError = 'Missing ID';
   context.service.get<%= resource %>ById.mockReturnValue(throwError(() => mockError));
   context.actions$.next(<%= resourcePropertyName %>DetailsActions.navigatedToDetailsPage({ id: undefined }));
@@ -26,7 +26,7 @@ it('should dispatch <%= resourcePropertyName %>DetailsLoadingFailedMissingId on 
   expect(context.service.get<%= resourceClassName %>ById).not.toHaveBeenCalled();
 });
 
-it('should dispatch <%= resourcePropertyName %>DetailsLoadingFailed on error', async () => {
+it('given an id, when loading fails, then a loading failure is dispatched', async () => {
   const mockError = 'something went wrong';
   context.service.get<%= resource %>ById.mockReturnValue(throwError(() => mockError));
   context.actions$.next(<%= resourcePropertyName %>DetailsActions.navigatedToDetailsPage({ id: 'abc' }));
@@ -35,7 +35,7 @@ it('should dispatch <%= resourcePropertyName %>DetailsLoadingFailed on error', a
   expect(context.service.get<%= resourceClassName %>ById).toHaveBeenCalled();
 });
 
-it('should display error message when DetailsLoadingFailed action is dispatched', async () => {
+it('given the details effects, when loading has failed, then an error message is shown', async () => {
   context.actions$.next(<%= resourcePropertyName %>DetailsActions.<%= resourcePropertyName %>DetailsLoadingFailed({ error: 'Test error' }));
   await firstValueFrom(context.effects.displayError$);
   expect(context.message.error).toHaveBeenCalled();

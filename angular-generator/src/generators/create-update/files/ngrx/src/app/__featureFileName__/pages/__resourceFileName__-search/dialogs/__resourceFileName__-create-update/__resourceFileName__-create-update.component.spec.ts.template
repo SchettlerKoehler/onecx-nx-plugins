@@ -17,7 +17,7 @@ describe('<%= resourceClassName%>CreateUpdateComponent dialog result', () => {
     });
   });
 
-  it('should set dialogResult with merged values on ocxDialogButtonClicked', () => {
+  it('given an item to edit, when a dialog button is clicked, then the merged values are the dialog result', () => {
     const itemToEdit = { id: '1', appId: 'oldId', name: 'oldName', description: 'oldDesc' } as <%= resourceClassName%>;
     fixture.componentRef.setInput('vm', { itemToEdit });
     fixture.componentInstance.formGroup.setValue({ changeMe: 'newVal' });
@@ -27,7 +27,7 @@ describe('<%= resourceClassName%>CreateUpdateComponent dialog result', () => {
     });
   });
 
-  it('should set dialogResult to form values when creating (no itemToEdit)', () => {
+  it('given no item to edit, when a dialog button is clicked, then the form values are the dialog result', () => {
     fixture.componentRef.setInput('vm', { itemToEdit: undefined });
     fixture.componentInstance.formGroup.setValue({ changeMe: 'createVal' });
     fixture.componentInstance.ocxDialogButtonClicked();
