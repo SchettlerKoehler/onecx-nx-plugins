@@ -60,3 +60,5 @@ The current working directory must be the root of an existing OneCX React UI App
   A data-driven search page with criteria, results table, header actions and API integration.
 * xref:./create-page.adoc[Create a React Page] +
   A minimal, ready-to-use page with header and content area.
+
+The generated code is fully tested, see xref:./test-coverage.adoc[Test Coverage].

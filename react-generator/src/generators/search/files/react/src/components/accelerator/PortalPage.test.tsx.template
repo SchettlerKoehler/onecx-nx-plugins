@@ -1,0 +1,60 @@
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+
+import { PortalPage } from './PortalPage';
+import { IfPermission, PermissionsProvider } from './usePermissions';
+
+describe('PortalPage', () => {
+  it('given no permission provider, when a protected page opens, then it shows its content', () => {
+    render(<PortalPage permission="BOOK#VIEW">content</PortalPage>);
+
+    expect(screen.getByText('content')).toBeInTheDocument();
+  });
+
+  it('given a missing permission, when the page opens, then it says so', () => {
+    render(
+      <PermissionsProvider permissions={['BOOK#VIEW']}>
+        <PortalPage permission={['BOOK#VIEW', 'BOOK#EDIT']}>content</PortalPage>
+      </PermissionsProvider>
+    );
+
+    expect(screen.getByText('Unauthorized')).toBeInTheDocument();
+    expect(screen.queryByText('content')).not.toBeInTheDocument();
+  });
+
+  it('given a checker that grants, when the page opens, then it shows its content', () => {
+    render(
+      <PermissionsProvider checker={(permission) => permission === 'BOOK#VIEW'}>
+        <PortalPage permission="BOOK#VIEW">content</PortalPage>
+      </PermissionsProvider>
+    );
+
+    expect(screen.getByText('content')).toBeInTheDocument();
+  });
+
+  it('given a provider without restrictions, when a page without permission opens, then it shows its content', () => {
+    render(
+      <PermissionsProvider>
+        <PortalPage>
+          <IfPermission permission="BOOK#VIEW">content</IfPermission>
+        </PortalPage>
+      </PermissionsProvider>
+    );
+
+    expect(screen.getByText('content')).toBeInTheDocument();
+  });
+
+  it('given a missing permission, when a part asks for it, then its fallback is shown', () => {
+    render(
+      <PermissionsProvider permissions={[]}>
+        <IfPermission permission="BOOK#EDIT" fallback="read only">
+          editor
+        </IfPermission>
+        <IfPermission permission="BOOK#DELETE">delete</IfPermission>
+      </PermissionsProvider>
+    );
+
+    expect(screen.getByText('read only')).toBeInTheDocument();
+    expect(screen.queryByText('delete')).not.toBeInTheDocument();
+  });
+});

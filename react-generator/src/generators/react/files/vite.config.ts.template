@@ -117,21 +117,20 @@ const testConfig = {
   ],<% } %><% if (ci === 'gitlab') { %>
   reporters: ["default", ["junit", { outputFile: "reports/junit.xml" }]],<% } %>
   coverage: {
-    reportsDirectory: "<%= ci === 'none' ? `coverage/${applicationName}` : 'reports/coverage' %>",
-    reporter: ["text", "html", "cobertura"<% if (ci !== 'none') { %>, "lcov"<% } %>],
-    all: true,
+    // the path that sonar-project.properties and the CI reports expect
+    reportsDirectory: "reports/coverage",
+    reporter: ["text", "html", "cobertura", "lcov"],
     include: ["src/**/*.{ts,tsx}"],
+    // every entry needs a reason: all hand-written code is measured
     exclude: [
-      "**/*.test.{ts,tsx}",
-      "src/main.tsx",
-      "src/vite-env.d.ts",
-      "src/**/custom-types.d.ts",
-      "src/**/global.d.ts",
+      // tests are not code under test
+      "**/*.{test,spec}.{ts,tsx}",
+      // type declarations have no runtime code
+      "src/**/*.d.ts",
+      // written by openapi-generator (npm run apigen)
       "src/api/generated/**",
-      "src/assets/*",
-      "src/environments/*",
-      "**/__mocks__/*",
     ],
+    thresholds: { statements: 100, branches: 100, functions: 100, lines: 100 },
   },
 };
 

@@ -35,7 +35,7 @@ describe('react app', () => {
       expect.arrayContaining(['build', 'serve', 'test', 'lint', 'typecheck'])
     );
     expect(targets.build.outputs).toEqual([`{projectRoot}/dist/${name}`]);
-    expect(targets.test.outputs).toEqual([`{projectRoot}/coverage/${name}`]);
+    expect(targets.test.outputs).toEqual(['{projectRoot}/reports/coverage']);
   }, 120_000);
 
   it('given a generated app, when it is built and tested, then both pass and the build is a production one', () => {

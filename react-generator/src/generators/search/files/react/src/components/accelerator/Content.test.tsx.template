@@ -1,0 +1,23 @@
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+
+import { Content } from './Content';
+
+describe('Content', () => {
+  it('given a title and classes, when rendered, then the section shows both', () => {
+    render(
+      <Content title="Details" className="a" styleClass="b">
+        body
+      </Content>
+    );
+
+    expect(screen.getByText('Details')).toBeInTheDocument();
+    expect(screen.getByText('body').closest('section')).toHaveClass('a', 'b');
+  });
+
+  it('given no title, when rendered, then it shows only the content', () => {
+    const { container } = render(<Content>body</Content>);
+
+    expect(container.querySelector('p')).toBeNull();
+  });
+});

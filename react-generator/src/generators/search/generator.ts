@@ -1,6 +1,5 @@
 import {
   formatFiles,
-  generateFiles,
   GeneratorCallback,
   joinPathFragments,
   names,
@@ -16,6 +15,7 @@ import {
   addPostGenerationTools,
   runPostGeneration,
 } from '../shared/post-generation';
+import { ensureAccelerator } from '../shared/ensure-accelerator';
 import { assertReactProject } from '../shared/assert-react-project';
 import processParams, { GeneratorParameter } from '../shared/parameters.utils';
 import { GeneralOpenAPIStep } from './steps/general-openapi.step';
@@ -126,19 +126,7 @@ export async function searchGenerator(
     templateVariables
   );
 
-  const acceleratorIndexPath = 'src/components/accelerator/index.ts';
-  if (!tree.exists(acceleratorIndexPath)) {
-    generateFiles(
-      tree,
-      joinPathFragments(__dirname, './files/react/src/components/accelerator'),
-      `${directory}/src/components/accelerator`,
-      templateVariables
-    );
-  } else {
-    spinner.info(
-      'Skipping shared accelerator generation because src/components/accelerator already exists.'
-    );
-  }
+  ensureAccelerator(tree, templateVariables, spinner);
 
   if (!tree.exists('src/hooks')) {
     spinner.info('Creating src/hooks folder for generated hooks.');

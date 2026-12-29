@@ -1,21 +1,27 @@
 import { InputText } from 'primereact/inputtext';
+<%_ if(editMode){ _%>
 import type { <%= resourceClassName %>DetailsFormData } from '../../../pages/<%= featureFileName %>/<%= resourceFileName %>-details/<%= resourceFileName %>-details.types';
+<%_ } _%>
 
 interface <%= resourceClassName %>DetailsFormProps {
   details: {
     id: string;
     modificationCount: number;
   };
+  <%_ if(editMode){ _%>
   formData: <%= resourceClassName %>DetailsFormData;
   editMode: boolean;
   onChange: (field: keyof <%= resourceClassName %>DetailsFormData, value: string | number) => void;
+  <%_ } _%>
 }
 
 export const <%= resourceClassName %>DetailsForm = ({
   details,
+  <%_ if(editMode){ _%>
   formData,
   editMode,
   onChange,
+  <%_ } _%>
 }: <%= resourceClassName %>DetailsFormProps) => {
   return (
     <div className="p-3">
@@ -27,12 +33,7 @@ export const <%= resourceClassName %>DetailsForm = ({
           ID
         </label>
 
-        <InputText
-          id="id"
-          disabled
-          value={details.id ?? ''}
-          className="w-full"
-        />
+        <InputText id="id" disabled value={details.id} className="w-full" />
       </div>
 
       {/* ACTION D2: Add additional form fields here */}
@@ -44,15 +45,24 @@ export const <%= resourceClassName %>DetailsForm = ({
           Modification Count
         </label>
 
+        <%_ if(editMode){ _%>
         <InputText
           id="modificationCount"
           disabled={!editMode}
-          value={String(formData.modificationCount ?? '')}
+          value={String(formData.modificationCount)}
           onChange={(e) =>
             onChange('modificationCount', parseInt(e.target.value, 10) || 0)
           }
           className="w-full"
         />
+        <%_ } else { _%>
+        <InputText
+          id="modificationCount"
+          disabled
+          value={String(details.modificationCount)}
+          className="w-full"
+        />
+        <%_ } _%>
       </div>
     </div>
   );

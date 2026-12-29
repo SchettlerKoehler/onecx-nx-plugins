@@ -36,6 +36,15 @@ const renderPage = () =>
 const click = async (name: string) =>
   fireEvent.click(await screen.findByRole('button', { name }));
 
+<%_ if(editMode){ _%>
+const changeCount = async (value: string) => {
+  await click('Edit');
+  fireEvent.change(screen.getByLabelText('Modification Count'), {
+    target: { value },
+  });
+};
+
+<%_ } _%>
 describe('<%= resourceClassName %>DetailsPage', () => {
   beforeEach(() => {
     request.mockReset();
@@ -46,6 +55,17 @@ describe('<%= resourceClassName %>DetailsPage', () => {
       true
     );
     <%_ } _%>
+  });
+
+  it('given no id, when the page opens, then nothing is loaded', () => {
+    render(
+      <MemoryRouter>
+        <<%= resourceClassName %>DetailsPage />
+      </MemoryRouter>
+    );
+
+    expect(screen.getByText('No details found')).toBeInTheDocument();
+    expect(request).not.toHaveBeenCalled();
   });
 
   it('given a pending request, when the page opens, then it shows progress', () => {
@@ -99,16 +119,46 @@ describe('<%= resourceClassName %>DetailsPage', () => {
     expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument();
   });
 
-  it('given unsaved changes, when cancelling, then a confirmation is asked', async () => {
+  it('given unsaved changes, when cancelling is confirmed, then they are discarded', async () => {
     renderPage();
-    await click('Edit');
-    fireEvent.change(screen.getByLabelText('Modification Count'), {
-      target: { value: '1' },
-    });
-
+    await changeCount('7');
     await click('Cancel');
 
-    expect(await screen.findByText('<%= resourceConstantName %>_DETAILS.CANCEL.MESSAGE')).toBeInTheDocument();
+    await click('<%= resourceConstantName %>_DETAILS.GENERAL.YES');
+
+    expect(screen.getByLabelText('Modification Count')).toHaveValue('0');
+    expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument();
+  });
+
+  it('given unsaved changes, when cancelling is rejected, then editing goes on', async () => {
+    renderPage();
+    await changeCount('7');
+    await click('Cancel');
+
+    await click('<%= resourceConstantName %>_DETAILS.GENERAL.NO');
+
+    expect(screen.getByLabelText('Modification Count')).toHaveValue('7');
+  });
+
+  it('given a failing update, when saving, then the page stays and says so', async () => {
+    renderPage();
+    await changeCount('7');
+    request.mockRejectedValue(new Error('Conflict'));
+
+    await click('Save');
+
+    expect(await screen.findByText('Failed to update <%= resourceClassName %>')).toBeInTheDocument();
+    expect(screen.getByLabelText('Modification Count')).toHaveValue('7');
+  });
+
+  it('given edit mode was left open, when the page opens again, then it is read only', async () => {
+    const first = renderPage();
+    await click('Edit');
+    first.unmount();
+
+    renderPage();
+
+    expect(await screen.findByRole('button', { name: 'Edit' })).toBeInTheDocument();
   });
   <%_ } _%>
   <%_ if(allowDelete){ _%>
@@ -121,6 +171,27 @@ describe('<%= resourceClassName %>DetailsPage', () => {
 
     expect(await screen.findByText('feature start')).toBeInTheDocument();
     expect(request).toHaveBeenCalledWith(expect.objectContaining({ method: 'DELETE', url }));
+  });
+
+  it('given loaded details, when deletion is rejected, then they are kept', async () => {
+    renderPage();
+    await click('Delete');
+
+    await click('<%= resourceConstantName %>_DETAILS.GENERAL.NO');
+
+    expect(screen.getByText('test-id')).toBeInTheDocument();
+    expect(request).toHaveBeenCalledTimes(1);
+  });
+
+  it('given a failing deletion, when confirmed, then the page stays and says so', async () => {
+    renderPage();
+    await click('Delete');
+    request.mockRejectedValue(new Error('Conflict'));
+
+    await click('<%= resourceConstantName %>_DETAILS.GENERAL.YES');
+
+    expect(await screen.findByText('Failed to delete <%= resourceClassName %>')).toBeInTheDocument();
+    expect(screen.getByText('test-id')).toBeInTheDocument();
   });
   <%_ } _%>
 });

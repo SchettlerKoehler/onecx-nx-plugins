@@ -16,6 +16,7 @@ import {
   addPostGenerationTools,
   runPostGeneration,
 } from '../shared/post-generation';
+import { ensureAccelerator } from '../shared/ensure-accelerator';
 import { assertReactProject } from '../shared/assert-react-project';
 import processParams, { GeneratorParameter } from '../shared/parameters.utils';
 import { ReactFeatureRoutesStep } from './steps/react-feature-routes.step';
@@ -114,6 +115,24 @@ const PARAMETERS: GeneratorParameter<DetailsGeneratorSchema>[] = [
   },
 ];
 
+function templateVariablesOf(options: DetailsGeneratorSchema) {
+  const featureNames = names(options.featureName);
+  const resourceNames = names(options.resource);
+  return {
+    ...options,
+    featureFileName: featureNames.fileName,
+    featureClassName: featureNames.className,
+    featurePropertyName: featureNames.propertyName,
+    featureConstantName: featureNames.constantName,
+    resourceFileName: resourceNames.fileName,
+    resourceClassName: resourceNames.className,
+    resourcePropertyName: resourceNames.propertyName,
+    resourceConstantName: resourceNames.constantName,
+    updateRequestPropertyName: names(options.updateRequestName).propertyName,
+    updateResponsePropertyName: names(options.updateResponseName).propertyName,
+  };
+}
+
 export async function detailsGenerator(
   tree: Tree,
   options: DetailsGeneratorSchema
@@ -132,26 +151,15 @@ export async function detailsGenerator(
   const directory = '.';
   const featureNames = names(options.featureName);
   const resourceNames = names(options.resource);
+  const templateVariables = templateVariablesOf(options);
 
   generateNewFiles(
     tree,
     joinPathFragments(__dirname, './files/react'),
     `${directory}/`,
-    {
-      ...options,
-      featureFileName: featureNames.fileName,
-      featureClassName: featureNames.className,
-      featurePropertyName: featureNames.propertyName,
-      featureConstantName: featureNames.constantName,
-      resourceFileName: resourceNames.fileName,
-      resourceClassName: resourceNames.className,
-      resourcePropertyName: resourceNames.propertyName,
-      resourceConstantName: resourceNames.constantName,
-      updateRequestPropertyName: names(options.updateRequestName).propertyName,
-      updateResponsePropertyName: names(options.updateResponseName)
-        .propertyName,
-    }
+    templateVariables
   );
+  ensureAccelerator(tree, templateVariables, spinner);
 
   ensureApiClient(tree);
   if (options.editMode || options.allowDelete) {

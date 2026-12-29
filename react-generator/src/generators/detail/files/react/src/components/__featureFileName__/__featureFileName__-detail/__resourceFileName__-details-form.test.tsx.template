@@ -1,127 +1,55 @@
-import { render, screen, fireEvent } from '@testing-library/react';
-import { describe, it, expect, vi } from 'vitest';
+import { <% if(editMode){ %>fireEvent, <% } %>render, screen } from '@testing-library/react';
+import { describe, expect, it<% if(editMode){ %>, vi<% } %> } from 'vitest';
+
 import { <%= resourceClassName %>DetailsForm } from './<%= resourceFileName %>-details-form';
 
+const details = { id: 'test-id', modificationCount: 3 };
+<%_ if(editMode){ _%>
+
+const renderForm = (editMode: boolean, onChange = vi.fn()) =>
+  render(
+    <<%= resourceClassName %>DetailsForm
+      details={details}
+      formData={details}
+      editMode={editMode}
+      onChange={onChange}
+    />
+  );
+<%_ } else { _%>
+
+const renderForm = () =>
+  render(<<%= resourceClassName %>DetailsForm details={details} />);
+<%_ } _%>
+
+const count = () => screen.getByLabelText('Modification Count');
+
 describe('<%= resourceClassName %>DetailsForm', () => {
-  const mockOnChange = vi.fn();
-  const mockDetails = {
-    id: 'test-id',
-    modificationCount: 0,
-  };
-  const mockFormData = {
-    id: 'test-id',
-    modificationCount: 0,
-  };
+  it('given details, when shown, then the fields are filled and the ID is locked', () => {
+    renderForm(<% if(editMode){ %>false<% } %>);
 
-  beforeEach(() => {
-    mockOnChange.mockClear();
+    expect(screen.getByLabelText('ID')).toHaveValue('test-id');
+    expect(screen.getByLabelText('ID')).toBeDisabled();
+    expect(count()).toHaveValue('3');
+    expect(count()).toBeDisabled();
+  });
+  <%_ if(editMode){ _%>
+
+  it('given edit mode, when a number is entered, then the change is reported', () => {
+    const onChange = vi.fn();
+    renderForm(true, onChange);
+
+    fireEvent.change(count(), { target: { value: '5' } });
+
+    expect(onChange).toHaveBeenCalledWith('modificationCount', 5);
   });
 
-  it('should render form with disabled ID field', () => {
-    render(
-      <<%= resourceClassName %>DetailsForm
-        details={mockDetails}
-        formData={mockFormData}
-        editMode={false}
-        onChange={mockOnChange}
-      />
-    );
+  it('given edit mode, when text is entered, then zero is reported', () => {
+    const onChange = vi.fn();
+    renderForm(true, onChange);
 
-    expect(screen.getByLabelText('ID')).toBeInTheDocument();
-    const idInput = screen.getByLabelText('ID') as HTMLInputElement;
-    expect(idInput.disabled).toBe(true);
-    expect(idInput.value).toBe('test-id');
+    fireEvent.change(count(), { target: { value: 'many' } });
+
+    expect(onChange).toHaveBeenCalledWith('modificationCount', 0);
   });
-
-  it('should render modification count field', () => {
-    render(
-      <<%= resourceClassName %>DetailsForm
-        details={mockDetails}
-        formData={mockFormData}
-        editMode={false}
-        onChange={mockOnChange}
-      />
-    );
-
-    expect(screen.getByLabelText('Modification Count')).toBeInTheDocument();
-  });
-
-  it('should disable modification count field when editMode is false', () => {
-    render(
-      <<%= resourceClassName %>DetailsForm
-        details={mockDetails}
-        formData={mockFormData}
-        editMode={false}
-        onChange={mockOnChange}
-      />
-    );
-
-    const modCountInput = screen.getByLabelText('Modification Count') as HTMLInputElement;
-    expect(modCountInput.disabled).toBe(true);
-  });
-
-  it('should enable modification count field when editMode is true', () => {
-    render(
-      <<%= resourceClassName %>DetailsForm
-        details={mockDetails}
-        formData={mockFormData}
-        editMode={true}
-        onChange={mockOnChange}
-      />
-    );
-
-    const modCountInput = screen.getByLabelText('Modification Count') as HTMLInputElement;
-    expect(modCountInput.disabled).toBe(false);
-  });
-
-  it('should call onChange when modification count field value changes', () => {
-    render(
-      <<%= resourceClassName %>DetailsForm
-        details={mockDetails}
-        formData={mockFormData}
-        editMode={true}
-        onChange={mockOnChange}
-      />
-    );
-
-    const modCountInput = screen.getByLabelText('Modification Count') as HTMLInputElement;
-    fireEvent.change(modCountInput, { target: { value: '5' } });
-    
-    expect(mockOnChange).toHaveBeenCalledWith('modificationCount', 5);
-  });
-
-  it('should handle invalid input in modification count field', () => {
-    render(
-      <<%= resourceClassName %>DetailsForm
-        details={mockDetails}
-        formData={mockFormData}
-        editMode={true}
-        onChange={mockOnChange}
-      />
-    );
-
-    const modCountInput = screen.getByLabelText('Modification Count') as HTMLInputElement;
-    fireEvent.change(modCountInput, { target: { value: 'invalid' } });
-    
-    expect(mockOnChange).toHaveBeenCalledWith('modificationCount', 0);
-  });
-
-  it('should display current modification count value', () => {
-    const formDataWithCount = {
-      id: 'test-id',
-      modificationCount: 3,
-    };
-
-    render(
-      <<%= resourceClassName %>DetailsForm
-        details={mockDetails}
-        formData={formDataWithCount}
-        editMode={true}
-        onChange={mockOnChange}
-      />
-    );
-
-    const modCountInput = screen.getByLabelText('Modification Count') as HTMLInputElement;
-    expect(modCountInput.value).toBe('3');
-  });
+  <%_ } _%>
 });

@@ -57,6 +57,14 @@ describe('use<%= resourceClassName %>Search', () => {
     await waitFor(() => expect(result.current.isEmpty).toBe(true));
   });
 
+  it('given a response without a list, when searching, then it reports an empty result', async () => {
+    request.mockResolvedValue({ data: {} });
+
+    const { result } = searchFor('');
+
+    await waitFor(() => expect(result.current.isEmpty).toBe(true));
+  });
+
   it('given a failing request, when searching, then it reports the error', async () => {
     request.mockRejectedValue(new Error('Failed to load'));
 

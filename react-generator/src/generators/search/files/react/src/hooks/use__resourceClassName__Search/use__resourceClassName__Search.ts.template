@@ -37,7 +37,6 @@ export interface <%= resourceClassName %>SearchViewModel {
   error: Error | null;
   isEmpty: boolean;
   search: (criteria: <%= resourceClassName %>SearchCriteria) => void;
-  refetch: () => void;
 }
 
 export const use<%= resourceClassName %>Search = (): <%= resourceClassName %>SearchViewModel => {
@@ -70,11 +69,8 @@ export const use<%= resourceClassName %>Search = (): <%= resourceClassName %>Sea
     isLoading: query.isLoading,
     isFetching: query.isFetching,
     isError: query.isError,
-    error: (query.error as Error) ?? null,
+    error: query.error,
     isEmpty: query.isSuccess && results.length === 0,
     search,
-    refetch: () => {
-      void query.refetch();
-    },
   };
 };

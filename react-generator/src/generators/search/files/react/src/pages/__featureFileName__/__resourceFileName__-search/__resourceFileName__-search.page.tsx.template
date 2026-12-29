@@ -6,7 +6,6 @@ import { ProgressSpinner } from 'primereact/progressspinner';
 import {
   Content,
   ContentContainer,
-  type InteractiveDataViewComponentState,
   type InteractiveDataViewLayout,
   PortalPage,
 } from '../../../components/accelerator';
@@ -22,12 +21,6 @@ export const <%= resourceClassName %>SearchPage: FC = () => {
   const [columnGroup, setColumnGroup] = useState('default');
   const [layout, setLayout] = useState<InteractiveDataViewLayout>('table');
   const [chartVisible, setChartVisible] = useState(false);
-  const [, setInteractiveDataViewState] = useState<
-    InteractiveDataViewComponentState
-  >({
-    layout: 'table',
-    selectedColumnGroup: 'default',
-  });
 
   const { results, isLoading, isFetching, isError, search } = use<%= resourceClassName %>Search();
 
@@ -46,20 +39,12 @@ export const <%= resourceClassName %>SearchPage: FC = () => {
 
   const handleExportAll = () => {
     // ACTION S10: implement CSV export of the current results
-    if (typeof window !== 'undefined') {
-      window.alert('Export all is not implemented yet.');
-    }
+    window.alert('Export all is not implemented yet.');
   };
 
   const handleToggleChart = () => {
     // ACTION S9: render the results chart; this only toggles visibility for now
     setChartVisible((visible) => !visible);
-  };
-
-  const handleInteractiveDataViewStateChange = (
-    state: InteractiveDataViewComponentState
-  ) => {
-    setInteractiveDataViewState(state);
   };
 
   return (
@@ -104,7 +89,6 @@ export const <%= resourceClassName %>SearchPage: FC = () => {
               <<%= resourceClassName %>SearchResultsSection
                 columnGroup={columnGroup}
                 layout={layout}
-                onInteractiveDataViewStateChange={handleInteractiveDataViewStateChange}
                 onColumnGroupChange={setColumnGroup}
                 onLayoutChange={setLayout}
                 results={results}

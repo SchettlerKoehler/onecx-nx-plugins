@@ -1,0 +1,16 @@
+import { describe, expect, it } from 'vitest'
+
+import { useAppStore } from './useStore'
+
+describe('useAppStore', () => {
+  it('given a part of the configuration, when set, then the rest is kept', () => {
+    const before = useAppStore.getState().appConfig
+
+    useAppStore.getState().setAppConfig({ production: true })
+
+    expect(useAppStore.getState().appConfig).toEqual({
+      ...before,
+      production: true,
+    })
+  })
+})

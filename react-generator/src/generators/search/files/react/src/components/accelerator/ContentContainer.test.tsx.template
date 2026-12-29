@@ -1,0 +1,31 @@
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+
+import { ContentContainer } from './ContentContainer';
+
+const box = () => screen.getByText('body');
+
+describe('ContentContainer', () => {
+  it('given no options, when rendered, then it is a column that turns into a row on medium screens', () => {
+    render(<ContentContainer>body</ContentContainer>);
+
+    expect(box()).toHaveClass('gap-3', 'flex-column', 'md:flex-row');
+  });
+
+  it('given a vertical layout, when rendered, then it stays a column', () => {
+    render(<ContentContainer layout="vertical">body</ContentContainer>);
+
+    expect(box()).not.toHaveClass('md:flex-row');
+  });
+
+  it('given own gap and direction classes, when rendered, then they replace the defaults', () => {
+    render(
+      <ContentContainer breakpoint="lg" className="gap-1 flex-row">
+        body
+      </ContentContainer>
+    );
+
+    expect(box()).toHaveClass('gap-1', 'flex-row', 'lg:flex-row');
+    expect(box()).not.toHaveClass('gap-3', 'flex-column');
+  });
+});
