@@ -2,6 +2,7 @@ import { Tree, names } from '@nx/devkit';
 
 import { GeneratorStep } from '../../shared/generator.utils';
 import {
+  assertRouteRegistered,
   hasFeaturePlaceholder,
   replacePlaceholder,
 } from '../../shared/replacePlaceholder';
@@ -32,6 +33,7 @@ export class ReactFeaturePageRegistrationStep
       `import ${pageComponent} from './pages/${featureFileName}/${resourceFileName}-search/${resourceFileName}-search.page';`,
       `${featureFileName}/${resourceFileName}-search`
     );
+    assertRouteRegistered(tree, `${featureFileName}/${resourceFileName}-search`);
   }
 
   getTitle(): string {

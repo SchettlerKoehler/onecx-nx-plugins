@@ -23,7 +23,11 @@ export function addBaseToPackageJson(
   });
 }
 
-/** Makes every package use the version the app itself depends on. */
+/**
+ * Makes every package use the version the app itself depends on.
+ * The version is copied because npm 10 cannot resolve a `$name` reference here;
+ * whoever changes the dependency has to change the override too.
+ */
 export function overrideWithDirectDependency(tree: Tree, name: string) {
   updateJson(tree, 'package.json', (pkgJson) => {
     pkgJson.overrides = {

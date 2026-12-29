@@ -4,7 +4,10 @@ import {
   GeneratorStep,
   GeneratorStepError,
 } from '../../shared/generator.utils';
-import { replacePlaceholder } from '../../shared/replacePlaceholder';
+import {
+  assertRouteRegistered,
+  replacePlaceholder,
+} from '../../shared/replacePlaceholder';
 import { DetailsGeneratorSchema } from '../schema';
 
 export class ReactFeatureRoutesStep
@@ -32,6 +35,7 @@ export class ReactFeatureRoutesStep
       `import ${pageComponentName} from '${importPath}';`,
       `${featureFileName}/:id`
     );
+    assertRouteRegistered(tree, `${featureFileName}/:id`);
   }
 
   getTitle(): string {

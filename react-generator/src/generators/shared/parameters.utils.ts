@@ -63,7 +63,7 @@ async function processParams<T>(
   const argv = yargs(hideBin(process.argv)).argv;
 
   const nonInteractive =
-    argv['interactive'] === false ||
+    String(argv['interactive']) === 'false' ||
     String(argv[NON_INTERACTIVE_KEY]) === 'true';
 
   const parameterValues = Object.assign({}, options);

@@ -119,6 +119,16 @@ function nameErrors(tree: Tree, file: string): string[] {
 const translations = (tree: Tree) => readJson(tree, 'src/i18n/sources/en.json');
 
 describe('react-feature', () => {
+  it('given another array that mentions the routes, when a feature is added, then the route joins the routes', async () => {
+    const tree = await createApp();
+    tree.write(ROUTER, `export const menu = [() => routes];\n${read(tree, ROUTER)}`);
+
+    await feature(tree);
+
+    expect(read(tree, ROUTER)).toContain('export const menu = [() => routes]');
+    expect(read(tree, ROUTER)).toContain('path: `${href}/book`');
+  });
+
   it('given a fresh app, when a feature is added, then its route is registered', async () => {
     const tree = await createApp();
 
@@ -158,6 +168,37 @@ describe('react-feature', () => {
 });
 
 describe('react-search and react-details', () => {
+  const noRoutes = 'export const AppRoutes = () => null;\n';
+
+  it('given a router that takes no route, when details are added, then the failure is reported', async () => {
+    const tree = await createApp();
+    await feature(tree);
+    tree.write(ROUTER, noRoutes);
+    const report = jest.spyOn(console, 'error').mockImplementation();
+
+    await details(tree);
+
+    expect(report).toHaveBeenCalledWith(
+      expect.stringContaining('Could not insert the route')
+    );
+    report.mockRestore();
+  });
+
+  it('given a router that takes no route, when a second search is added, then the failure is reported', async () => {
+    const tree = await createApp();
+    await feature(tree);
+    await search(tree);
+    tree.write(ROUTER, noRoutes);
+    const report = jest.spyOn(console, 'error').mockImplementation();
+
+    await search(tree, { resource: 'Author' });
+
+    expect(report).toHaveBeenCalledWith(
+      expect.stringContaining('Could not insert the route')
+    );
+    report.mockRestore();
+  });
+
   it('given search and details, when generated, then every schema reference resolves', async () => {
     const tree = await createApp();
     await feature(tree);
@@ -319,6 +360,22 @@ describe('react-search and react-details', () => {
 });
 
 describe('react-page', () => {
+  it.each([
+    [['--interactive=false']],
+    [['--interactive', 'false']],
+  ])(
+    'given %s and no page name, when run, then it fails instead of prompting',
+    async (flags) => {
+      const tree = await createApp();
+      await feature(tree);
+      process.argv = ['node', 'nx', ...flags];
+
+      await expect(
+        pageGenerator(tree, { featureName: 'book' } as never)
+      ).rejects.toThrow('--pageName');
+    }
+  );
+
   it('given a feature with a search page, when a page is added, then no failure is reported', async () => {
     const tree = await createApp();
     await feature(tree);
