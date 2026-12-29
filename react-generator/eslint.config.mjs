@@ -14,7 +14,8 @@ export default [
         {
           buildTargets: ['compile'],
           ignoredFiles: ['{projectRoot}/eslint.config.{js,cjs,mjs}'],
-          // Published React dependencies stay on Nx 19; repository tooling uses Nx 24.
+          // Published React dependencies use Nx 22.7, the version written into generated React apps;
+          // repository tooling uses Nx 24.
           ignoredDependencies: ['@nx/devkit', '@nx/eslint-plugin'],
         },
       ],

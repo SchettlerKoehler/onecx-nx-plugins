@@ -8,9 +8,9 @@
     "url": "git+https://github.com/onecx/onecx-nx-plugins.git"
   },
   "dependencies": {
-    "@nx/devkit": "^19.8.14",
-    "@nx/eslint-plugin": "^19.8.14",
-    "@nx/react": "^19.8.14",
+    "@nx/devkit": "^22.7.4",
+    "@nx/eslint-plugin": "^22.7.4",
+    "@nx/react": "^22.7.4",
     "@onecx/generator-utils": "^9.0.0-rc.6",
     "@phenomnomnominal/tsquery": "^6.2.0",
     "ejs": "^3.1.9",
