@@ -51,6 +51,21 @@ The generator creates a new directory with the specified product name and sets u
 Use a new directory to validate scaffolding. Installing or copying an updated generator does not migrate an existing application's build configuration. +
 Please note that the product name from your command is used as base of some essential application parts as following:
 
+=== Create the App in the Current Folder
+
+The command above creates a new folder `<product>`. Add `--directory=.` to put the files of the App directly into the current folder, for example an empty, freshly cloned repository. `.` is the only supported value.
+
+[source,bash]
+----
+cd <repository>
+npx @onecx/create-workspace ngrx <product> --directory=.
+----
+
+* The folder may contain `.git`, `README.md`, `LICENSE`, `.gitignore` and `.gitattributes`. With any other entry the command stops and names it before anything is generated.
+* `LICENSE` and `.gitattributes` are kept. `.gitignore` contains the generated rules followed by your rules. `README.md` contains the generated text followed by your text.
+* An existing repository and its history are kept. A folder without `.git` gets a repository.
+* The App is generated in a temporary `create-workspace-tmp-*` subfolder and then moved up. A failed generation removes it and leaves the folder as it was. If you interrupt the command, delete that subfolder yourself.
+
 === Key Naming Conventions
 `appPrefix` is optional and defaults to the empty string.
 Use `--appPrefix=onecx` to retain the legacy application prefix, `--appPrefix=acme`

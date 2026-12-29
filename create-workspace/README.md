@@ -5,7 +5,7 @@ This library was generated with [Nx](https://nx.dev).
 ## Creating a workspace
 
 ```sh
-npx @onecx/create-workspace <flavor> <product> [--appPrefix=<prefix>] [--ci=<none|github|gitlab>]
+npx @onecx/create-workspace <flavor> <product> [--appPrefix=<prefix>] [--ci=<none|github|gitlab>] [--directory=.]
 ```
 
 Flavors: `angular`, `ngrx`, `standalone-ngrx`, `react`. The positional product
@@ -57,6 +57,28 @@ Framework packages, APIs, sharing scopes and OneCX branding are unchanged.
 workflows, `gitlab` writes a `.gitlab-ci.yml`, `none` (default) adds nothing.
 Any other value stops before the workspace is created. The README of the new
 repository lists the secrets and settings the pipeline needs.
+
+### Creating into the current folder
+
+By default the workspace goes into a new folder `<product>`. `--directory=.`
+puts its files directly into the current folder, for example an empty, freshly
+cloned repository:
+
+```sh
+cd my-repository
+npx @onecx/create-workspace ngrx orders --directory=.
+```
+
+- The folder may contain `.git`, `README.md`, `LICENSE`, `.gitignore` and
+  `.gitattributes`. With any other entry nothing is generated.
+- `LICENSE` and `.gitattributes` are kept. `.gitignore` gets the generated rules
+  followed by the existing ones. `README.md` gets the generated text followed by
+  the existing text.
+- An existing repository and its history are kept, otherwise one is initialised.
+- The workspace is generated in a temporary `create-workspace-tmp-*` subfolder
+  and moved up. A failed generation removes it and leaves the folder as it was.
+  If the command is interrupted, delete that subfolder yourself.
+- `.` is the only supported value.
 
 ## Building
 

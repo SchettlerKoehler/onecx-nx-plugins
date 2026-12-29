@@ -5,6 +5,10 @@ import { createWorkspace as createReactWorkspace } from 'create-nx-workspace-rea
 import { readFileSync, existsSync } from 'fs';
 import { execFileSync } from 'child_process';
 import { resolve } from 'path';
+import {
+  createInCurrentFolder,
+  isCurrentFolderRequested,
+} from './current-folder';
 
 const SUPPORTED_FLAVORS = ['angular', 'react', 'ngrx', 'standalone-ngrx'];
 
@@ -58,8 +62,8 @@ function parsePresetOptions(args: string[]): Record<string, string> {
   return options;
 }
 
-export async function main(args = process.argv.slice(2)) {
-  const flavor = args[0];
+function readArguments(args: string[]) {
+  const [flavor, name] = args;
   if (!flavor) {
     throw new Error('Please provide a flavor for the workspace.');
   }
@@ -70,18 +74,23 @@ export async function main(args = process.argv.slice(2)) {
       )}`
     );
   }
-  const name = args[1];
   if (!name) {
     throw new Error('Please provide a name for the workspace.');
   }
+  return {
+    flavor,
+    name,
+    presetOptions: parsePresetOptions(args.slice(2)),
+    inCurrentFolder: isCurrentFolderRequested(name, args.slice(2)),
+  };
+}
 
-  const plugin = resolvePlugin(flavor);
-  const presetOptions = parsePresetOptions(args.slice(2));
-
-  console.log(`Creating the workspace ${name} with the ${flavor} preset`);
-
+/** Runs the preset of the flavor and returns the workspace directory. */
+async function runPreset(
+  request: ReturnType<typeof readArguments>
+): Promise<string> {
+  const { flavor, name, presetOptions, inCurrentFolder } = request;
   // This assumes the preset package and "create-workspace" are at the same version
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
   const presetVersion = require('../package.json').version;
 
   const workspaceOptions = {
@@ -94,18 +103,28 @@ export async function main(args = process.argv.slice(2)) {
     interactive: false,
     'non-interactive': true,
     verbose: true,
+    // The current folder keeps its repository or gets one after the move.
+    ...(inCurrentFolder ? { skipGit: true } : {}),
   } as const;
-  const preset = `${plugin}@${presetVersion}`;
-  const { directory } = await (flavor === 'react'
-    ? createReactWorkspace(preset, workspaceOptions)
-    : createWorkspace(preset, workspaceOptions));
+  const preset = `${resolvePlugin(flavor)}@${presetVersion}`;
+  const generate = () =>
+    flavor === 'react'
+      ? createReactWorkspace(preset, workspaceOptions)
+      : createWorkspace(preset, workspaceOptions);
 
-  // create-nx-workspace skips "git init" when the target directory is already
-  // inside a git repository (it walks up the tree and finds the parent's .git).
-  // That happens when the CLI runs from within an existing repo — e.g. an e2e
-  // test generating projects under ./tmp of this repository. Without its own
-  // .git the workspace cannot host Husky's hooks ("git can't be found"), so
-  // initialize a repository for the workspace itself when one is missing.
+  if (inCurrentFolder) return createInCurrentFolder(name, generate);
+  return (await generate()).directory;
+}
+
+/**
+ * create-nx-workspace skips "git init" when the target directory is already
+ * inside a git repository (it walks up the tree and finds the parent's .git).
+ * That happens when the CLI runs from within an existing repo, for example an
+ * e2e test generating projects under ./tmp of this repository. Without its own
+ * .git the workspace cannot host Husky's hooks ("git can't be found"), so a
+ * repository is initialised for the workspace itself when one is missing.
+ */
+function ensureOwnRepository(directory: string): void {
   let workspaceRepoRoot: string | undefined;
   try {
     workspaceRepoRoot = execFileSync('git', ['rev-parse', '--show-toplevel'], {
@@ -116,8 +135,20 @@ export async function main(args = process.argv.slice(2)) {
     // Not inside any git repository — nothing to fix up.
   }
   if (workspaceRepoRoot && resolve(workspaceRepoRoot) !== resolve(directory)) {
-    execFileSync('git', ['init', '-b', 'main'], { cwd: directory, stdio: 'inherit' });
+    execFileSync('git', ['init', '-b', 'main'], {
+      cwd: directory,
+      stdio: 'inherit',
+    });
   }
+}
+
+export async function main(args = process.argv.slice(2)) {
+  const request = readArguments(args);
+  const { flavor, name } = request;
+
+  console.log(`Creating the workspace ${name} with the ${flavor} preset`);
+  const directory = await runPreset(request);
+  ensureOwnRepository(directory);
 
   // Nx initializes Git after installing dependencies, when Husky's prepare first ran.
   execFileSync('npm', ['run', 'prepare'], { cwd: directory, stdio: 'inherit' });
