@@ -5,7 +5,8 @@ describe('a spec for an existing Angular app', () => {
   const page = 'src/app/order/pages';
   const app = workspace({
     'src/app/order/order.module.ts': '',
-    'src/app/order/order.reducers.ts': 'search: orderSearchReducer',
+    'src/app/order/order.reducers.ts':
+      'search: orderSearchReducer, details: orderDetailsReducer',
     [`${page}/order-search/order-search.component.ts`]: '',
     [`${page}/order-search/order-search.actions.ts`]:
       "'Create order button clicked'",
@@ -23,8 +24,8 @@ describe('a spec for an existing Angular app', () => {
   it('given an existing feature, then new pages are accepted', () => {
     const result = parseSpec(
       spec(
-        feature('order', '{type: delete}, {type: details, resource: Item}') +
-          feature('car', '{type: create-update}')
+        feature('order', '{type: delete}') +
+          feature('car', '{type: create-update}, {type: details}')
       ),
       'x',
       mode
@@ -42,7 +43,7 @@ describe('a spec for an existing Angular app', () => {
     [
       'order',
       '{type: search, resource: Item}',
-      'feature "order" can have only one search page',
+      'feature "order" can use "search" only once',
     ],
     [
       'order',
@@ -64,6 +65,37 @@ describe('a spec for an existing Angular app', () => {
     ['fresh', '{type: delete}', 'needs a search page for "Fresh"'],
   ])('given %s with %s, then it is refused', (name, content, message) => {
     expect(errorsOf(spec(feature(name, content)), mode)).toContain(message);
+  });
+
+  it.each([
+    ['{type: details}, {type: details, resource: Item}', 'details'],
+    ['{type: ngrx-page, pageName: Details}, {type: details}', 'details'],
+    ['{type: details}, {type: ngrx-page, pageName: details}', 'details'],
+    ['{type: ngrx-page, pageName: Search}, {type: search}', 'search'],
+    ['{type: search}, {type: ngrx-page, pageName: Search}', 'search'],
+  ])('given %s in one feature, then "%s" is refused', (pages, key) => {
+    expect(errorsOf(spec(feature('stock', pages)), ANGULAR)).toContain(
+      `features[0].pages[1]: feature "stock" can use "${key}" only once`
+    );
+  });
+
+  it.each([
+    ['order', '{type: details, resource: Item}', 'details'],
+    ['order', '{type: ngrx-page, pageName: Search}', 'search'],
+    ['order', '{type: ngrx-page, pageName: Details}', 'details'],
+  ])(
+    'given %s with %s in the app, then the taken "%s" is refused',
+    (name, page, key) => {
+      expect(errorsOf(spec(feature(name, page)), mode)).toContain(
+        `feature "${name}" can use "${key}" only once`
+      );
+    }
+  );
+
+  it('given a resource that is no name, then it is reported', () => {
+    expect(
+      errorsOf(spec(feature('order', '{type: delete, resource: "a("}')), mode)
+    ).toContain('"a(" is invalid');
   });
 
   it('given a page named like another page, then it is a duplicate', () => {

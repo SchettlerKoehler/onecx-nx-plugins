@@ -178,6 +178,25 @@ describe('from-spec in an existing app', () => {
     expect(printed).toContain('Nothing to add');
   });
 
+  it('given a feature with only a details page, then a search page is added', async () => {
+    const folder = await createApp();
+    for (const [generator, options] of [COMMANDS[0], COMMANDS[2]]) {
+      const tree = new FsTree(folder, false);
+      await generator(tree, { ...options, nonInteractive: true } as never);
+      flushChanges(folder, tree.listChanges());
+    }
+    const tree = specFile(
+      folder,
+      'features: [{name: order, resource: Order, pages: [{type: search}]}]'
+    );
+
+    await fromSpecGenerator(tree, { file: 'onecx.yaml' });
+
+    expect(
+      tree.exists('src/pages/order/order-search/order-search.page.tsx')
+    ).toBe(true);
+  });
+
   it('given a mistake, then nothing is written', async () => {
     const tree = specFile(
       commanded,
@@ -249,9 +268,7 @@ describe('the preset with a spec', () => {
     await presetGenerator(tree, {
       name: 'shop',
       flavor: 'react',
-      specContent: encodeSpec(
-        `version: 1\napp: {flavor: react}\n${FEATURES}`
-      ),
+      specContent: encodeSpec(`version: 1\napp: {flavor: react}\n${FEATURES}`),
     });
 
     format.mockImplementation(real);

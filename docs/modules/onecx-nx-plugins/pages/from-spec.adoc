@@ -129,7 +129,8 @@ The default is detected from the app, so leave it out.
 
 Rules for Angular:
 
-* A feature can have only one `search` page.
+* A feature can have only one `search` page and only one `details` page, also counting the pages the app already has.
+* An `ngrx-page` cannot have the `pageName` `search` in a feature with a `search` page, or `details` in a feature with a `details` page: they share the state of the feature.
 * `create-update` and `delete` extend a search page. The same `resource` needs a `search` page in the feature, in the file or already in the app.
 * Features need an NgRx app (flavor `angular`, `ngrx` or `standalone-ngrx`).
 * A feature cannot be named `shared`.
@@ -252,7 +253,7 @@ Errors about the content start with `<file> is not a valid spec:` and list one m
 |`same page as features[..].pages[..]` |Remove one of the two pages. They would create the same page.
 |`the page already exists (<folder>)` |Remove the page from the file: the app has it.
 |`create/update of "<Resource>" already exists ...`, `delete of "<Resource>" already exists ...` |Remove the page from the file: the app has it.
-|`feature "<name>" can have only one search page` |Put the second resource into a feature of its own.
+|`feature "<name>" can use "search" only once ...`, `feature "<name>" can use "details" only once ...` |Angular: put the second resource into a feature of its own, or give the `ngrx-page` another `pageName`.
 |`create-update needs a search page for "<Resource>" ...`, `delete needs a search page for "<Resource>" ...` |Add a `search` page with the same `resource` to the feature.
 |`feature "<name>" can have only one details page` |React: put the second resource into a feature of its own.
 |`a search page for "<Resource>" already exists`, `a details page for "<Resource>" already exists`, `a page named "<name>" already exists` |React: if it is the same page, remove it. Only for a different entity or page, use another `resource` or `pageName`.

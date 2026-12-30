@@ -14,7 +14,7 @@ describe('the order of a spec', () => {
       spec(
         feature(
           'zoo',
-          '{type: ngrx-page, pageName: B}, {type: delete}, {type: ngrx-page, pageName: A}, {type: create-update}, {type: details, resource: Cage}, {type: details}, {type: search}'
+          '{type: ngrx-page, pageName: B}, {type: delete}, {type: ngrx-page, pageName: A}, {type: create-update}, {type: details}, {type: search}'
         ) + '  - name: animal\n    resource: pet\n    pages: [{type: search}]\n'
       ),
       'onecx.yaml',
@@ -31,7 +31,6 @@ describe('the order of a spec', () => {
       )
     ).toEqual([
       'search:Zoo',
-      'details:Cage',
       'details:Zoo',
       'create-update:Zoo',
       'delete:Zoo',
@@ -137,7 +136,7 @@ describe('a file that cannot be used', () => {
     expect(message).toContain('features[3]: must be an object');
     expect(message).toContain('features[4].pages: must be array');
     expect(message).toContain('needs a search page for "Van"');
-    expect(message).toContain('feature "order" can have only one search page');
+    expect(message).toContain('feature "order" can use "search" only once');
   });
 
   it('given a mistake, then the error says which kind it is', () => {
@@ -151,6 +150,15 @@ describe('a file that cannot be used', () => {
       errorsOf(spec(feature('a', '')), { ...ANGULAR, workspace: empty })
     ).toContain('not an NgRx app');
   });
+
+  it.each([ANGULAR, REACT])(
+    'given an empty "features" key for $family, then the errors are listed',
+    (mode) => {
+      expect(errorsOf('version: 1\nfeatures:\n', mode)).toMatch(
+        /is not a valid spec:[\s\S]*features: nothing to add/
+      );
+    }
+  );
 
   it('given an app section for an existing app, then it is refused', () => {
     expect(

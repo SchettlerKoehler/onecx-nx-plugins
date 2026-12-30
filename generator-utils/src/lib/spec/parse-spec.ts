@@ -58,7 +58,7 @@ function usageErrors(data: unknown, options: SpecMode): string[] {
     ...(app === undefined
       ? []
       : ['app: only create-workspace takes this section, remove it']),
-    ...(features === undefined || (features as unknown[]).length === 0
+    ...(!(features as unknown[] | null | undefined)?.length
       ? ['features: nothing to add']
       : []),
   ];

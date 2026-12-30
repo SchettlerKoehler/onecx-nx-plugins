@@ -38,6 +38,23 @@ function content(
   };
 }
 
+/** Names may still be invalid here; they are reported, not interpreted. */
+function literal(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/** A key of the feature's state, which only one page of the feature can use. */
+function stateKey(feature: string, key: string): Claim {
+  const name = fileNameOf(feature);
+  const onlyOne = `feature "${feature}" can use "${key}" only once: a ${key} page and an ngrx-page named "${key}" share it`;
+  const reducers = content(`state:${name}/${key}`, {
+    file: `src/app/${name}/${name}.reducers.ts`,
+    marker: new RegExp(`\\b${literal(key)}:`),
+    message: onlyOne,
+  });
+  return { ...reducers, onlyOne };
+}
+
 /** The search page of an Angular app, which create/update and delete extend. */
 export function angularSearchFolder(feature: string, resource: string): string {
   return `src/app/${fileNameOf(feature)}/pages/${fileNameOf(resource)}-search`;
@@ -57,40 +74,47 @@ function searchAction(
       resource
     )}/${resource}-search.actions.ts`,
     marker: new RegExp(
-      `'${action} ${resource.replace(/-/g, ' ')} button clicked'`
+      `'${action} ${literal(resource.replace(/-/g, ' '))} button clicked'`
     ),
     message: `${label} of "${resourceName}" already exists in feature "${feature}"`,
   });
 }
 
-function angularSearchClaims(feature: string, resource: string): Claim[] {
-  const base = `src/app/${fileNameOf(feature)}`;
-  const onlyOne = `feature "${feature}" can have only one search page`;
-  const reducers = content(`search:${base}`, {
-    file: `${base}/${fileNameOf(feature)}.reducers.ts`,
-    marker: /\bsearch:/,
-    message: onlyOne,
-  });
+/** A page of its own folder, which also uses one key of the feature's state. */
+function angularPageClaims(
+  feature: string,
+  folderName: string,
+  key: string
+): Claim[] {
   return [
-    folder(angularSearchFolder(feature, resource)),
-    { ...reducers, onlyOne },
+    folder(`src/app/${fileNameOf(feature)}/pages/${folderName}`),
+    stateKey(feature, key),
   ];
 }
 
+function propertyNameOf(name: string): string {
+  const className = classNameOf(name);
+  return className.charAt(0).toLowerCase() + className.slice(1);
+}
+
 function angularClaims(feature: string, page: SpecPage): Claim[] {
-  const pages = `src/app/${fileNameOf(feature)}/pages`;
   const resource = page.resource as string;
   switch (page.type) {
     case 'search':
-      return angularSearchClaims(feature, resource);
     case 'details':
-      return [folder(`${pages}/${fileNameOf(resource)}-details`)];
+      return angularPageClaims(
+        feature,
+        `${fileNameOf(resource)}-${page.type}`,
+        page.type
+      );
     case 'create-update':
       return [searchAction(feature, resource, 'Create')];
     case 'delete':
       return [searchAction(feature, resource, 'Delete')];
-    default:
-      return [folder(`${pages}/${fileNameOf(page.pageName as string)}`)];
+    default: {
+      const name = page.pageName as string;
+      return angularPageClaims(feature, fileNameOf(name), propertyNameOf(name));
+    }
   }
 }
 
@@ -100,7 +124,7 @@ const ROUTER = 'src/router.tsx';
 function routed(key: string, component: string, message: string): Claim {
   return content(`${key}:${component}`, {
     file: ROUTER,
-    marker: new RegExp(`\\bimport ${component}\\b`),
+    marker: new RegExp(`\\bimport ${literal(component)}\\b`),
     message,
   });
 }
@@ -122,7 +146,7 @@ function reactSearchClaims(feature: string, resource: string): Claim[] {
     folder(`src/pages/${fileNameOf(feature)}/${file}-search`),
     path(
       `search:${file}`,
-      `src/components/${file}`,
+      `src/components/${file}/${file}-search-results-section.component.tsx`,
       `a search page for "${resource}" already exists`
     ),
   ];
@@ -133,7 +157,7 @@ function reactDetailsClaims(feature: string, resource: string): Claim[] {
   const onlyOne = `feature "${feature}" can have only one details page`;
   const route = content(`details:${base}`, {
     file: ROUTER,
-    marker: new RegExp(`\`\\$\\{href\\}/${fileNameOf(feature)}/:id\``),
+    marker: new RegExp(`\`\\$\\{href\\}/${literal(fileNameOf(feature))}/:id\``),
     message: onlyOne,
   });
   return [

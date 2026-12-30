@@ -145,6 +145,17 @@ describe('from-spec in an existing app', () => {
     expect(printed).toContain('Nothing to add');
   });
 
+  it('given a second details page for a feature of the app, then it is refused', async () => {
+    const tree = specFile(
+      commanded,
+      'features: [{name: order, pages: [{type: details, resource: Item}]}]'
+    );
+
+    await expect(
+      fromSpecGenerator(tree, { file: 'onecx.yaml' })
+    ).rejects.toThrow('can use "details" only once');
+  });
+
   it('given a mistake, then nothing is written', async () => {
     const tree = specFile(
       commanded,

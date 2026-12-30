@@ -72,6 +72,31 @@ describe('a spec for an existing React app', () => {
     ).toContain('feature "one" can have only one details page');
   });
 
+  it.each([
+    ['order(s', '{type: details}'],
+    ['order', '{type: details, resource: "a("}'],
+    ['order', '{type: page, pageName: "a(", pageTitle: A}'],
+  ])('given %s with %s, then the invalid name is reported', (name, page) => {
+    expect(errorsOf(spec(feature(name, page)), mode)).toMatch(
+      /"(order\(s|a\()" is invalid/
+    );
+  });
+
+  it('given a feature with only a details page, then a search is accepted', () => {
+    const detailsOnly = workspace({
+      'src/pages/order/index.tsx': '',
+      'src/pages/order/order-details/order-details.page.tsx': '',
+      'src/components/order/order-detail/order-details-form.tsx': '',
+    });
+
+    expect(() =>
+      parseSpec(spec(feature('order', '{type: search}')), 'x', {
+        ...REACT,
+        workspace: detailsOnly,
+      })
+    ).not.toThrow();
+  });
+
   it('given an app without React, then it is refused', () => {
     expect(
       errorsOf(spec(feature('a', '')), {
