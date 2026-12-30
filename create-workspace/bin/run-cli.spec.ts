@@ -1,6 +1,8 @@
 import { mkdtempSync, rmSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
+import { createWorkspace } from 'create-nx-workspace';
+import { runCli } from './run-cli';
 
 jest.mock('create-nx-workspace', () => ({ createWorkspace: jest.fn() }));
 
@@ -10,14 +12,12 @@ describe('given a workspace that cannot be created', () => {
   let error: jest.SpyInstance;
   let exited: Promise<unknown>;
 
-  /** Runs the command line entry point and waits until it gives up. */
-  async function runCli(failure: string): Promise<unknown> {
+  /** Runs the command line as node does and waits until it gives up. */
+  async function runStartedCli(failure: string): Promise<unknown> {
     process.argv = ['node', 'create-workspace', 'angular', 'orders'];
-    jest.isolateModules(() => {
-      const { createWorkspace } = require('create-nx-workspace');
-      createWorkspace.mockRejectedValue(new Error(failure));
-      require('./index');
-    });
+    jest.mocked(createWorkspace).mockRejectedValue(new Error(failure));
+    const entry = {};
+    runCli(entry, entry);
     return exited;
   }
 
@@ -36,10 +36,21 @@ describe('given a workspace that cannot be created', () => {
     process.argv = argv;
     rmSync(directory, { recursive: true, force: true });
     jest.restoreAllMocks();
+    jest.mocked(createWorkspace).mockReset();
+  });
+
+  it('when the entry point is only imported, then no workspace is created', () => {
+    process.argv = ['node', 'create-workspace', 'angular', 'orders'];
+
+    jest.isolateModules(() => {
+      require('./index');
+    });
+
+    expect(createWorkspace).not.toHaveBeenCalled();
   });
 
   it('when it fails, then the reason is printed and the process exits with an error', async () => {
-    const code = await runCli('registry unreachable');
+    const code = await runStartedCli('registry unreachable');
 
     expect(code).toBe(1);
     expect(error.mock.calls).toEqual([['registry unreachable']]);
@@ -49,13 +60,15 @@ describe('given a workspace that cannot be created', () => {
     const log = join(directory, 'error.log');
     writeFileSync(log, 'npm ERR! details');
 
-    await runCli(`install failed\nLog file: ${log}`);
+    await runStartedCli(`install failed\nLog file: ${log}`);
 
     expect(error).toHaveBeenCalledWith('npm ERR! details');
   });
 
   it('when the named log file is missing, then only the reason is printed', async () => {
-    await runCli(`install failed\nLog file: ${join(directory, 'none.log')}`);
+    await runStartedCli(
+      `install failed\nLog file: ${join(directory, 'none.log')}`
+    );
 
     expect(error).toHaveBeenCalledTimes(1);
   });

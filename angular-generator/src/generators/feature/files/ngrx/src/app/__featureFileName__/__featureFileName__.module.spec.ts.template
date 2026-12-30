@@ -2,9 +2,14 @@ import { routes } from '../app-routing.module';
 import { <%= featureClassName %>Module } from './<%= featureFileName %>.module';
 import { select<%= featureClassName %>Feature } from './<%= featureFileName %>.selectors';
 
+/** Loads every lazy module the application routes point to. */
+function loadLazyRoutes() {
+  return Promise.all(routes.map((route) => route.loadChildren?.()));
+}
+
 describe('<%= featureClassName %>Module', () => {
   it('given the application routes, when the feature route loads, then it provides the feature module', async () => {
-    const loaded = await Promise.all(routes.map((route) => route.loadChildren?.()));
+    const loaded = await loadLazyRoutes();
 
     expect(loaded).toContain(<%= featureClassName %>Module);
   });

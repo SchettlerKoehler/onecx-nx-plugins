@@ -47,7 +47,7 @@ export class <%= resourceClassName %>DetailsComponent implements OnInit {
   headerLabels = computed(() => {
     const vm = this.viewModel()
     const labels: ObjectDetailItem[] = [{
-      label: '<%= featureConstantName %>_DETAILS.FORM.ID',
+      label: '<%= resourceConstantName %>_DETAILS.FORM.ID',
       labelPipe: TranslatePipe,
       value: vm.details?.id
     }]

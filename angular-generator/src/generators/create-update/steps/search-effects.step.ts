@@ -2,6 +2,7 @@ import { Tree, names } from '@nx/devkit';
 import * as ts from 'typescript';
 
 import { safeReplace } from '@onecx/generator-utils';
+import { fillPlaceholders } from '../../shared/fill-placeholders';
 import { GeneratorStep } from '../../shared/generator.utils';
 import {
   missingSearchEffectsImports,
@@ -167,10 +168,7 @@ function supplied(source: ts.SourceFile, symbol: string): boolean {
 }
 
 function getGeneratedEffects(context: SearchEffectsContext): string {
-  return createUpdateEffectsTemplate
-    .replace(/\{\{(\w+)\}\}/g, (_match, key: string) => {
-      return context[key as keyof SearchEffectsContext];
-    })
+  return fillPlaceholders(createUpdateEffectsTemplate, context)
     .replace(
       '@@createRequestPropertyName@@',
       context.createRequestPropertyName

@@ -183,7 +183,7 @@ function adaptProjectConfiguration(
   }
   updateJson(tree, 'nx.json', (json) => {
     json.plugins = [
-      ...json.plugins,
+      ...(json.plugins ?? []),
       {
         plugin: '@nx/rspack/plugin',
         options: {

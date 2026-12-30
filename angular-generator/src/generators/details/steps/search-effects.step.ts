@@ -1,6 +1,7 @@
 import { Tree, names } from '@nx/devkit';
 
 import { safeReplace } from '@onecx/generator-utils';
+import { fillPlaceholders } from '../../shared/fill-placeholders';
 import { GeneratorStep } from '../../shared/generator.utils';
 import { SearchGeneratorSchema } from '../../search/schema';
 import {
@@ -134,7 +135,5 @@ function renderNavigation(
   template: string,
   context: NavigationContext
 ): string {
-  return template.replace(/\{\{(\w+)\}\}/g, (_match, key: string) => {
-    return context[key as keyof NavigationContext];
-  });
+  return fillPlaceholders(template, context);
 }

@@ -5,8 +5,9 @@ import { AngularGeneratorSchema } from './schema';
 function adaptSpecTsConfig(tree: Tree): void {
   updateJson(tree, 'tsconfig.spec.json', (json) => {
     json.compilerOptions.moduleResolution = 'bundler';
-    // Below es2020 TypeScript rewrites "?." and "??", which coverage then counts as extra branches.
-    json.compilerOptions.target = 'es2022';
+    // Class fields as in the app build. The target stays below es2017, so that
+    // zone.js (fakeAsync, waitForAsync, whenStable) can follow async/await.
+    json.compilerOptions.useDefineForClassFields = false;
     return json;
   });
 }

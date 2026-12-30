@@ -27,7 +27,7 @@ it('given an editable page, when it renders, then it has four inline actions', a
   expect(moreAction).toBeTruthy();
 });
 <% }else{ %>
-it('given a read-only page, when it renders, then it has two inline actions', async () => {
+it('given a read-only page, when it renders, then it has <%= allowDelete ? 'three' : 'two' %> inline actions', async () => {
   const pageHeader = await context.details.getHeader();
   const inlineActions = await pageHeader.getInlineActionButtons();
   expect(inlineActions.length).toBe(<%= allowDelete ? 3 : 2 %>);

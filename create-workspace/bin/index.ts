@@ -1,6 +1,5 @@
 #!/usr/bin/env node
 
-import { main } from './create';
-import { reportFailure } from './report-failure';
+import { runCli } from './run-cli';
 
-main().catch(reportFailure);
+runCli(require.main, module);
