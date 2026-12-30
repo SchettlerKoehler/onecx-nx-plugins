@@ -3,34 +3,25 @@ import { existsSync, rmSync, writeFileSync } from 'fs';
 import { join } from 'path';
 import { createTestProject, projectEnv } from './test-project.utils';
 
-const APPS = [
-  {
-    app: 'primeflex without state management, details with edit and delete',
-    options: [],
-    generators: [
-      ['react-feature', 'book'],
-      ['react-search', 'book'],
-      ['react-details', 'book', '--editMode=true', '--allowDelete=true'],
-      ['react-page', 'book', '--pageName=Summary', '--pageTitle=Summary'],
-    ],
-  },
-  {
-    app: 'tailwind with zustand, details with edit only, delete only and neither',
-    options: ['--styles=tailwind', '--stateManagement=zustand'],
-    generators: [
-      ['react-feature', 'car'],
-      ['react-search', 'car'],
-      ['react-details', 'car', '--editMode=true'],
-      ['react-feature', 'van'],
-      ['react-details', 'van', '--allowDelete=true'],
-      ['react-feature', 'bus'],
-      ['react-search', 'bus'],
-      ['react-details', 'bus'],
-    ],
-  },
+// The default app (primeflex, no state management) is covered by react-app.spec.ts.
+const APP_OPTIONS = ['--styles=tailwind', '--stateManagement=zustand'];
+// one app holds every variant of the details page, to keep the run short
+const GENERATORS = [
+  ['react-feature', 'book'],
+  ['react-search', 'book'],
+  ['react-details', 'book', '--editMode=true', '--allowDelete=true'],
+  ['react-page', 'book', '--pageName=Summary', '--pageTitle=Summary'],
+  ['react-feature', 'car'],
+  ['react-search', 'car'],
+  ['react-details', 'car', '--editMode=true'],
+  ['react-feature', 'van'],
+  ['react-details', 'van', '--allowDelete=true'],
+  ['react-feature', 'bus'],
+  ['react-search', 'bus'],
+  ['react-details', 'bus'],
 ];
 
-describe.each(APPS)('react application coverage: $app', (app) => {
+describe('react application coverage', () => {
   let directory: string;
   const run = (command: string, args: string[]) =>
     execFileSync(command, args, {
@@ -40,8 +31,8 @@ describe.each(APPS)('react application coverage: $app', (app) => {
     });
 
   beforeAll(() => {
-    directory = createTestProject('react', 'react-project', app.options);
-    app.generators.forEach(([generator, ...args]) =>
+    directory = createTestProject('react', 'react-project', APP_OPTIONS);
+    GENERATORS.forEach(([generator, ...args]) =>
       run('npx', [
         'nx',
         'generate',
