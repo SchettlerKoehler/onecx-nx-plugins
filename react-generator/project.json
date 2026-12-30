@@ -44,6 +44,11 @@
             "output": "./src"
           },
           {
+            "input": "./generator-utils/src/lib/spec",
+            "glob": "react-spec.schema.json",
+            "output": "."
+          },
+          {
             "input": "./react-generator",
             "glob": "generators.json",
             "output": "."

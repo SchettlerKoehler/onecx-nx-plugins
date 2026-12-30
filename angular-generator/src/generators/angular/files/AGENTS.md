@@ -21,6 +21,20 @@ while only the builder is pinned.
 - Use signals for local component state. Keep established NgRx feature state as the source of truth for shared or feature state.
 - Follow established patterns in untouched code; modernize only code in scope rather than mass-rewriting templates, state, or module boundaries.
 
+## Adding features and pages
+
+Follow these steps to add a feature, or a page of one of these types: `search`, `details`, `create-update`, `delete`, `ngrx-page`. Do not write the files of such a feature or page by hand.
+
+1. Read https://onecx.github.io/docs/documentation/current/onecx-nx-plugins/from-spec.html. If you cannot read it, read `node_modules/@onecx/angular-generator/angular-spec.schema.json` instead.
+2. Write the file `onecx.yaml` in the app root. It contains only `version: 1` and `features`. It has no `app` section. Put every new page under `features[].pages` of an entry whose `name` is the name of its feature, also if that feature already exists. If the page is for an entity whose name differs from the feature name, set `resource` on the page.
+3. Run `npx nx generate @onecx/angular-generator:from-spec --file=onecx.yaml` in the app root.
+4. If the output contains `is not a valid spec` or `is not valid YAML`, nothing was written. Change only `onecx.yaml`, as each listed message says, then run step 3 again. Exceptions:
+   - If a listed line starts with `(app):`, stop and report the output.
+   - If a listed line contains `already exists`, delete that page from `onecx.yaml` and report it. Do not give it another name. If no page is left to add, stop.
+   - If step 3 has printed one of these two texts 3 times, stop and report the output.
+5. If step 3 fails with any other output, stop. Report the command and its error. Do not run step 3 again.
+6. If step 3 exits with code 0, do what each printed `ACTION` place says. If its change is already in the code, leave it. If it needs information that the task does not give, do not invent it: report its file and line. Then follow "Completion".
+
 ## Completion
 
 Run these commands from the app root, in this order, after your last change and before you commit:

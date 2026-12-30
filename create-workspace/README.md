@@ -87,3 +87,10 @@ Run `nx build create-workspace` to build the library.
 ## Running unit tests
 
 Run `nx test create-workspace` to execute the unit tests via [Jest](https://jestjs.io).
+
+### Creating from a spec file
+
+`npx @onecx/create-workspace <product> --spec=onecx.yaml` creates the app
+together with its features and pages. The flavor and the app options come from
+the `app` section of the file. The file format is documented in
+[Generate from a spec file](https://onecx.github.io/docs/documentation/current/onecx-nx-plugins/from-spec.html).

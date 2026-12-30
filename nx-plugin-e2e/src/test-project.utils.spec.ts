@@ -10,7 +10,10 @@ import {
 import { tmpdir } from 'os';
 import { dirname, join } from 'path';
 import { assertGeneratedGuardrails } from './guardrails.utils';
-import { createTestProject } from './test-project.utils';
+import {
+  createTestProject,
+  createTestProjectFromSpec,
+} from './test-project.utils';
 
 jest.mock('child_process', () => ({ execSync: jest.fn() }));
 jest.mock('./guardrails.utils', () => ({
@@ -76,7 +79,9 @@ describe('createTestProject', () => {
             // projectEnv() copies process.env minus NODE_OPTIONS (the generated app's
             // CommonJS jest suite must not inherit --experimental-vm-modules).
             env: expect.objectContaining(
-              useWorkingDir ? { WORKING_DIR: baseDirectory } : { PATH: expect.any(String) }
+              useWorkingDir
+                ? { WORKING_DIR: baseDirectory }
+                : { PATH: expect.any(String) }
             ) as never,
           }
         );
@@ -90,6 +95,20 @@ describe('createTestProject', () => {
       );
     }
   );
+
+  it('given a spec, when a project is created from it, then create-workspace gets the file', () => {
+    process.env.WORKING_DIR = directory;
+
+    const project = createTestProjectFromSpec('test-project', 'version: 1\n');
+
+    expect(readFileSync(join(dirname(project), 'onecx.yaml'), 'utf8')).toBe(
+      'version: 1\n'
+    );
+    expect(execSync).toHaveBeenCalledWith(
+      'npx --yes @onecx/create-workspace@e2e test-project --spec=onecx.yaml --nxCloud skip --no-interactive --verbose',
+      expect.objectContaining({ cwd: dirname(project) })
+    );
+  });
 
   it('propagates workspace creation failures', () => {
     process.env.WORKING_DIR = directory;

@@ -44,7 +44,8 @@ const eslintConfig = [
           buildTargets: ['compile'],
           ignoredFiles: ['{projectRoot}/eslint.config.{js,cjs,mjs}'],
           // Nx Angular loads Jest dynamically during application generation.
-          ignoredDependencies: ['@nx/jest'],
+          // Only tests import nx, to read and write workspaces on disk.
+          ignoredDependencies: ['@nx/jest', 'nx'],
         },
       ],
     },

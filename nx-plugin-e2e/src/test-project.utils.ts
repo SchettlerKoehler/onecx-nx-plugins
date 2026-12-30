@@ -1,6 +1,6 @@
 import { execFileSync, execSync } from 'child_process';
 import { ProjectConfiguration } from '@nx/devkit';
-import { mkdirSync, mkdtempSync } from 'fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join, resolve } from 'path';
 import { assertGeneratedGuardrails } from './guardrails.utils';
@@ -34,27 +34,21 @@ export function readResolvedTestProject(
 }
 
 function createWorkspace(workingDirectory: string, args: string[]) {
-  const [flavor, projectName, ...options] = args;
   execSync(
     [
       'npx --yes @onecx/create-workspace@e2e',
-      flavor,
-      projectName,
+      ...args,
       '--nxCloud skip --no-interactive --verbose',
-      ...options,
     ].join(' '),
     { cwd: workingDirectory, stdio: 'inherit', env: projectEnv() }
   );
 }
 
-/**
- * Creates an isolated test workspace and returns its directory.
- * Generated files are retained for inspection.
- */
-export function createTestProject(
-  flavor: string,
+/** Runs create-workspace in a new folder and checks the app it creates. */
+function createIsolated(
   projectName: string,
-  options: string[] = []
+  args: string[],
+  files: Record<string, string> = {}
 ) {
   const outputDirectory = join(
     process.env.WORKING_DIR ?? tmpdir(),
@@ -66,9 +60,31 @@ export function createTestProject(
   // directory is absolute. Consumers such as createRequire() reject relative paths.
   const projectDirectory = resolve(join(workingDirectory, projectName));
 
-  createWorkspace(workingDirectory, [flavor, projectName, ...options]);
+  for (const [file, content] of Object.entries(files)) {
+    writeFileSync(join(workingDirectory, file), content);
+  }
+  createWorkspace(workingDirectory, args);
   console.log(`Created test project in "${projectDirectory}"`);
   assertGeneratedGuardrails(projectDirectory);
 
   return projectDirectory;
+}
+
+/**
+ * Creates an isolated test workspace and returns its directory.
+ * Generated files are retained for inspection.
+ */
+export function createTestProject(
+  flavor: string,
+  projectName: string,
+  options: string[] = []
+) {
+  return createIsolated(projectName, [flavor, projectName, ...options]);
+}
+
+/** Like `createTestProject`, with the app and its pages taken from a spec file. */
+export function createTestProjectFromSpec(projectName: string, spec: string) {
+  return createIsolated(projectName, [projectName, '--spec=onecx.yaml'], {
+    'onecx.yaml': spec,
+  });
 }

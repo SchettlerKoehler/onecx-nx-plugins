@@ -1,5 +1,9 @@
 import { execSync } from 'child_process';
-import { createTestProject, projectEnv } from './test-project.utils';
+import {
+  createTestProject,
+  createTestProjectFromSpec,
+  projectEnv,
+} from './test-project.utils';
 
 // nx-plugin.spec.ts covers the ngrx flavor with an editable details page. The
 // generated `test:ci` script fails below 100% coverage, so running it is the check.
@@ -8,26 +12,40 @@ function run(command: string, directory: string): void {
   execSync(command, { cwd: directory, stdio: 'inherit', env: projectEnv() });
 }
 
-function generate(generator: string, directory: string): void {
-  run(
-    `npx nx generate @onecx/angular-generator:${generator} --no-interactive`,
-    directory
-  );
-}
-
-/** A feature with a search page and a details page that cannot be edited. */
-function generateReadOnlyFeature(
-  directory: string,
-  feature: string,
-  detailsOptions: string
-): void {
-  generate(`feature ${feature} --resource=Order`, directory);
-  generate(`search ${feature} --resource=Order`, directory);
-  generate(
-    `details ${feature} --resource=Order --editMode false ${detailsOptions}`,
-    directory
-  );
-}
+/**
+ * Every page type, and details pages that cannot be edited, with and without
+ * delete. The generator tests show that a spec gives the same files as the
+ * commands it replaces.
+ */
+const SPEC = `
+version: 1
+app:
+  flavor: standalone-ngrx
+features:
+  - name: orders
+    resource: Order
+    pages:
+      - type: search
+      - type: details
+  - name: invoices
+    resource: Order
+    pages:
+      - type: search
+      - type: details
+        allowDelete: true
+  - name: books
+    resource: Book
+    pages:
+      - type: search
+      - type: details
+        editMode: true
+        allowDelete: true
+      - type: create-update
+      - type: delete
+      - type: ngrx-page
+        pageName: Summary
+        pageTitle: Summary
+`;
 
 describe('test coverage of a generated angular app', () => {
   let directory: string;
@@ -43,18 +61,17 @@ describe('test coverage of a generated angular app', () => {
   });
 });
 
-describe('test coverage of a generated standalone-ngrx app', () => {
+describe('a standalone-ngrx app created from a spec file', () => {
   let directory: string;
 
   beforeAll(() => {
-    directory = createTestProject('standalone-ngrx', 'standalone-project');
-    generateReadOnlyFeature(directory, 'orders', '--allowDelete false');
-    generateReadOnlyFeature(directory, 'invoices', '--allowDelete true');
+    directory = createTestProjectFromSpec('standalone-project', SPEC);
   });
 
-  it('given read-only details pages with and without delete, when its tests run, then the coverage threshold is met', () => {
-    expect(() =>
-      run('npm run test:ci -- --skip-nx-cache', directory)
-    ).not.toThrow();
+  it('given every page type, when its tests run and it is built, then coverage is met and the build passes', () => {
+    expect(() => {
+      run('npm run test:ci -- --skip-nx-cache', directory);
+      run('npm run build', directory);
+    }).not.toThrow();
   });
 });

@@ -53,6 +53,15 @@ function coerce(type: string, value: unknown): unknown {
   return type === 'boolean' ? toBoolean(value) : String(value);
 }
 
+/** `nonInteractive` is how from-spec runs a generator without prompts. */
+function isNonInteractive(options: unknown, argv: object): boolean {
+  return (
+    options['nonInteractive'] === true ||
+    String(argv['interactive']) === 'false' ||
+    String(argv[NON_INTERACTIVE_KEY]) === 'true'
+  );
+}
+
 /**
  * This method validates if parameters have been set through the command line interface.
  * If not, it checks whether they are required and if so, prompts the user for input.
@@ -66,9 +75,7 @@ async function processParams<T>(
   const { hideBin } = require('yargs/helpers');
   const argv = yargs(hideBin(process.argv)).argv;
 
-  const nonInteractive =
-    String(argv['interactive']) === 'false' ||
-    String(argv[NON_INTERACTIVE_KEY]) === 'true';
+  const nonInteractive = isNonInteractive(options, argv);
 
   const parameterValues = Object.assign({}, options);
   const interactiveParameters: GeneratorParameter<T>[] = [];

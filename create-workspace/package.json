@@ -8,6 +8,7 @@
     "url": "git+https://github.com/onecx/onecx-nx-plugins.git"
   },
   "dependencies": {
+    "@onecx/generator-utils": "^9.0.0-rc.6",
     "create-nx-workspace": "24.2.1",
     "tslib": "^2.3.0"
   },
