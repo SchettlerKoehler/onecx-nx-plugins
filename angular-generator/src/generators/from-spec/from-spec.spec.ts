@@ -1,11 +1,12 @@
 /** @jest-environment node */
-import { installPackagesTask } from '@nx/devkit';
+import { formatFiles, installPackagesTask } from '@nx/devkit';
 import { createTreeWithEmptyWorkspace } from '@nx/devkit/testing';
 import { encodeSpec } from '@onecx/generator-utils/src/lib/spec';
 import { execSync } from 'child_process';
 import { rmSync, writeFileSync } from 'fs';
 import { flushChanges, FsTree } from 'nx/src/generators/tree';
 import { join } from 'path';
+import { transpileModule } from 'typescript';
 
 import presetGenerator from '../preset/generator';
 import {
@@ -23,6 +24,7 @@ jest.mock('child_process', () => ({
 jest.mock('@nx/devkit', () => ({
   ...jest.requireActual('@nx/devkit'),
   installPackagesTask: jest.fn(),
+  formatFiles: jest.fn(jest.requireActual('@nx/devkit').formatFiles),
 }));
 
 jest.setTimeout(600_000);
@@ -71,6 +73,21 @@ beforeEach(() => {
   });
 });
 afterEach(() => jest.mocked(console.log).mockRestore());
+
+/** The TypeScript files the compiler cannot even parse. */
+function unparsable(files: Record<string, string>): string[] {
+  return Object.entries(files)
+    .filter(([path]) => path.endsWith('.ts'))
+    .filter(([path, content]) => {
+      const { diagnostics } = transpileModule(content, {
+        fileName: path,
+        reportDiagnostics: true,
+        compilerOptions: { experimentalDecorators: true },
+      });
+      return diagnostics.length > 0;
+    })
+    .map(([path]) => path);
+}
 
 /** Puts the spec into the app; it is not part of what the generators write. */
 function specFile(folder: string, content: string): FsTree {
@@ -164,6 +181,29 @@ describe('the preset with a spec', () => {
     expect(tree.exists('.github/workflows')).toBe(true);
     expect(filesOf(writeToDisk(tree, folders))).toEqual(filesOf(one));
   });
+
+  // the preset writes the pages before the app was ever formatted: a new
+  // workspace has no formatter yet
+  it.each(['angular', 'ngrx', 'standalone-ngrx'])(
+    'given a %s app, then every file it writes can be parsed',
+    async (flavor) => {
+      const format = jest.mocked(formatFiles);
+      const real = format.getMockImplementation();
+      format.mockImplementation(async () => undefined);
+      const tree = createTreeWithEmptyWorkspace({ formatter: 'prettier' });
+
+      await presetGenerator(tree, {
+        ...options,
+        flavor,
+        specContent: encodeSpec(
+          `version: 1\napp: {flavor: ${flavor}}\n${FEATURES}`
+        ),
+      });
+
+      format.mockImplementation(real);
+      expect(unparsable(filesOf(writeToDisk(tree, folders)))).toEqual([]);
+    }
+  );
 
   it('given a feature the app cannot take, then the preset fails', async () => {
     const tree = createTreeWithEmptyWorkspace({ formatter: 'prettier' });

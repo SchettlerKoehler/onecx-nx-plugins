@@ -1,5 +1,5 @@
 /** @jest-environment node */
-import { installPackagesTask, Tree } from '@nx/devkit';
+import { formatFiles, installPackagesTask, Tree } from '@nx/devkit';
 import { createTreeWithEmptyWorkspace } from '@nx/devkit/testing';
 import { encodeSpec } from '@onecx/generator-utils/src/lib/spec';
 import { execSync } from 'child_process';
@@ -14,6 +14,7 @@ import {
 import { flushChanges, FsTree } from 'nx/src/generators/tree';
 import { tmpdir } from 'os';
 import { dirname, join, relative } from 'path';
+import { transpileModule } from 'typescript';
 
 import detailsGenerator from '../detail/generator';
 import featureGenerator from '../feature/generator';
@@ -29,6 +30,7 @@ jest.mock('child_process', () => ({
 jest.mock('@nx/devkit', () => ({
   ...jest.requireActual('@nx/devkit'),
   installPackagesTask: jest.fn(),
+  formatFiles: jest.fn(jest.requireActual('@nx/devkit').formatFiles),
 }));
 
 jest.setTimeout(600_000);
@@ -189,6 +191,21 @@ describe('from-spec in an existing app', () => {
   });
 });
 
+/** The TypeScript files the compiler cannot even parse. */
+function unparsable(files: Record<string, string>): string[] {
+  return Object.entries(files)
+    .filter(([path]) => /\.tsx?$/.test(path))
+    .filter(([path, content]) => {
+      const { diagnostics } = transpileModule(content, {
+        fileName: path,
+        reportDiagnostics: true,
+        compilerOptions: { jsx: 4 /* react-jsx */ },
+      });
+      return diagnostics.length > 0;
+    })
+    .map(([path]) => path);
+}
+
 describe('the preset with a spec', () => {
   it('given app options and features, then the app has the files of the commands, installed and generated once', async () => {
     const options = { name: 'shop', flavor: 'react' };
@@ -220,5 +237,24 @@ describe('the preset with a spec', () => {
     ).toHaveLength(1);
     expect(printed).toContain('Created files:');
     expect(filesOf(writeToDisk(tree))).toEqual(filesOf(one));
+  });
+
+  // a new workspace has no formatter yet when the preset writes the pages
+  it('given an app that is not formatted yet, then every file it writes can be parsed', async () => {
+    const format = jest.mocked(formatFiles);
+    const real = format.getMockImplementation();
+    format.mockImplementation(async () => undefined);
+    const tree = createTreeWithEmptyWorkspace({ formatter: 'prettier' });
+
+    await presetGenerator(tree, {
+      name: 'shop',
+      flavor: 'react',
+      specContent: encodeSpec(
+        `version: 1\napp: {flavor: react}\n${FEATURES}`
+      ),
+    });
+
+    format.mockImplementation(real);
+    expect(unparsable(filesOf(writeToDisk(tree)))).toEqual([]);
   });
 });
