@@ -32,6 +32,27 @@ describe('<%= resourceClassName %>DetailsForm', () => {
     expect(count()).toHaveValue('3');
     expect(count()).toBeDisabled();
   });
+
+  it('given a record without ID and count, when shown, then the fields are empty', () => {
+    const record = {} as typeof details;
+    <%_ if(editMode){ _%>
+
+    render(
+      <<%= resourceClassName %>DetailsForm
+        details={record}
+        formData={record}
+        editMode={false}
+        onChange={vi.fn()}
+      />
+    );
+    <%_ } else { _%>
+
+    render(<<%= resourceClassName %>DetailsForm details={record} />);
+    <%_ } _%>
+
+    expect(screen.getByLabelText('ID')).toHaveValue('');
+    expect(count()).toHaveValue('');
+  });
   <%_ if(editMode){ _%>
 
   it('given edit mode, when a number is entered, then the change is reported', () => {

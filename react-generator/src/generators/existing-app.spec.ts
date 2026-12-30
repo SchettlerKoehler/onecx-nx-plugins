@@ -86,6 +86,14 @@ describe('a search page the user changed', () => {
 });
 
 describe('an app with its own files', () => {
+  it('given neither a search nor a page, when details are added, then the accelerator components exist', async () => {
+    const tree = await createShopApp();
+
+    await details(tree);
+
+    expect(tree.exists('src/components/accelerator/index.ts')).toBe(true);
+  });
+
   it('given changed shared components, when a second search is added, then they are kept', async () => {
     const tree = await createShopApp();
     await search(tree);

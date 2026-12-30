@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { <% if(editMode || allowDelete){ %>act, <% } %>fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -36,6 +36,15 @@ const renderPage = () =>
 const click = async (name: string) =>
   fireEvent.click(await screen.findByRole('button', { name }));
 
+<%_ if(editMode || allowDelete){ _%>
+/** Keeps the next request open until the returned function is called. */
+const holdRequest = () => {
+  let finish: (response: unknown) => void = () => undefined;
+  request.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+  return () => act(async () => finish({ data: { resource: details } }));
+};
+
+<%_ } _%>
 <%_ if(editMode){ _%>
 const changeCount = async (value: string) => {
   await click('Edit');
@@ -151,6 +160,18 @@ describe('<%= resourceClassName %>DetailsPage', () => {
     expect(screen.getByLabelText('Modification Count')).toHaveValue('7');
   });
 
+  it('given a pending save, when the page is left, then finishing it raises no error', async () => {
+    const page = renderPage();
+    await click('Edit');
+    const finish = holdRequest();
+    await click('Save');
+    page.unmount();
+
+    await finish();
+
+    expect(request).toHaveBeenLastCalledWith(expect.objectContaining({ method: 'PUT', url }));
+  });
+
   it('given edit mode was left open, when the page opens again, then it is read only', async () => {
     const first = renderPage();
     await click('Edit');
@@ -192,6 +213,18 @@ describe('<%= resourceClassName %>DetailsPage', () => {
 
     expect(await screen.findByText('Failed to delete <%= resourceClassName %>')).toBeInTheDocument();
     expect(screen.getByText('test-id')).toBeInTheDocument();
+  });
+
+  it('given a pending deletion, when the page is left, then finishing it raises no error', async () => {
+    const page = renderPage();
+    await click('Delete');
+    const finish = holdRequest();
+    await click('<%= resourceConstantName %>_DETAILS.GENERAL.YES');
+    page.unmount();
+
+    await finish();
+
+    expect(request).toHaveBeenLastCalledWith(expect.objectContaining({ method: 'DELETE', url }));
   });
   <%_ } _%>
 });

@@ -3,14 +3,34 @@ import { existsSync, rmSync, writeFileSync } from 'fs';
 import { join } from 'path';
 import { createTestProject, projectEnv } from './test-project.utils';
 
-const GENERATORS = [
-  ['react-feature', 'book'],
-  ['react-search', 'book'],
-  ['react-details', 'book', '--editMode=true', '--allowDelete=true'],
-  ['react-page', 'book', '--pageName=Summary', '--pageTitle=Summary'],
+const APPS = [
+  {
+    app: 'primeflex without state management, details with edit and delete',
+    options: [],
+    generators: [
+      ['react-feature', 'book'],
+      ['react-search', 'book'],
+      ['react-details', 'book', '--editMode=true', '--allowDelete=true'],
+      ['react-page', 'book', '--pageName=Summary', '--pageTitle=Summary'],
+    ],
+  },
+  {
+    app: 'tailwind with zustand, details with edit only, delete only and neither',
+    options: ['--styles=tailwind', '--stateManagement=zustand'],
+    generators: [
+      ['react-feature', 'car'],
+      ['react-search', 'car'],
+      ['react-details', 'car', '--editMode=true'],
+      ['react-feature', 'van'],
+      ['react-details', 'van', '--allowDelete=true'],
+      ['react-feature', 'bus'],
+      ['react-search', 'bus'],
+      ['react-details', 'bus'],
+    ],
+  },
 ];
 
-describe('react application coverage', () => {
+describe.each(APPS)('react application coverage: $app', (app) => {
   let directory: string;
   const run = (command: string, args: string[]) =>
     execFileSync(command, args, {
@@ -20,8 +40,8 @@ describe('react application coverage', () => {
     });
 
   beforeAll(() => {
-    directory = createTestProject('react', 'react-project');
-    GENERATORS.forEach(([generator, ...args]) =>
+    directory = createTestProject('react', 'react-project', app.options);
+    app.generators.forEach(([generator, ...args]) =>
       run('npx', [
         'nx',
         'generate',

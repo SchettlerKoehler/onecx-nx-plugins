@@ -76,7 +76,7 @@ describe('interactive generators', () => {
     const edited = {
       resource: 'Novel',
       getResponseName: 'GetNovelResponse',
-      editMode: 'TRUE',
+      editMode: 'yes',
       updateRequestName: 'UpdateNovelRequest',
       updateResponseName: 'UpdateNovelResponse',
       allowDelete: 'no',
@@ -95,6 +95,15 @@ describe('interactive generators', () => {
       tree.read('src/assets/api/openapi-bff.yaml', 'utf8')
     ).paths;
     expect(Object.keys(paths['/novels/{id}'])).toEqual(['get', 'put']);
+  });
+
+  it('given something else than yes or no is typed into the summary, when it is submitted, then it is rejected', async () => {
+    const tree = await createApp();
+    answer({ adapt: true, data: { editMode: 'maybe', allowDelete: 'no' } });
+
+    const generation = detailsGenerator(tree, { featureName: 'book' } as never);
+
+    await expect(generation).rejects.toThrow('yes, no, true or false');
   });
 
   it('given custom naming, when details are added with edit mode, then the update names are asked for', async () => {

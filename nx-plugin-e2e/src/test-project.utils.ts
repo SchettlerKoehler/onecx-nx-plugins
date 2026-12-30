@@ -33,11 +33,29 @@ export function readResolvedTestProject(
   );
 }
 
+function createWorkspace(workingDirectory: string, args: string[]) {
+  const [flavor, projectName, ...options] = args;
+  execSync(
+    [
+      'npx --yes @onecx/create-workspace@e2e',
+      flavor,
+      projectName,
+      '--nxCloud skip --no-interactive --verbose',
+      ...options,
+    ].join(' '),
+    { cwd: workingDirectory, stdio: 'inherit', env: projectEnv() }
+  );
+}
+
 /**
  * Creates an isolated test workspace and returns its directory.
  * Generated files are retained for inspection.
  */
-export function createTestProject(flavor: string, projectName: string) {
+export function createTestProject(
+  flavor: string,
+  projectName: string,
+  options: string[] = []
+) {
   const outputDirectory = join(
     process.env.WORKING_DIR ?? tmpdir(),
     'nx-plugin-out'
@@ -48,14 +66,7 @@ export function createTestProject(flavor: string, projectName: string) {
   // directory is absolute. Consumers such as createRequire() reject relative paths.
   const projectDirectory = resolve(join(workingDirectory, projectName));
 
-  execSync(
-    `npx --yes @onecx/create-workspace@e2e ${flavor} ${projectName} --nxCloud skip --no-interactive --verbose`,
-    {
-      cwd: workingDirectory,
-      stdio: 'inherit',
-      env: projectEnv(),
-    }
-  );
+  createWorkspace(workingDirectory, [flavor, projectName, ...options]);
   console.log(`Created test project in "${projectDirectory}"`);
   assertGeneratedGuardrails(projectDirectory);
 

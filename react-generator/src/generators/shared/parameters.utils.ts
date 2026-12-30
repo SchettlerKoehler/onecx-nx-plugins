@@ -34,10 +34,23 @@ export type GeneratorParameter<T> =
   | GeneratorParameterInput<T>
   | GeneratorParameterChoices<T>;
 
+const BOOLEANS = new Map([
+  ['true', true],
+  ['yes', true],
+  ['false', false],
+  ['no', false],
+]);
+
+function toBoolean(value: unknown): boolean {
+  const result = BOOLEANS.get(String(value).trim().toLowerCase());
+  if (result === undefined) {
+    throw new Error(`Expected yes, no, true or false, but got "${value}".`);
+  }
+  return result;
+}
+
 function coerce(type: string, value: unknown): unknown {
-  return type === 'boolean'
-    ? String(value).toLowerCase() === 'true'
-    : String(value);
+  return type === 'boolean' ? toBoolean(value) : String(value);
 }
 
 /**
