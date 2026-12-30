@@ -7,8 +7,13 @@ import { Tree, updateJson } from '@nx/devkit';
  * without it.
  */
 const SECURITY_OVERRIDES = {
-  // no version range in the key: npm 10 would reject the lockfile in `npm ci`
-  glob: '^14.0.9',
+  // per dependent: glob 14 breaks dependents written for glob 8 or older, and a
+  // version range in the key makes npm 10 reject the lockfile in `npm ci`
+  'archiver-utils': { glob: '^14.0.9' },
+  'jest-config': { glob: '^14.0.9' },
+  'jest-runtime': { glob: '^14.0.9' },
+  '@jest/reporters': { glob: '^14.0.9' },
+  'test-exclude': { glob: '^14.0.9' },
   'http-proxy-middleware@>=4.0.0 <4.2.2': '^4.2.2',
   'minimatch@>=7.0.0 <11.0.0': '^11.0.30',
   // Nx packages declare exactly 11.0.8, which is vulnerable; this replaces it.
@@ -22,16 +27,13 @@ const SECURITY_OVERRIDES = {
   // makes npm 10 reject the lockfile in `npm ci`
   '@rspack/dev-server': { 'webpack-dev-server': '^5.2.6' },
   'websocket-driver@<0.8.3': '^0.8.3',
+  // pins ws 8.23.1, which is vulnerable
+  '@module-federation/dts-plugin': { ws: '^8.23.3' },
 };
 
 export function addSecurityOverrides(tree: Tree): void {
   updateJson(tree, 'package.json', (json) => {
-    const overrides: Record<string, unknown> = { ...SECURITY_OVERRIDES };
-    // npm rejects an override that differs from the app's own dependency
-    if (json.dependencies?.glob || json.devDependencies?.glob) {
-      delete overrides['glob'];
-    }
-    json.overrides = { ...overrides, ...json.overrides };
+    json.overrides = { ...SECURITY_OVERRIDES, ...json.overrides };
     return json;
   });
 }

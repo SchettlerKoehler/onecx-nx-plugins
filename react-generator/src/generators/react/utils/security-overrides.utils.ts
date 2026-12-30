@@ -12,6 +12,8 @@ const PATCHED_VERSIONS = {
   'brace-expansion@^5': '^5.0.12',
   // new majors, ESM only: Node loads them with require(), as Vite 7's Node range allows
   'css-select': { 'css-what': '^8.1.0', domutils: '^4.1.0' },
+  // pins ws 8.23.1, which is vulnerable
+  '@module-federation/dts-plugin': { ws: '^8.23.3' },
   svgo: { 'css-what': '^8.1.0' },
   'follow-redirects': '^1.16.2',
   'form-data@^4': '^4.0.6',

@@ -60,7 +60,8 @@ describe('known vulnerabilities of the generated application', () => {
     expect(manifest.overrides).toMatchObject({
       'websocket-driver@<0.8.3': '^0.8.3',
       'minimatch@^11.0.0': '11.0.30',
-      glob: '^14.0.9',
+      'jest-config': { glob: '^14.0.9' },
+      '@module-federation/dts-plugin': { ws: '^8.23.3' },
       '@rspack/dev-server': { 'webpack-dev-server': '^5.2.6' },
     });
     expect(manifest.devDependencies['@angular-devkit/build-angular']).toBe(
@@ -104,20 +105,11 @@ describe('known vulnerabilities of the generated application', () => {
     );
   });
 
-  it.each(['dependencies', 'devDependencies'])(
-    'given glob in the %s of the app, when dependencies are declared, then npm gets no contradicting override',
-    (section) => {
-      const tree = createTreeWithEmptyWorkspace();
-      updateJson(tree, 'package.json', (json) => ({
-        ...json,
-        [section]: { glob: '^10.5.0' },
-      }));
+  it('given dependents written for an old glob, when dependencies are declared, then glob is not raised for them', () => {
+    const tree = createTreeWithEmptyWorkspace();
 
-      addGeneratorDependencies(tree, { name: 'test-app', standalone: false });
+    addGeneratorDependencies(tree, { name: 'test-app', standalone: false });
 
-      expect(readJson(tree, 'package.json').overrides).not.toHaveProperty(
-        'glob'
-      );
-    }
-  );
+    expect(readJson(tree, 'package.json').overrides).not.toHaveProperty('glob');
+  });
 });
