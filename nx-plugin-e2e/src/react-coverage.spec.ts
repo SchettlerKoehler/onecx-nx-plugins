@@ -42,6 +42,14 @@ describe('react application coverage', () => {
     );
   });
 
+  it('given every generator has run, when built, then the type check and the build pass', () => {
+    run('npm', ['run', 'build']);
+
+    expect(
+      existsSync(join(directory, 'dist/react-project-ui/index.html'))
+    ).toBe(true);
+  });
+
   it('given untested code, when tested for CI, then it fails', () => {
     const untested = join(directory, 'src/untested.ts');
     writeFileSync(untested, 'export const untested = () => 1;\n');

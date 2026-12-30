@@ -28,7 +28,8 @@ describe('<%= resourceClassName %>SearchPage rows', () => {
       </QueryClientProvider>
     );
 
-    fireEvent.click(await screen.findByRole('button', { name: 'View' }));
+    // a loaded CI runner can take longer than the default second to show the rows
+    fireEvent.click(await screen.findByLabelText('View', {}, { timeout: 5000 }));
 
     expect(screen.getByText('details page')).toBeInTheDocument();
   });

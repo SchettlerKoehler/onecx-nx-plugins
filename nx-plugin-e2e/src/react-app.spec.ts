@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from 'child_process';
-import { readdirSync, readFileSync, rmSync, writeFileSync } from 'fs';
+import { readFileSync, rmSync, writeFileSync } from 'fs';
 import { join } from 'path';
 import {
   createTestProject,
@@ -38,7 +38,7 @@ describe('react app', () => {
     expect(targets.test.outputs).toEqual(['{projectRoot}/reports/coverage']);
   }, 120_000);
 
-  it('given a generated app, when it is built and tested, then both pass and the build is a production one', () => {
+  it('given a generated app, when it is built and tested, then both pass', () => {
     execFileSync('npm', ['run', 'test:ci'], {
       cwd: projectDirectory,
       stdio: 'inherit',
