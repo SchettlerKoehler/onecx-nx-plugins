@@ -103,6 +103,9 @@ async function runPreset(
     ...(inCurrentFolder ? { skipGit: true } : {}),
   } as const;
   const preset = `${resolvePlugin(flavor)}@${presetVersion}`;
+  // The preset already runs "npm run format". This skips the second pass of
+  // create-nx-workspace ("nx format --all") over the same files.
+  process.env['NX_SKIP_FORMAT'] = 'true';
   const generate = () => createWorkspace(preset, workspaceOptions);
 
   if (inCurrentFolder) return createInCurrentFolder(name, generate);
