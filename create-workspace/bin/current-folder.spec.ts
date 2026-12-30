@@ -12,7 +12,7 @@ import {
   useEmptyFolder,
   write,
 } from './current-folder.test-utils';
-import { main } from './index';
+import { main } from './create';
 
 jest.mock('create-nx-workspace', () => ({ createWorkspace: jest.fn() }));
 jest.mock('child_process', () => ({ execFileSync: jest.fn() }));

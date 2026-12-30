@@ -1,6 +1,7 @@
 import { Tree, names } from '@nx/devkit';
 
 import { safeReplace } from '@onecx/generator-utils';
+import { fillPlaceholders } from '../../shared/fill-placeholders';
 import { GeneratorStep } from '../../shared/generator.utils';
 import { writeSearchEffectSuites } from '../../shared/search-effects-spec';
 import { CreateUpdateGeneratorSchema } from '../schema';
@@ -214,9 +215,7 @@ function updateLegacyImports(
 }
 
 function renderSpecs(context: SearchEffectsSpecContext): string {
-  return createUpdateSpecs.replace(/\{\{(\w+)\}\}/g, (_match, key: string) => {
-    return context[key as keyof SearchEffectsSpecContext] ?? '';
-  });
+  return fillPlaceholders(createUpdateSpecs, context);
 }
 
 function writeSpec(

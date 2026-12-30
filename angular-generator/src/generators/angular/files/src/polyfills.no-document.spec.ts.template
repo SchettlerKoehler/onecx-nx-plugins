@@ -1,0 +1,10 @@
+/**
+ * @jest-environment node
+ */
+describe('OneCX element hooks without a document', () => {
+  it('given no document, when the polyfills load, then loading succeeds', () => {
+    const load = () => jest.isolateModules(() => require('./polyfills'));
+
+    expect(load).not.toThrow();
+  });
+});

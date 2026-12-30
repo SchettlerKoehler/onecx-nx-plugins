@@ -10,7 +10,7 @@ export function organizeChangedImports(tree: Tree): void {
     .listChanges()
     .filter((c) => c.type !== 'DELETE' && c.path.endsWith('.ts'));
   for (const { path } of changed) {
-    const content = tree.read(path, 'utf8') ?? '';
+    const content = tree.read(path, 'utf8') as string;
     const organized = organizeImports(path, content);
     if (organized !== content) tree.write(path, organized);
   }
@@ -22,7 +22,7 @@ function organizeImports(fileName: string, content: string): string {
   const service = ts.createLanguageService({
     getScriptFileNames: () => [fileName],
     getScriptVersion: () => '0',
-    getScriptSnapshot: (name) => (name === fileName ? snapshot : undefined),
+    getScriptSnapshot: () => snapshot,
     getCurrentDirectory: () => '',
     getCompilationSettings: () => ({
       noLib: true,
@@ -32,7 +32,8 @@ function organizeImports(fileName: string, content: string): string {
     }),
     getDefaultLibFileName: ts.getDefaultLibFilePath,
     fileExists: (name) => name === fileName,
-    readFile: (name) => (name === fileName ? content : undefined),
+    // Required by the host type; the content comes from the snapshot.
+    readFile: ts.sys.readFile,
   });
   const [changes] = service.organizeImports(
     { type: 'file', fileName },

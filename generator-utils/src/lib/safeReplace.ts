@@ -56,27 +56,20 @@ function performReplacements(
     const currentFind = findArray[i];
     const currentReplaceWith = replaceWithArray[i];
 
-    try {
-      if (typeof currentFind === 'string' || currentFind instanceof RegExp) {
-        if (newContent.includes(currentReplaceWith)) {
-          replacementErrors.push(
-            `Text already exists in the document: ${currentReplaceWith}`
-          );
-        }
-
-        if (!matches(newContent, currentFind)) {
-          allReplacementsSuccessful = false;
-          replacementErrors.push(
-            `Could not find the pattern: ${currentFind}. Attempted to replace with: ${currentReplaceWith}`
-          );
-        }
-
-        newContent = newContent.replace(currentFind, currentReplaceWith);
-      }
-    } catch (error) {
-      allReplacementsSuccessful = false;
-      replacementErrors.push(error.message);
+    if (newContent.includes(currentReplaceWith)) {
+      replacementErrors.push(
+        `Text already exists in the document: ${currentReplaceWith}`
+      );
     }
+
+    if (!matches(newContent, currentFind)) {
+      allReplacementsSuccessful = false;
+      replacementErrors.push(
+        `Could not find the pattern: ${currentFind}. Attempted to replace with: ${currentReplaceWith}`
+      );
+    }
+
+    newContent = newContent.replace(currentFind, currentReplaceWith);
   }
 
   return {

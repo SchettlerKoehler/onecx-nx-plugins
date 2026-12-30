@@ -1,0 +1,59 @@
+import { DefaultUrlSerializer } from '@angular/router';
+import { firstValueFrom, of, throwError } from 'rxjs';
+import type { <%= resource %> } from 'src/app/shared/generated';
+import { <%= resourcePropertyName %>DetailsActions } from './<%= resourceFileName %>-details.actions';
+import { setup<%= resourceClassName %>DetailsEffects } from './<%= resourceFileName %>-details.effects-test-setup';
+
+let context: Awaited<ReturnType<typeof setup<%= resourceClassName %>DetailsEffects>>;
+beforeEach(async () => {
+  context = await setup<%= resourceClassName %>DetailsEffects();
+});
+
+function clickDelete(details: <%= resource %> | undefined, button: string) {
+  jest.spyOn(context.store, 'select').mockReturnValue(of(details));
+  context.dialog.openDialog.mockReturnValue(of({ button }));
+  context.actions$.next(<%= resourcePropertyName %>DetailsActions.deleteButtonClicked());
+  return firstValueFrom(context.effects.deleteButtonClicked$);
+}
+
+it('given a confirmed deletion, when it succeeds, then success is dispatched and shown', async () => {
+  context.service.delete<%= resource %>ById.mockReturnValue(of({}));
+
+  const action = await clickDelete({ id: '1' } as <%= resource %>, 'primary');
+
+  expect(action).toEqual(<%= resourcePropertyName %>DetailsActions.delete<%= resourceClassName %>Succeeded());
+  expect(context.service.delete<%= resource %>ById).toHaveBeenCalledWith({ id: '1' });
+  expect(context.message.success).toHaveBeenCalledWith({ summaryKey: '<%= resourceConstantName %>_DETAILS.DELETE.SUCCESS' });
+});
+
+it('given a confirmed deletion, when it fails, then failure is dispatched and shown', async () => {
+  context.service.delete<%= resource %>ById.mockReturnValue(throwError(() => 'failed'));
+
+  const action = await clickDelete({ id: '1' } as <%= resource %>, 'primary');
+
+  expect(action).toEqual(<%= resourcePropertyName %>DetailsActions.delete<%= resourceClassName %>Failed({ error: 'failed' }));
+  expect(context.message.error).toHaveBeenCalledWith({ summaryKey: '<%= resourceConstantName %>_DETAILS.DELETE.ERROR' });
+});
+
+it('given the confirmation dialog, when the user goes back, then nothing is deleted', async () => {
+  const action = await clickDelete({ id: '1' } as <%= resource %>, 'secondary');
+
+  expect(action).toEqual(<%= resourcePropertyName %>DetailsActions.delete<%= resourceClassName %>Cancelled());
+  expect(context.service.delete<%= resource %>ById).not.toHaveBeenCalled();
+});
+
+it('given no loaded details, when deletion is confirmed, then it is reported as missing', async () => {
+  const deletion = clickDelete(undefined, 'primary');
+
+  await expect(deletion).rejects.toThrow('Item to delete not found!');
+});
+
+it('given a deleted item, when the deletion has succeeded, then the page leaves the details route', () => {
+  jest.spyOn(context.store, 'select').mockReturnValue(of('/feature/details/1?tab=2#top'));
+  context.router.parseUrl.mockImplementation((url) => new DefaultUrlSerializer().parse(url as string));
+  context.effects.delete<%= resourceClassName %>Succeeded$.subscribe();
+
+  context.actions$.next(<%= resourcePropertyName %>DetailsActions.delete<%= resourceClassName %>Succeeded());
+
+  expect(context.router.navigate).toHaveBeenCalledWith(['/feature']);
+});

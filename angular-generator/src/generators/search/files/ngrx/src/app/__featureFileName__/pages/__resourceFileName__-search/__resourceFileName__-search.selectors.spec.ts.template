@@ -1,4 +1,5 @@
 import { ColumnType } from '@onecx/angular-accelerator'
+import { initialState } from './<%= resourceFileName %>-search.reducers';
 import * as selectors from './<%= resourceFileName %>-search.selectors'
 
 // ACTION S11: Change test data in the whole document
@@ -60,3 +61,17 @@ describe('<%= resourceClassName %>Search view model projector', () => {
     expect(result).toEqual({ ...data, ...componentStates, ...flags })
   })
 })
+
+describe('<%= resourceClassName %>Search view model', () => {
+  it('given the application state, when the view model is selected, then it shows the stored search', () => {
+    const state = {
+      <%= featurePropertyName %>: { search: { ...initialState, chartVisible: true, searchExecuted: true } },
+    } as unknown as Parameters<typeof selectors.select<%= resourceClassName %>SearchViewModel>[0];
+
+    const viewModel = selectors.select<%= resourceClassName %>SearchViewModel(state);
+
+    expect(viewModel).toEqual(
+      expect.objectContaining({ columns: initialState.columns, results: [], chartVisible: true, searchExecuted: true })
+    );
+  });
+});

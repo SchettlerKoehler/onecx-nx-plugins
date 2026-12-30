@@ -54,7 +54,8 @@
         "create-workspace/**/*",
         "generator-utils/**/*",
         "react-generator/**/*",
-        "tools/release/**/*"
+        "tools/release/**/*",
+        "tools/scripts/**/*"
       ]
     },
     {

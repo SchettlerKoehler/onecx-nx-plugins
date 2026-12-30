@@ -2,6 +2,7 @@ import { Tree, names } from '@nx/devkit';
 import * as ts from 'typescript';
 
 import { safeReplace } from '@onecx/generator-utils';
+import { fillPlaceholders } from '../../shared/fill-placeholders';
 import { GeneratorStep } from '../../shared/generator.utils';
 import {
   missingSearchEffectsImports,
@@ -219,7 +220,5 @@ function acceleratorSupplies(source: ts.SourceFile, symbol: string): boolean {
 }
 
 function getGeneratedEffects(context: SearchEffectsContext): string {
-  return deleteEffects.replace(/\{\{(\w+)\}\}/g, (_match, key: string) => {
-    return context[key as keyof SearchEffectsContext] ?? '';
-  });
+  return fillPlaceholders(deleteEffects, context);
 }

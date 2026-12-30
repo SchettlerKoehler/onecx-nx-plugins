@@ -23,7 +23,7 @@ jest.mock('@onecx/ngrx-accelerator', () => {
 function createMocks() {
   return {
     actions$: new ReplaySubject<Action>(1),
-    service: { get<%= resource %>ById: jest.fn(), update<%= resource %>ById: jest.fn() },
+    service: { get<%= resource %>ById: jest.fn(), update<%= resource %>ById: jest.fn(), delete<%= resource %>ById: jest.fn() },
     router: { navigate: jest.fn().mockResolvedValue(true as never), parseUrl: jest.fn(), events: of() },
     route: { queryParams: of({}), snapshot: { queryParams: {} } },
     dialog: { openDialog: jest.fn() },

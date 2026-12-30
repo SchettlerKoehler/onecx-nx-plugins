@@ -1,0 +1,25 @@
+import { TestBed } from '@angular/core/testing';
+import { createAppEntrypoint } from '@onecx/angular-webcomponents';
+import { AppEntrypointComponent } from './app-entrypoint.component';
+
+jest.mock('@onecx/angular-webcomponents', () => ({
+  ...jest.requireActual('@onecx/angular-webcomponents'),
+  createAppEntrypoint: jest.fn(),
+}));
+
+describe('<%= remoteModuleName %>', () => {
+  it('given the remote module, when it bootstraps, then the application element is registered', () => {
+    // Rspack sets the public path before any module of the remote runs.
+    Object.assign(globalThis, { __webpack_public_path__: 'http://localhost/app/' });
+    const { <%= remoteModuleName %> } = require('./<%= remoteModuleFileName %>.remote.module');
+    const remoteModule = TestBed.runInInjectionContext(() => new <%= remoteModuleName %>());
+
+    remoteModule.ngDoBootstrap();
+
+    expect(createAppEntrypoint).toHaveBeenCalledWith(
+      AppEntrypointComponent,
+      '<%= tagName %>',
+      expect.anything()
+    );
+  });
+});

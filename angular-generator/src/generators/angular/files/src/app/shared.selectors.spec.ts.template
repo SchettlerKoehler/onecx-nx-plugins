@@ -1,0 +1,22 @@
+import { selectUrl } from './shared/selectors/router.selectors';
+import { selectBackNavigationPossible } from './shared/selectors/onecx.selectors';
+
+describe('shared selectors', () => {
+  it('given the router state, when the URL is selected, then the current URL is returned', () => {
+    const state = { router: { state: { url: '/books' }, navigationId: 1 } };
+
+    const url = selectUrl(state as unknown as Parameters<typeof selectUrl>[0]);
+
+    expect(url).toBe('/books');
+  });
+
+  it('given a later page of the shell, when back navigation is selected, then it is possible', () => {
+    const state = { onecx: { location: { isFirst: false } } };
+
+    const possible = selectBackNavigationPossible(
+      state as unknown as Parameters<typeof selectBackNavigationPossible>[0]
+    );
+
+    expect(possible).toBe(true);
+  });
+});

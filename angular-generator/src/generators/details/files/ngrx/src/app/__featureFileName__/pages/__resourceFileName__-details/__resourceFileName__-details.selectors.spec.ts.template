@@ -1,3 +1,4 @@
+import { initialState } from './<%= resourceFileName %>-details.reducers';
 import { select<%= resourceClassName %>DetailsViewModel } from './<%= resourceFileName %>-details.selectors';
 
 describe('<%= resourceClassName %>Details selectors', () => {
@@ -24,5 +25,17 @@ describe('<%= resourceClassName %>Details selectors', () => {
         ...controls,
       });
     });
+  });
+
+  it('given the application state, when the view model is selected, then it shows the stored details', () => {
+    const details = { id: '10' };
+    const state = {
+      onecx: { location: { isFirst: false } },
+      <%= featurePropertyName %>: { details: { ...initialState, details } },
+    } as unknown as Parameters<typeof select<%= resourceClassName %>DetailsViewModel>[0];
+
+    const viewModel = select<%= resourceClassName %>DetailsViewModel(state);
+
+    expect(viewModel).toEqual(expect.objectContaining({ details, backNavigationPossible: true }));
   });
 });

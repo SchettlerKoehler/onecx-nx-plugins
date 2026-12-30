@@ -1,3 +1,5 @@
+import { deleteStandaloneOnlyFiles } from './standalone-files';
+import { adaptTsConfig } from './tsconfig';
 import {
   formatFiles,
   generateFiles,
@@ -114,13 +116,7 @@ export async function angularGenerator(
   tree.delete('.eslintignore');
   tree.delete('eslint.config.mjs');
 
-  if (!options.standalone) {
-    tree.delete(`${directory}/src/app/app.module.ts`);
-    tree.delete(`${directory}/src/app/app.component.html`);
-    tree.delete(`${directory}/src/app/app.component.scss`);
-    tree.delete(`${directory}/src/app/app.component.spec.ts`);
-    tree.delete(`${directory}/src/app/app.component.ts`);
-  }
+  if (!options.standalone) deleteStandaloneOnlyFiles(tree);
 
   addNgRxBaseFiles(tree);
 
@@ -153,50 +149,6 @@ export async function angularGenerator(
   spinner.succeed();
 
   return () => finishApp(tree, applicationGeneratorCallback, log);
-}
-
-function adaptTsConfig(tree: Tree, options: AngularGeneratorSchema) {
-  const { remoteModuleFileName } = applicationNames(options);
-  updateJson(tree, 'tsconfig.spec.json', (json) => {
-    json.compilerOptions.moduleResolution = 'bundler';
-    return json;
-  });
-  updateJson(tree, 'tsconfig.app.json', (json) => {
-    json.files = Array.from(
-      new Set([
-        ...(json.files ?? []),
-        'src/main.ts',
-        `src/app/${remoteModuleFileName}.remote.module.ts`,
-        'src/polyfills.ts',
-      ])
-    );
-    json.compilerOptions = {
-      ...(json.compilerOptions ?? {}),
-      useDefineForClassFields: false,
-    };
-    return json;
-  });
-
-  // The application template pins typescript@~6.0.x, where `baseUrl` is deprecated and
-  // hard-fails with TS5101. `baseUrl` is only used to make `src/`-rooted imports
-  // resolvable, so drop it and express the same resolution through `paths` (whose
-  // targets become workspace-relative once `baseUrl` is gone) plus matching Rspack
-  // resolve aliases in rspack.config.js.template. TS path mappings only guide
-  // TypeScript; the bundler resolves the actual imports, hence both sides.
-  updateJson(tree, 'tsconfig.json', (json) => {
-    const compilerOptions = json.compilerOptions ?? {};
-    compilerOptions.moduleResolution = 'bundler';
-    // OneCX exposes ambient const enums that must be inlined in builds and tests.
-    compilerOptions.isolatedModules = false;
-    delete compilerOptions.baseUrl;
-    compilerOptions.paths = {
-      ...(compilerOptions.paths ?? {}),
-      src: ['./src'],
-      'src/*': ['./src/*'],
-    };
-    json.compilerOptions = compilerOptions;
-    return json;
-  });
 }
 
 function adaptProjectConfiguration(
@@ -252,14 +204,14 @@ function adaptProjectConfiguration(
     // treat @angular/core's .mjs entry as ESM and refuse require(), failing every
     // suite with "Must use import to load ES Module". Clearing NODE_OPTIONS for the
     // test target makes the run immune to that inherited flag.
-    json.targetDefaults = json.targetDefaults ?? {};
-    json.targetDefaults.test = {
-      ...(json.targetDefaults.test ?? {}),
-      options: {
-        ...(json.targetDefaults.test?.options ?? {}),
-        env: {
-          ...(json.targetDefaults.test?.options?.env ?? {}),
-          NODE_OPTIONS: '',
+    const test = json.targetDefaults?.test;
+    json.targetDefaults = {
+      ...json.targetDefaults,
+      test: {
+        ...test,
+        options: {
+          ...test?.options,
+          env: { ...test?.options?.env, NODE_OPTIONS: '' },
         },
       },
     };
@@ -333,16 +285,6 @@ function adaptJestConfig(tree: Tree) {
 }
 
 function adaptAngularPrefixConfig(tree: Tree) {
-  if (tree.exists('.eslintrc.json')) {
-    updateJson(tree, '.eslintrc.json', (json) => {
-      const override = json['overrides'].find(
-        (o) => !!o.rules['@angular-eslint/directive-selector']
-      );
-      override.rules['@angular-eslint/directive-selector'][1].prefix = 'app';
-      override.rules['@angular-eslint/component-selector'][1].prefix = 'app';
-      return json;
-    });
-  }
   updateJson(tree, 'project.json', (json) => {
     json.prefix = 'app';
     json.targets.test.options.coverage = true;

@@ -11,7 +11,7 @@ export function addBaseToPackageJson(
     pkgJson.private = true;
     pkgJson.license = 'Apache-2.0';
     // The npm build script must not shadow the inferred Rspack build target.
-    pkgJson.nx = { ...(pkgJson.nx ?? {}), includedScripts: [] };
+    pkgJson.nx = { ...pkgJson.nx, includedScripts: [] };
     return pkgJson;
   });
 }
@@ -27,7 +27,7 @@ export function addExtensionsToPackageJson(tree: Tree) {
 
 export function addScriptsToPackageJson(tree: Tree) {
   updateJson(tree, 'package.json', (pkgJson) => {
-    pkgJson.scripts = pkgJson.scripts ?? {};
+    pkgJson.scripts = { ...pkgJson.scripts };
     pkgJson.scripts[
       'apigen'
     ] = `openapi-generator-cli generate -i src/assets/api/openapi-bff.yaml -c apigen.yaml -o src/app/shared/generated -g typescript-angular --type-mappings AnyType=object`;

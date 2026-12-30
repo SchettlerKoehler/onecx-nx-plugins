@@ -1,0 +1,56 @@
+import { TestBed } from '@angular/core/testing';
+import { provideRouter, Router } from '@angular/router';
+import { provideMockStore } from '@ngrx/store/testing';
+import { AppStateService } from '@onecx/angular-integration-interface';
+import {
+  provideAppStateServiceMock,
+  provideConfigurationServiceMock,
+} from '@onecx/angular-integration-interface/mocks';
+import { initializeRouter } from '@onecx/angular-webcomponents';
+import { Configuration } from 'src/app/shared/generated';
+import { provideRemoteApplication } from './remote.providers';
+
+jest.mock('@onecx/angular-webcomponents', () => ({
+  ...jest.requireActual('@onecx/angular-webcomponents'),
+  initializeRouter: jest.fn(() => () => Promise.resolve()),
+}));
+
+function startRemoteApplication() {
+  Object.assign(globalThis, { __webpack_public_path__: 'http://localhost/app/' });
+  TestBed.configureTestingModule({
+    providers: [
+      provideRouter([]),
+      provideMockStore(),
+      provideAppStateServiceMock(),
+      provideConfigurationServiceMock(),
+      provideRemoteApplication(),
+    ],
+  });
+}
+
+describe('remote application providers', () => {
+  it('given the remote, when it starts, then the router follows the shell', () => {
+    startRemoteApplication();
+
+    const router = TestBed.inject(Router);
+
+    expect(initializeRouter).toHaveBeenCalledWith(router, TestBed.inject(AppStateService));
+  });
+
+  it('given the remote, when the API is configured, then requests go to its backend for frontend', async () => {
+    startRemoteApplication();
+    const appState = TestBed.inject(AppStateService);
+    await appState.currentMfe$.publish({
+      appId: 'app',
+      productName: 'product',
+      baseHref: '/',
+      mountPath: '/',
+      remoteBaseUrl: 'http://localhost/app/',
+      shellName: 'shell',
+    });
+
+    const configuration = TestBed.inject(Configuration);
+
+    expect(configuration.basePath).toBe('http://localhost/app/bff');
+  });
+});

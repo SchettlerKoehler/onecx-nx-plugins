@@ -1,0 +1,13 @@
+import { localStorageSyncReducer } from 'src/app/app.reducers';
+
+describe('<%= resourceClassName %>Search stored state', () => {
+  it('given a shown chart, when the state changes, then the browser keeps that choice', () => {
+    localStorage.clear();
+    const state = { <%= featurePropertyName %>: { search: { chartVisible: true } } };
+    const reducer = localStorageSyncReducer(() => state as never);
+
+    reducer(undefined, { type: 'state changed' });
+
+    expect(Object.values({ ...localStorage })).toContainEqual(expect.stringContaining('"chartVisible":true'));
+  });
+});

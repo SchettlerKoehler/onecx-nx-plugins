@@ -40,3 +40,11 @@ it('given the details effects, when loading has failed, then an error message is
   await firstValueFrom(context.effects.displayError$);
   expect(context.message.error).toHaveBeenCalled();
 });
+
+it('given the details effects, when an action without an error message happens, then no message is shown', () => {
+  context.effects.displayError$.subscribe();
+
+  context.actions$.next(<%= resourcePropertyName %>DetailsActions.navigateBackButtonClicked());
+
+  expect(context.message.error).not.toHaveBeenCalled();
+});

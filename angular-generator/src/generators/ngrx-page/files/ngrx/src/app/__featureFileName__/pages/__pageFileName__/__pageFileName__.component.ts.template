@@ -23,6 +23,6 @@ export class <%= pageClassName %>Component {
   private readonly store = inject(Store)
   viewModel = toSignal<<%= pageClassName %>ViewModel>(
     this.store.select(select<%= pageClassName %>ViewModel),
-    { initialValue: null }
+    { requireSync: true }
   )
 }
