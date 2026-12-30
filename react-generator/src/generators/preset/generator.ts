@@ -1,4 +1,5 @@
 import { Tree } from '@nx/devkit';
+import { discardNpmInstallation } from '@onecx/generator-utils';
 import { PresetGeneratorSchema } from './schema';
 import reactGenerator from '../react/generator';
 
@@ -15,6 +16,7 @@ export async function presetGenerator(
   }
   const generatorCallback = await generators[options.flavor](tree, options);
   return async () => {
+    discardNpmInstallation(tree.root);
     await generatorCallback();
   };
 }

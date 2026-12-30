@@ -2,6 +2,9 @@
 import { readJson, Tree, updateJson } from '@nx/devkit';
 import { createTreeWithEmptyWorkspace } from '@nx/devkit/testing';
 import { execSync } from 'child_process';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'fs';
+import { tmpdir } from 'os';
+import { join } from 'path';
 
 import presetGenerator from './preset/generator';
 
@@ -56,5 +59,21 @@ describe('preset', () => {
     expect(pkg.dependencies).not.toHaveProperty('@onecx/react-generator');
     expect(pkg.devDependencies['@onecx/react-generator']).toBe('1.0.0');
     expect(pkg.scripts.mine).toBe('echo');
+  });
+
+  it('given packages installed before the overrides existed, when its task runs, then they and the lockfile are deleted before the install', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'react-preset-'));
+    const lockfile = join(root, 'package-lock.json');
+    mkdirSync(join(root, 'node_modules'));
+    writeFileSync(lockfile, '{}');
+    const tree = app();
+    const task = await presetGenerator(tree, { name: 'shop', flavor: 'react' });
+    tree.root = root;
+
+    await task();
+
+    expect(existsSync(lockfile)).toBe(false);
+    expect(existsSync(join(root, 'node_modules'))).toBe(false);
+    rmSync(root, { recursive: true, force: true });
   });
 });

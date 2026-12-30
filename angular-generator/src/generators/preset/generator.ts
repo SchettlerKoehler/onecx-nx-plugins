@@ -1,9 +1,9 @@
 import { Tree } from '@nx/devkit';
+import { discardNpmInstallation } from '@onecx/generator-utils';
 import { PresetGeneratorSchema } from './schema';
 import angularGenerator from '../angular/generator';
 import ngrxGenerator from '../ngrx/generator';
 import standaloneNgRxGenerator from '../standalone/ngrx/generator';
-import { discardNpmInstallation } from './discard-npm-installation';
 
 export async function presetGenerator(
   tree: Tree,
