@@ -1,0 +1,27 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { render } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
+import { describe, expect, it, vi } from 'vitest'
+
+import <%= featureClassName %>Feature from '.'
+
+vi.mock('@onecx/react-auth', () => ({
+  axiosFactory: () => ({ request: () => new Promise(() => undefined), defaults: {} }),
+}))
+vi.mock('react-i18next', () => ({
+  useTranslation: () => ({ t: (key: string) => key }),
+}))
+
+describe('<%= featureClassName %>Feature', () => {
+  it('given its route, when opened, then it shows its start view', () => {
+    const { container } = render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter>
+          <<%= featureClassName %>Feature />
+        </MemoryRouter>
+      </QueryClientProvider>
+    )
+
+    expect(container).not.toBeEmptyDOMElement()
+  })
+})

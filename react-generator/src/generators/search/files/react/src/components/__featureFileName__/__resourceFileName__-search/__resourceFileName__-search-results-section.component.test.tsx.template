@@ -1,0 +1,36 @@
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+
+import <%= resourceClassName %>SearchResultsSection from './<%= resourceFileName %>-search-results-section.component';
+
+const t = ((key: string) => key) as never;
+
+const renderSection = (onViewItem?: () => void) =>
+  render(
+    <<%= resourceClassName %>SearchResultsSection
+      columnGroup="default"
+      layout="table"
+      onColumnGroupChange={vi.fn()}
+      onLayoutChange={vi.fn()}
+      onViewItem={onViewItem}
+      results={[{ id: 'T-1001' } as never]}
+      t={t}
+    />
+  );
+
+const actions = '<%= resourceConstantName %>_SEARCH.RESULTS.ACTIONS';
+
+describe('<%= resourceClassName %>SearchResultsSection', () => {
+  it('given no way to view a result, when shown, then there is no action column', () => {
+    renderSection();
+
+    expect(screen.queryByText(actions)).not.toBeInTheDocument();
+  });
+
+  it('given a way to view a result, when shown, then each row offers it', () => {
+    renderSection(vi.fn());
+
+    expect(screen.getByText(actions)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'View' })).toBeInTheDocument();
+  });
+});

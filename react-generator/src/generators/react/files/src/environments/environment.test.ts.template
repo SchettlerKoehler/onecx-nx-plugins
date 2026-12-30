@@ -1,0 +1,7 @@
+import { environment } from './environment';
+
+describe('environment', () => {
+  it('given a test run, when the environment is read, then it is not production and calls go to the bff', () => {
+    expect(environment).toEqual({ production: false, apiPrefix: 'bff' });
+  });
+});

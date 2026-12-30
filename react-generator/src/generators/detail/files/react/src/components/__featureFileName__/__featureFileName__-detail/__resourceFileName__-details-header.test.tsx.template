@@ -10,7 +10,6 @@ const renderHeader = () =>
     <<%= resourceClassName %>DetailsHeader
       title="Test Details"
       subtitle="View and edit information"
-      breadcrumbLabel="Test Feature"
       breadcrumbCurrentLabel="Current"
       infoLabel="ID:"
       infoValue="123"

@@ -1,10 +1,8 @@
 import {
   formatFiles,
-  generateFiles,
   GeneratorCallback,
   joinPathFragments,
   names,
-  readJson,
   Tree,
 } from '@nx/devkit';
 import * as ora from 'ora';
@@ -16,9 +14,9 @@ import {
   addPostGenerationTools,
   runPostGeneration,
 } from '../shared/post-generation';
-import processParams, {
-  GeneratorParameter,
-} from '../shared/parameters.utils';
+import { ensureAccelerator } from '../shared/ensure-accelerator';
+import { assertReactProject } from '../shared/assert-react-project';
+import processParams, { GeneratorParameter } from '../shared/parameters.utils';
 import { GeneralTranslationsStep } from './steps/general-translations.step';
 import { ReactFeaturePageRegistrationStep } from './steps/react-feature-page-registration.step';
 import { ReactFeatureRoutesStep } from './steps/react-feature-routes.step';
@@ -66,17 +64,7 @@ export async function pageGenerator(
     `Adding React page to feature "${options.featureName}"`
   ).start();
 
-  const pkg = readJson(tree, 'package.json');
-  const deps = {
-    ...(pkg.dependencies ?? {}),
-    ...(pkg.devDependencies ?? {}),
-  };
-  const isReact = !!Object.keys(deps).find((k) => k.includes('react'));
-
-  if (!isReact) {
-    spinner.fail('Currently only React projects are supported.');
-    throw new Error('Currently only React projects are supported.');
-  }
+  assertReactProject(tree, spinner);
 
   const directory = '.';
   const featureNames = names(options.featureName);
@@ -104,32 +92,14 @@ export async function pageGenerator(
     templateVariables
   );
 
-  // The page reuses the shared accelerator components (PortalPage, PageHeader,
-  // Content). They are owned by the react-search generator; scaffold them here
-  // only when they are not already present so the page works standalone.
-  const acceleratorIndexPath = 'src/components/accelerator/index.ts';
-  if (!tree.exists(acceleratorIndexPath)) {
-    generateFiles(
-      tree,
-      joinPathFragments(
-        __dirname,
-        '../search/files/react/src/components/accelerator'
-      ),
-      `${directory}/src/components/accelerator`,
-      templateVariables
-    );
-  } else {
-    spinner.info(
-      'Skipping shared accelerator generation because src/components/accelerator already exists.'
-    );
-  }
+  ensureAccelerator(tree, templateVariables, spinner);
 
   const generatorProcessor = new GeneratorProcessor<ReactPageGeneratorSchema>();
   generatorProcessor.addStep(new ReactFeaturePageRegistrationStep());
   generatorProcessor.addStep(new ReactFeatureRoutesStep());
   generatorProcessor.addStep(new GeneralTranslationsStep());
   generatorProcessor.addStep(new GeneralPermissionsStep());
-  await generatorProcessor.run(tree, options, spinner, true);
+  await generatorProcessor.run(tree, options, spinner);
 
   addPostGenerationTools(tree);
   await formatFiles(tree);

@@ -1,0 +1,165 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import { type ComponentProps } from 'react';
+import { describe, expect, it, vi } from 'vitest';
+
+import { InteractiveDataView } from './InteractiveDataView';
+import { PermissionsProvider } from './usePermissions';
+
+interface Book {
+  id: string;
+}
+
+type Props = Partial<ComponentProps<typeof InteractiveDataView<Book>>>;
+
+const table = (props: Props = {}) => (
+  <InteractiveDataView<Book>
+    ariaLabel="Books"
+    columns={[{ field: 'id', header: 'ID' }]}
+    data={[{ id: 'B-1' }]}
+    dataKey="id"
+    emptyMessage="No books"
+    {...props}
+  />
+);
+
+const click = (name: string) =>
+  fireEvent.click(screen.getByRole('button', { name }));
+
+const chooseColumnGroup = (name: string) => {
+  fireEvent.click(
+    document.getElementById('interactive-data-view-column-group') as HTMLElement
+  );
+  fireEvent.click(screen.getByText(name));
+};
+
+describe('InteractiveDataView', () => {
+  it('given only data, when rendered, then it shows the rows without tools', () => {
+    render(table());
+
+    expect(screen.getByText('B-1')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'View' })).not.toBeInTheDocument();
+  });
+
+  it('given row callbacks, when a row action is clicked, then it gets the row', () => {
+    const onViewItem = vi.fn();
+    const onEditItem = vi.fn();
+    const onDeleteItem = vi.fn();
+    render(
+      table({ actionColumnHeader: 'Actions', onViewItem, onEditItem, onDeleteItem })
+    );
+
+    click('View');
+    click('Edit');
+    click('Delete');
+
+    expect(onViewItem).toHaveBeenCalledWith({ id: 'B-1' });
+    expect(onEditItem).toHaveBeenCalledWith({ id: 'B-1' });
+    expect(onDeleteItem).toHaveBeenCalledWith({ id: 'B-1' });
+  });
+
+  it('given no permission for a row action, when rendered, then it is not offered', () => {
+    render(
+      <PermissionsProvider permissions={[]}>
+        {table({
+          actionColumnHeader: 'Actions',
+          onViewItem: vi.fn(),
+          viewPermission: 'BOOK#VIEW',
+          onEditItem: vi.fn(),
+          editPermission: 'BOOK#EDIT',
+          onDeleteItem: vi.fn(),
+          deletePermission: 'BOOK#DELETE',
+        })}
+      </PermissionsProvider>
+    );
+
+    expect(screen.queryByRole('button', { name: 'View' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
+  });
+
+  it('given an own action column, when rendered, then it is shown', () => {
+    render(
+      table({
+        actionColumnHeader: 'Actions',
+        actionColumnBody: (book) => `open ${book.id}`,
+      })
+    );
+
+    expect(screen.getByText('open B-1')).toBeInTheDocument();
+  });
+
+  it('given several layouts, when one is chosen, then the change is reported', () => {
+    const onLayoutChange = vi.fn();
+    render(table({ supportedViewLayouts: ['table', 'grid'], onLayoutChange }));
+
+    click('grid');
+
+    expect(onLayoutChange).toHaveBeenCalledWith('grid');
+  });
+
+  it('given no layout callback, when a layout is chosen, then the rows stay', () => {
+    render(table({ supportedViewLayouts: ['table', 'grid'] }));
+
+    click('grid');
+
+    expect(screen.getByText('B-1')).toBeInTheDocument();
+  });
+
+  it('given column groups, when another one is chosen, then the change is reported', () => {
+    const onColumnGroupChange = vi.fn();
+    render(
+      table({
+        columnGroupLabel: 'Columns',
+        columnGroupOptions: [{ label: 'Extended', value: 'extended' }],
+        onColumnGroupChange,
+      })
+    );
+
+    chooseColumnGroup('Extended');
+
+    expect(onColumnGroupChange).toHaveBeenCalledWith('extended');
+  });
+
+  it('given no column group callback, when a group is chosen, then the rows stay', () => {
+    render(
+      table({
+        columnGroupLabel: 'Columns',
+        columnGroupOptions: [{ label: 'Extended', value: 'extended' }],
+      })
+    );
+
+    chooseColumnGroup('Extended');
+
+    expect(screen.getByText('B-1')).toBeInTheDocument();
+  });
+
+  it('given a settings button and own tools, when the button is clicked, then the callback runs', () => {
+    const onColumnSettingsClick = vi.fn();
+    render(
+      table({
+        settingsButtonAriaLabel: 'Settings',
+        toolbarContentStart: 'start',
+        toolbarContentEnd: 'end',
+        onColumnSettingsClick,
+      })
+    );
+
+    click('Settings');
+
+    expect(onColumnSettingsClick).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('start')).toBeInTheDocument();
+    expect(screen.getByText('end')).toBeInTheDocument();
+  });
+
+  it('given a state listener, when the layout changes, then it is told', () => {
+    const onComponentStateChange = vi.fn();
+    const { rerender } = render(table({ onComponentStateChange }));
+
+    rerender(table({ onComponentStateChange, layout: 'grid' }));
+
+    expect(onComponentStateChange).toHaveBeenLastCalledWith({
+      layout: 'grid',
+      selectedColumnGroup: undefined,
+    });
+  });
+});

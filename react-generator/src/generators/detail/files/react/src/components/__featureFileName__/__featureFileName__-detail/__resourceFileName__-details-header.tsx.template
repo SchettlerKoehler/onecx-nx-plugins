@@ -4,25 +4,18 @@ export interface <%= resourceClassName %>DetailsHeaderAction {
   labelKey: string;
   icon?: string;
   disabled?: boolean;
-  severity?: 'secondary' | 'danger' | 'success' | 'info' | 'warning';
   actionCallback: () => void;
 }
 
 interface <%= resourceClassName %>DetailsHeaderProps {
   title: string;
   subtitle: string;
-  breadcrumbLabel: string;
   breadcrumbCurrentLabel: string;
   infoLabel: string;
   infoValue: string;
   actions: <%= resourceClassName %>DetailsHeaderAction[];
   onBack: () => void;
 }
-
-const mapSeverityToOutlined = (severity?: string): boolean => {
-  if (severity === 'secondary') return true;
-  return false;
-};
 
 export const <%= resourceClassName %>DetailsHeader = ({
   title,
@@ -49,7 +42,6 @@ export const <%= resourceClassName %>DetailsHeader = ({
     label: action.labelKey,
     icon: action.icon,
     disabled: action.disabled,
-    outlined: mapSeverityToOutlined(action.severity),
     onClick: action.actionCallback,
   }));
 

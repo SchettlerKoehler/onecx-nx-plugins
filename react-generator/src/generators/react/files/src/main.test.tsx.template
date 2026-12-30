@@ -1,0 +1,17 @@
+import { screen } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
+
+vi.mock('./App', () => ({ default: () => <p>application</p> }))
+
+describe('main.tsx', () => {
+  it('given a page with a root element, when started, then the app is shown in it', async () => {
+    const root = document.createElement('div')
+    root.id = 'root'
+    document.body.append(root)
+
+    await import('./main')
+
+    expect(await screen.findByText('application')).toBeInTheDocument()
+    expect(root).toHaveTextContent('application')
+  })
+})

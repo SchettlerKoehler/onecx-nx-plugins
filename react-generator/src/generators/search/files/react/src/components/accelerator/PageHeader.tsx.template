@@ -197,7 +197,7 @@ export const PageHeader: FC<PageHeaderProps> = ({
                 className="p-button-text"
                 aria-haspopup
                 aria-label={overflowActionsAriaLabel}
-                onClick={(event) => overflowMenuRef.current?.toggle(event)}
+                onClick={(event) => (overflowMenuRef.current as Menu).toggle(event)}
               />
             </>
           ) : null}

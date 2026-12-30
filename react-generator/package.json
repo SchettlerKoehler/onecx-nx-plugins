@@ -14,7 +14,6 @@
     "@nx/vite": "24.2.1",
     "@onecx/generator-utils": "^9.0.0-rc.6",
     "@phenomnomnominal/tsquery": "^6.2.0",
-    "ejs": "^3.1.9",
     "enquirer": "^2.3.6",
     "ora": "^5.3.0",
     "picocolors": "^1.0.0",

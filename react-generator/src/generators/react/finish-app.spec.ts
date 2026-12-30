@@ -44,3 +44,24 @@ describe('finishApp', () => {
     expect(ran()).toEqual(['npm run apigen ', 'npm run format']);
   });
 });
+
+describe('finishApp clean-up', () => {
+  beforeEach(() => jest.mocked(execSync).mockClear());
+
+  it('given leftovers of the Nx generator, when finished, then they are removed and .gitignore is restored', async () => {
+    const tree = createTreeWithEmptyWorkspace();
+    tree.write('.vscode/settings.json', '{}');
+    tree.write('.gitignore.org', '');
+
+    await finishApp(tree, jest.fn(), jest.fn());
+
+    expect(
+      jest.mocked(execSync).mock.calls.map(([command]) => command)
+    ).toEqual(
+      expect.arrayContaining([
+        expect.stringMatching(/^rm -rf .*\.vscode/),
+        'mv -f .gitignore.org .gitignore',
+      ])
+    );
+  });
+});

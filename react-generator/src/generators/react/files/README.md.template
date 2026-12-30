@@ -8,6 +8,7 @@ React microfrontend for the OneCX platform.
 npm start          # Start dev server at http://localhost:4200
 npm run build      # Production build
 npm test           # Run unit tests
+npm run test:ci    # Run unit tests with coverage, fails below 100%
 npm run lint       # Lint
 npm run lint:fix   # Lint with auto-fix
 npm run format     # Format with prettier

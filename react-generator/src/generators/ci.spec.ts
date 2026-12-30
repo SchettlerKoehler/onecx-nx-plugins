@@ -50,10 +50,10 @@ describe('react application CI', () => {
     const tree = await createApp();
 
     expect(ciFiles(tree)).toEqual([]);
-    expect(read(tree, 'vite.config.ts')).not.toContain('reports/');
-    expect(read(tree, 'vite.config.ts')).toContain(
-      "reportsDirectory: 'coverage/orders-ui'"
+    expect(read(tree, 'vite.config.ts')).not.toContain(
+      'reports/sonarqube_report.xml'
     );
+    expect(read(tree, 'vite.config.ts')).not.toContain('reports/junit.xml');
     expect(read(tree, 'README.md')).not.toContain('Continuous integration');
   });
 

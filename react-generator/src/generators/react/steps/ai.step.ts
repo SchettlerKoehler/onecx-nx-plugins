@@ -5,9 +5,7 @@ import { ReactGeneratorSchema } from '../schema';
 export class AIStep implements GeneratorStep<ReactGeneratorSchema> {
   process(tree: Tree, options: ReactGeneratorSchema): void {
     const directory =
-      options.aiTool === 'copilot'
-        ? '../files-ai-copilot'
-        : '../files-ai-none';
+      options.aiTool === 'copilot' ? '../files-ai-copilot' : '../files-ai-none';
     generateFiles(tree, joinPathFragments(__dirname, directory), '.', {
       ...options,
     });

@@ -97,10 +97,9 @@ export function InteractiveDataView<T extends object>({
 }: InteractiveDataViewProps<T>) {
   const { hasPermission } = usePermissions();
   const componentStateChangeRef = useRef(onComponentStateChange);
-  const canView = !!onViewItem && hasPermission(viewPermission);
-  const canEdit = !!onEditItem && hasPermission(editPermission);
-  const canDelete = !!onDeleteItem && hasPermission(deletePermission);
-  const hasRowActions = canView || canEdit || canDelete;
+  const view = hasPermission(viewPermission) ? onViewItem : undefined;
+  const edit = hasPermission(editPermission) ? onEditItem : undefined;
+  const remove = hasPermission(deletePermission) ? onDeleteItem : undefined;
   const showColumnTools =
     !!columnGroupLabel ||
     !!columnGroupOptions?.length ||
@@ -209,33 +208,29 @@ export function InteractiveDataView<T extends object>({
                   return actionColumnBody(rowData);
                 }
 
-                if (!hasRowActions) {
-                  return null;
-                }
-
                 return (
                   <div className="flex gap-2">
-                    {canView ? (
+                    {view ? (
                       <Button
                         type="button"
                         icon="pi pi-eye"
                         text
                         rounded
                         aria-label={viewLabel}
-                        onClick={() => onViewItem?.(rowData)}
+                        onClick={() => view(rowData)}
                       />
                     ) : null}
-                    {canEdit ? (
+                    {edit ? (
                       <Button
                         type="button"
                         icon="pi pi-pencil"
                         text
                         rounded
                         aria-label={editLabel}
-                        onClick={() => onEditItem?.(rowData)}
+                        onClick={() => edit(rowData)}
                       />
                     ) : null}
-                    {canDelete ? (
+                    {remove ? (
                       <Button
                         type="button"
                         icon="pi pi-trash"
@@ -243,7 +238,7 @@ export function InteractiveDataView<T extends object>({
                         rounded
                         severity="danger"
                         aria-label={deleteLabel}
-                        onClick={() => onDeleteItem?.(rowData)}
+                        onClick={() => remove(rowData)}
                       />
                     ) : null}
                   </div>

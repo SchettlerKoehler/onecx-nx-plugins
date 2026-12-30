@@ -1,0 +1,36 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter, Route, Routes } from 'react-router';
+import { describe, expect, it, vi } from 'vitest';
+
+import { <%= resourceClassName %>SearchPage } from './<%= resourceFileName %>-search.page';
+
+vi.mock('@onecx/react-auth', () => ({
+  axiosFactory: () => ({
+    request: () => Promise.resolve({ data: { stream: [{ id: 'T-1001' }] } }),
+    defaults: {},
+  }),
+}));
+vi.mock('react-i18next', () => ({
+  useTranslation: () => ({ t: (key: string) => key }),
+}));
+
+describe('<%= resourceClassName %>SearchPage rows', () => {
+  it('given a result, when it is viewed, then its details open', async () => {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter initialEntries={['/<%= searchPath %>']}>
+          <Routes>
+            <Route path="/<%= searchPath %>" element={<<%= resourceClassName %>SearchPage />} />
+            <Route path="/<%= featureFileName %>/:id" element={<p>details page</p>} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>
+    );
+
+    // a loaded CI runner can take longer than the default second to show the rows
+    fireEvent.click(await screen.findByLabelText('View', {}, { timeout: 5000 }));
+
+    expect(screen.getByText('details page')).toBeInTheDocument();
+  });
+});

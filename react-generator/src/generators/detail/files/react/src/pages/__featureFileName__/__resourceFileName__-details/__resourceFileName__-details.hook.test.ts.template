@@ -43,6 +43,14 @@ describe('use<%= resourceClassName %>Details', () => {
 
     expect(result.current).toMatchObject({ details: undefined, error: 'Failed to fetch' });
   });
+
+  it('given a failure without a message, when fetching, then it holds a general error', async () => {
+    request.mockRejectedValue('down');
+
+    const { result } = await loadedHook();
+
+    expect(result.current.error).toBe('Failed to fetch details');
+  });
   <%_ if(editMode){ _%>
 
   it('given loaded details, when updating, then it holds the update', async () => {
@@ -61,6 +69,23 @@ describe('use<%= resourceClassName %>Details', () => {
     await act(() => result.current.updateDetails(details));
 
     expect(result.current.error).toBe('Conflict');
+  });
+
+  it('given a failure without a message, when updating, then it holds a general error', async () => {
+    const { result } = await loadedHook();
+    request.mockRejectedValue('down');
+
+    await act(() => result.current.updateDetails(details));
+
+    expect(result.current.error).toBe('Failed to update details');
+  });
+
+  it('given nothing loaded, when updating, then nothing is sent', async () => {
+    const { result } = renderHook(() => use<%= resourceClassName %>Details());
+
+    await act(() => result.current.updateDetails(details));
+
+    expect(request).not.toHaveBeenCalled();
   });
   <%_ } _%>
   <%_ if(allowDelete){ _%>
@@ -82,6 +107,23 @@ describe('use<%= resourceClassName %>Details', () => {
     await act(() => result.current.deleteDetails());
 
     expect(result.current.error).toBe('Conflict');
+  });
+
+  it('given a failure without a message, when deleting, then it holds a general error', async () => {
+    const { result } = await loadedHook();
+    request.mockRejectedValue('down');
+
+    await act(() => result.current.deleteDetails());
+
+    expect(result.current.error).toBe('Failed to delete details');
+  });
+
+  it('given nothing loaded, when deleting, then nothing is sent', async () => {
+    const { result } = renderHook(() => use<%= resourceClassName %>Details());
+
+    await act(() => result.current.deleteDetails());
+
+    expect(request).not.toHaveBeenCalled();
   });
   <%_ } _%>
 });

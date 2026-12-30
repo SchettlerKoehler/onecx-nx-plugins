@@ -4,7 +4,6 @@ import {
   GeneratorCallback,
   joinPathFragments,
   names,
-  readJson,
   Tree,
 } from '@nx/devkit';
 import * as ora from 'ora';
@@ -17,9 +16,9 @@ import {
   addPostGenerationTools,
   runPostGeneration,
 } from '../shared/post-generation';
-import processParams, {
-  GeneratorParameter,
-} from '../shared/parameters.utils';
+import { ensureAccelerator } from '../shared/ensure-accelerator';
+import { assertReactProject } from '../shared/assert-react-project';
+import processParams, { GeneratorParameter } from '../shared/parameters.utils';
 import { ReactFeatureRoutesStep } from './steps/react-feature-routes.step';
 import { ReactSearchComponentStep } from './steps/react-search-component.step';
 import { GeneralTranslationsStep } from './steps/general-translations.step';
@@ -116,6 +115,24 @@ const PARAMETERS: GeneratorParameter<DetailsGeneratorSchema>[] = [
   },
 ];
 
+function templateVariablesOf(options: DetailsGeneratorSchema) {
+  const featureNames = names(options.featureName);
+  const resourceNames = names(options.resource);
+  return {
+    ...options,
+    featureFileName: featureNames.fileName,
+    featureClassName: featureNames.className,
+    featurePropertyName: featureNames.propertyName,
+    featureConstantName: featureNames.constantName,
+    resourceFileName: resourceNames.fileName,
+    resourceClassName: resourceNames.className,
+    resourcePropertyName: resourceNames.propertyName,
+    resourceConstantName: resourceNames.constantName,
+    updateRequestPropertyName: names(options.updateRequestName).propertyName,
+    updateResponsePropertyName: names(options.updateResponseName).propertyName,
+  };
+}
+
 export async function detailsGenerator(
   tree: Tree,
   options: DetailsGeneratorSchema
@@ -129,40 +146,20 @@ export async function detailsGenerator(
     `Adding React details to feature "${options.featureName}"`
   ).start();
 
-  const pkg = readJson(tree, 'package.json');
-  const deps = {
-    ...(pkg.dependencies ?? {}),
-    ...(pkg.devDependencies ?? {}),
-  };
-  const isReact = !!Object.keys(deps).find((k) => k.includes('react'));
-
-  if (!isReact) {
-    spinner.fail('Currently only React projects are supported.');
-    throw new Error('Currently only React projects are supported.');
-  }
+  assertReactProject(tree, spinner);
 
   const directory = '.';
   const featureNames = names(options.featureName);
   const resourceNames = names(options.resource);
+  const templateVariables = templateVariablesOf(options);
 
   generateNewFiles(
     tree,
     joinPathFragments(__dirname, './files/react'),
     `${directory}/`,
-    {
-      ...options,
-      featureFileName: featureNames.fileName,
-      featureClassName: featureNames.className,
-      featurePropertyName: featureNames.propertyName,
-      featureConstantName: featureNames.constantName,
-      resourceFileName: resourceNames.fileName,
-      resourceClassName: resourceNames.className,
-      resourcePropertyName: resourceNames.propertyName,
-      resourceConstantName: resourceNames.constantName,
-      updateRequestPropertyName: names(options.updateRequestName).propertyName,
-      updateResponsePropertyName: names(options.updateResponseName).propertyName,
-    }
+    templateVariables
   );
+  ensureAccelerator(tree, templateVariables, spinner);
 
   ensureApiClient(tree);
   if (options.editMode || options.allowDelete) {
@@ -178,16 +175,16 @@ export async function detailsGenerator(
 
   const generatorProcessor = new GeneratorProcessor<DetailsGeneratorSchema>();
   generatorProcessor.addStep(new ReactFeatureRoutesStep());
-  
+
   // Optionally extend search with features to navigate to details (if search was generated beforehand)
   const searchPageFilePath = `src/pages/${featureNames.fileName}/${resourceNames.fileName}-search/${resourceNames.fileName}-search.page.tsx`;
   if (tree.exists(searchPageFilePath)) {
     generatorProcessor.addStep(new ReactSearchComponentStep());
   }
-  
+
   generatorProcessor.addStep(new GeneralTranslationsStep());
   generatorProcessor.addStep(new GeneralOpenAPIStep());
-  await generatorProcessor.run(tree, options, spinner, true);
+  await generatorProcessor.run(tree, options, spinner);
 
   addPostGenerationTools(tree);
   await formatFiles(tree);

@@ -1,0 +1,115 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+
+import { PageHeader } from './PageHeader';
+import { PermissionsProvider } from './usePermissions';
+
+const openOverflow = () =>
+  fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
+
+describe('PageHeader', () => {
+  it('given only a header, when rendered, then it shows no breadcrumbs or actions', () => {
+    render(<PageHeader header="Books" showFigure={false} />);
+
+    expect(screen.getByRole('heading', { name: 'Books' })).toBeInTheDocument();
+    expect(screen.queryByRole('navigation')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  });
+
+  it('given all texts, when rendered, then it shows them', () => {
+    render(
+      <PageHeader
+        header="Books"
+        subheader="All books"
+        breadcrumbItems={[{ label: 'Library' }]}
+        manualBreadcrumbs
+        figureIconClassName=""
+        additionalToolbarContent={<span>right</span>}
+        additionalToolbarContentLeft={<span>left</span>}
+      >
+        criteria
+      </PageHeader>
+    );
+
+    expect(screen.getByText('All books')).toBeInTheDocument();
+    expect(screen.getByText('Library')).toBeInTheDocument();
+    expect(screen.getByText('criteria')).toBeInTheDocument();
+    expect(screen.getByText('left')).toBeInTheDocument();
+    expect(screen.getByText('right')).toBeInTheDocument();
+  });
+
+  it('given inline actions, when one is clicked, then its callback runs', () => {
+    const onClick = vi.fn();
+    const actionCallback = vi.fn();
+    render(
+      <PageHeader
+        header="Books"
+        actions={[
+          { id: 'add', label: 'Add', title: 'Add a book', onClick },
+          { labelKey: 'Sync', titleKey: 'Sync books', actionCallback },
+          { ariaLabelKey: 'Help', btnClass: 'help' },
+          { ariaLabel: 'Close', className: 'close' },
+        ]}
+      />
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add a book' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Sync books' }));
+
+    expect(onClick).toHaveBeenCalledTimes(1);
+    expect(actionCallback).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('button', { name: 'Help' })).toHaveClass('help');
+    expect(screen.getByRole('button', { name: 'Close' })).toHaveClass('close');
+  });
+
+  it('given an action without accessible texts, when rendered, then its label names it', () => {
+    render(<PageHeader header="Books" actions={[{ label: 'Add' }]} />);
+
+    expect(screen.getByRole('button', { name: 'Add' })).toBeInTheDocument();
+  });
+
+  it('given hidden conditions and permissions, when rendered, then those actions are left out', () => {
+    render(
+      <PermissionsProvider permissions={[]}>
+        <PageHeader
+          header="Books"
+          actions={[
+            { label: 'Hidden', conditional: true },
+            { label: 'Shown', conditional: true, showCondition: true },
+            { label: 'Forbidden', permission: 'BOOK#EDIT' },
+          ]}
+        />
+      </PermissionsProvider>
+    );
+
+    expect(screen.getByRole('button', { name: 'Shown' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Hidden' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Forbidden' })).not.toBeInTheDocument();
+  });
+
+  it('given an overflow action, when it is chosen from the menu, then its callback runs', () => {
+    const actionCallback = vi.fn();
+    render(
+      <PageHeader
+        header="Books"
+        actions={[{ labelKey: 'Export', show: 'asOverflow', actionCallback }]}
+      />
+    );
+    openOverflow();
+
+    fireEvent.click(screen.getByText('Export'));
+
+    expect(actionCallback).toHaveBeenCalledTimes(1);
+  });
+
+  it('given an overflow action without callback, when it is chosen, then nothing happens', () => {
+    render(
+      <PageHeader header="Books" actions={[{ label: 'Export', show: 'asOverflow' }]} />
+    );
+    openOverflow();
+
+    fireEvent.click(screen.getByText('Export'));
+
+    expect(screen.getByRole('heading', { name: 'Books' })).toBeInTheDocument();
+  });
+});

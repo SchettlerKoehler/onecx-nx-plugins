@@ -10,7 +10,10 @@ import { <%= serviceName %> } from '../../../api/generated';
 
 import { use<%= resourceClassName %>Details } from './<%= resourceFileName %>-details.hook';
 <%_ if(editMode){ _%>
-import type { <%= resourceClassName %>DetailsFormData } from './<%= resourceFileName %>-details.types';
+import type {
+  <%= resourceClassName %>Details,
+  <%= resourceClassName %>DetailsFormData,
+} from './<%= resourceFileName %>-details.types';
 <%_ } _%>
 <%_ if(editMode || allowDelete){ _%>
 import { use<%= resourceClassName %>DetailsStore } from './<%= resourceFileName %>-details.store';
@@ -72,6 +75,18 @@ export const <%= resourceClassName %>DetailsPage = () => {
       fetchDetails(id);
     }
   }, [id, fetchDetails]);
+  <%_ if(editMode || allowDelete){ _%>
+
+  // the store outlives the page: edit mode and dialogs belong to one record
+  useEffect(
+    () => () =>
+      use<%= resourceClassName %>DetailsStore.setState(
+        use<%= resourceClassName %>DetailsStore.getInitialState(),
+        true
+      ),
+    [id]
+  );
+  <%_ } _%>
 
   <%_ if(editMode){ _%>
   useEffect(() => {
@@ -83,6 +98,11 @@ export const <%= resourceClassName %>DetailsPage = () => {
       });
     }
   }, [details, editMode, resetFormData]);
+  <%_ } _%>
+
+  <%_ if(editMode || allowDelete){ _%>
+  const notify = (severity: 'success' | 'error', summary: string, detail: string) =>
+    toast.current?.show({ severity, summary, detail, life: 3000 });
   <%_ } _%>
 
   const handleBack = () => {
@@ -104,14 +124,6 @@ export const <%= resourceClassName %>DetailsPage = () => {
 
   const confirmCancel = () => {
     setEditMode(false);
-    setHasUnsavedChanges(false);
-    if (details) {
-      resetFormData({
-        id: details.id,
-        modificationCount: details.modificationCount,
-        // ACTION D4: Add additional form field initializations here
-      });
-    }
     setShowCancelConfirm(false);
   };
 
@@ -120,29 +132,16 @@ export const <%= resourceClassName %>DetailsPage = () => {
   };
 
   const handleSave = async () => {
-    if (details) {
-      const updatedDetails = {
-        ...details,
-        ...formData,
-      };
-      const success = await updateDetails(updatedDetails);
-      if (success) {
-        toast.current?.show({
-          severity: 'success',
-          summary: 'Success',
-          detail: '<%= resourceClassName %> updated successfully',
-          life: 3000,
-        });
-        setEditMode(false);
-        setHasUnsavedChanges(false);
-      } else {
-        toast.current?.show({
-          severity: 'error',
-          summary: 'Error',
-          detail: 'Failed to update <%= resourceClassName %>',
-          life: 3000,
-        });
-      }
+    const success = await updateDetails({
+      ...details,
+      ...formData,
+    } as <%= resourceClassName %>Details);
+    if (success) {
+      notify('success', 'Success', '<%= resourceClassName %> updated successfully');
+      setEditMode(false);
+      setHasUnsavedChanges(false);
+    } else {
+      notify('error', 'Error', 'Failed to update <%= resourceClassName %>');
     }
   };
 
@@ -160,20 +159,10 @@ export const <%= resourceClassName %>DetailsPage = () => {
   const confirmDelete = async () => {
     const success = await deleteDetails();
     if (success) {
-      toast.current?.show({
-        severity: 'success',
-        summary: 'Success',
-        detail: '<%= resourceClassName %> deleted successfully',
-        life: 3000,
-      });
+      notify('success', 'Success', '<%= resourceClassName %> deleted successfully');
       navigate(`${href}/<%= featureFileName %>`);
     } else {
-      toast.current?.show({
-        severity: 'error',
-        summary: 'Error',
-        detail: 'Failed to delete <%= resourceClassName %>',
-        life: 3000,
-      });
+      notify('error', 'Error', 'Failed to delete <%= resourceClassName %>');
     }
     setShowDeleteConfirm(false);
   };
@@ -205,7 +194,6 @@ export const <%= resourceClassName %>DetailsPage = () => {
         labelKey: 'Save',
         icon: 'pi pi-save',
         disabled: isSubmitting,
-        severity: 'success',
         actionCallback: handleSave,
       },
       <%_ } _%>
@@ -256,7 +244,8 @@ export const <%= resourceClassName %>DetailsPage = () => {
     );
   }
 
-  if (error) {
+  // a failed update or deletion keeps the loaded details on screen
+  if (error && !details) {
     return (
       <div className="p-2">
         <Message
@@ -286,7 +275,6 @@ export const <%= resourceClassName %>DetailsPage = () => {
       <<%= resourceClassName %>DetailsHeader
         title="<%= resourceClassName %> Details"
         subtitle="Display of <%= resourceClassName %> Details"
-        breadcrumbLabel="<%= featureClassName %>"
         breadcrumbCurrentLabel="Details"
         infoLabel="ID:"
         infoValue={details.id}
@@ -295,22 +283,11 @@ export const <%= resourceClassName %>DetailsPage = () => {
       />
 
       <<%= resourceClassName %>DetailsForm
-        details={{
-          id: details.id,
-          modificationCount: details.modificationCount,
-        }}
+        details={details}
         <%_ if(editMode){ _%>
         formData={formData}
         editMode={editMode}
         onChange={handleInputChange}
-        <%_ } _%>
-        <%_ if(!editMode){ _%>
-        formData={{
-          id: details.id,
-          modificationCount: details.modificationCount,
-        }}
-        editMode={false}
-        onChange={() => undefined}
         <%_ } _%>
       />
 

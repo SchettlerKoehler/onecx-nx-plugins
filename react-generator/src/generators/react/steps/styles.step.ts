@@ -10,27 +10,25 @@ import { ReactGeneratorSchema } from '../schema';
 
 export class StylesStep implements GeneratorStep<ReactGeneratorSchema> {
   process(tree: Tree, options: ReactGeneratorSchema): void {
-    if (options.styles === 'tailwind') {
-      generateFiles(
-        tree,
-        joinPathFragments(__dirname, '../files-styles-tailwind'),
-        '.',
-        {
-          ...options,
-          className: names(options.name).className,
-        }
-      );
+    generateFiles(
+      tree,
+      joinPathFragments(__dirname, '../files-styles-tailwind'),
+      '.',
+      {
+        ...options,
+        className: names(options.name).className,
+      }
+    );
 
-      addDependenciesToPackageJson(
-        tree,
-        {},
-        {
-          tailwindcss: '^4.0.0',
-          '@tailwindcss/vite': '^4.0.0',
-          'tailwindcss-primeui': '^0.3.0',
-        }
-      );
-    }
+    addDependenciesToPackageJson(
+      tree,
+      {},
+      {
+        tailwindcss: '^4.0.0',
+        '@tailwindcss/vite': '^4.0.0',
+        'tailwindcss-primeui': '^0.3.0',
+      }
+    );
   }
 
   getTitle(): string {

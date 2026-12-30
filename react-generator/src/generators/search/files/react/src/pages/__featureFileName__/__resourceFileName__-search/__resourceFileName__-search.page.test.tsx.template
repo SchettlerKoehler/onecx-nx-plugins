@@ -27,6 +27,19 @@ const renderPage = () => {
   );
 };
 
+const criterion = () =>
+  screen.getByLabelText('<%= resourceConstantName %>_SEARCH.CRITERIA.CHANGE_ME.ARIA_LABEL');
+const typeCriterion = (value: string) =>
+  fireEvent.change(criterion(), { target: { value } });
+const search = () =>
+  fireEvent.click(
+    screen.getByRole('button', { name: '<%= resourceConstantName %>_SEARCH.CRITERIA.ACTIONS.SEARCH' })
+  );
+const choose = (name: string) => {
+  fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
+  fireEvent.click(screen.getByText(name));
+};
+
 describe('<%= resourceClassName %>SearchPage', () => {
   beforeEach(() => {
     request.mockReset();
@@ -45,20 +58,80 @@ describe('<%= resourceClassName %>SearchPage', () => {
   it('given a criterion, when searching, then it is sent to the API', async () => {
     renderPage();
     await screen.findByText('T-1001');
-    fireEvent.change(
-      screen.getByLabelText('<%= resourceConstantName %>_SEARCH.CRITERIA.CHANGE_ME.ARIA_LABEL'),
-      { target: { value: 'beta' } }
-    );
+    typeCriterion('beta');
 
-    fireEvent.click(
-      screen.getByRole('button', { name: '<%= resourceConstantName %>_SEARCH.CRITERIA.ACTIONS.SEARCH' })
-    );
+    search();
 
     await waitFor(() =>
       expect(request).toHaveBeenLastCalledWith(
         expect.objectContaining({ data: expect.stringContaining('"changeMe":"beta"') })
       )
     );
+  });
+
+  it('given a pending request, when the page opens, then it shows progress', () => {
+    request.mockReturnValue(new Promise(() => undefined));
+
+    renderPage();
+
+    expect(screen.getByRole('progressbar')).toBeInTheDocument();
+  });
+
+  it('given a failing request, when the page opens, then it shows the error', async () => {
+    request.mockRejectedValue(new Error('Not reachable'));
+
+    renderPage();
+
+    expect(
+      await screen.findByText('<%= resourceConstantName %>_SEARCH.ERROR_MESSAGES.SEARCH_RESULTS_LOADING_FAILED')
+    ).toBeInTheDocument();
+  });
+
+  it('given shown results, when a new search is pending, then they stay next to the progress', async () => {
+    renderPage();
+    await screen.findByText('T-1001');
+    request.mockReturnValue(new Promise(() => undefined));
+    typeCriterion('beta');
+
+    search();
+
+    expect(await screen.findByRole('progressbar')).toBeInTheDocument();
+    expect(screen.getByText('T-1001')).toBeInTheDocument();
+  });
+
+  it('given a criterion, when resetting, then the field is emptied', async () => {
+    renderPage();
+    await screen.findByText('T-1001');
+    typeCriterion('beta');
+
+    fireEvent.click(
+      screen.getByRole('button', { name: '<%= resourceConstantName %>_SEARCH.CRITERIA.ACTIONS.RESET' })
+    );
+
+    expect(criterion()).toHaveValue('');
+  });
+
+  it('given the overflow menu, when exporting, then the user is told it is missing', async () => {
+    const alert = vi.spyOn(window, 'alert').mockImplementation(() => undefined);
+    renderPage();
+    await screen.findByText('T-1001');
+
+    choose('<%= resourceConstantName %>_SEARCH.HEADER_ACTIONS.EXPORT_ALL');
+
+    expect(alert).toHaveBeenCalledWith('Export all is not implemented yet.');
+    alert.mockRestore();
+  });
+
+  it('given a hidden chart, when it is shown, then the menu offers to hide it', async () => {
+    renderPage();
+    await screen.findByText('T-1001');
+    choose('<%= resourceConstantName %>_SEARCH.HEADER_ACTIONS.SHOW_CHART');
+
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
+
+    expect(
+      screen.getByText('<%= resourceConstantName %>_SEARCH.HEADER_ACTIONS.HIDE_CHART')
+    ).toBeInTheDocument();
   });
 
   it('given header actions, when the page opens, then they are in an overflow menu', async () => {
