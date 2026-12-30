@@ -20,6 +20,7 @@
 ** xref:documentation:onecx-nx-plugins:angular/delete-dialog.adoc[Create Delete Dialog]
 
 ** xref:documentation:onecx-nx-plugins:angular/create-ngrx-page.adoc[Create NgRx Page]
+** xref:documentation:onecx-nx-plugins:angular/test-coverage.adoc[Test Coverage]
 ** xref:documentation:onecx-nx-plugins:ngrx/pre-commit-validation.adoc[Pre-Commit Validation]
 ** xref:documentation:onecx-nx-plugins:continuous-integration.adoc[Continuous Integration]
 

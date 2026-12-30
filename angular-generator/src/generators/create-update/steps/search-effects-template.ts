@@ -60,7 +60,7 @@ export const createUpdateEffectsTemplate = `
           if (!dialogResult || dialogResult.button == 'secondary') {
             return of({{resourcePropertyName}}SearchActions.update{{resourceClassName}}Cancelled());
           }
-          if (!dialogResult?.result) {
+          if (!dialogResult.result) {
             throw new Error('DialogResult was not set as expected!');
           }
           const itemToEditId = dialogResult.result.id;
@@ -121,7 +121,7 @@ export const createUpdateEffectsTemplate = `
             if (!dialogResult || dialogResult.button == 'secondary') {
               return of({{resourcePropertyName}}SearchActions.create{{resourceClassName}}Cancelled());
             }
-            if (!dialogResult?.result) {
+            if (!dialogResult.result) {
               throw new Error('DialogResult was not set as expected!');
             }
             const toCreateItem = {

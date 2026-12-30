@@ -57,7 +57,7 @@ export class <%= resourceClassName %>SearchComponent implements OnInit {
 
   viewModel = toSignal<<%= resourceClassName %>SearchViewModel>(
     this.store.select(select<%= resourceClassName %>SearchViewModel),
-    { initialValue: null }
+    { requireSync: true }
   )
 
   headerActions = computed(() => {
@@ -75,7 +75,7 @@ export class <%= resourceClassName %>SearchComponent implements OnInit {
   })
 
   private chartVisibilityAction(): Action {
-    const chartLabel = this.viewModel()?.chartVisible
+    const chartLabel = this.viewModel().chartVisible
       ? '<%= resourceConstantName %>_SEARCH.HEADER_ACTIONS.HIDE_CHART'
       : '<%= resourceConstantName %>_SEARCH.HEADER_ACTIONS.SHOW_CHART'
     return {
@@ -93,7 +93,7 @@ export class <%= resourceClassName %>SearchComponent implements OnInit {
   // ACTION S9: Select the column to be displayed in the diagram
   diagramColumnId = 'id';
   diagramColumn = computed(() =>
-    this.viewModel()?.columns.find(
+    this.viewModel().columns.find(
       (e) => e.id === this.diagramColumnId
     ) as DiagramColumn
   )
@@ -110,9 +110,7 @@ export class <%= resourceClassName %>SearchComponent implements OnInit {
   constructor() {
     effect(() => {
       const vm = this.viewModel()
-      if (vm?.searchCriteria) {
-        this.<%= resourcePropertyName %>SearchFormGroup.patchValue(vm.searchCriteria)
-      }
+      this.<%= resourcePropertyName %>SearchFormGroup.patchValue(vm.searchCriteria)
     })
   }
 

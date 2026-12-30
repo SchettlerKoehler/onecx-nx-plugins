@@ -3,7 +3,8 @@ import { TestBed } from '@angular/core/testing';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { OpenngIcons } from '@openng/optimus-ui/api';
 import { mockWindowEvents } from '../../../testing/window-message.mock';
-import { setupDetailsComponent } from './<%= resourceFileName %>-details.component-test-setup';
+import { baseDetailsViewModel, setupDetailsComponent } from './<%= resourceFileName %>-details.component-test-setup';
+import { select<%= resourceClassName %>DetailsViewModel } from './<%= resourceFileName %>-details.selectors';
 
 let context: Awaited<ReturnType<typeof setupDetailsComponent>>;
 let restoreWindowEvents: () => void;
@@ -35,6 +36,19 @@ it('given translations, when the page renders, then the headers are translated',
   const pageHeader = await context.details.getHeader();
   expect(await pageHeader.getHeaderText()).toEqual('<%= resourceClassName%> Details');
   expect(await pageHeader.getSubheaderText()).toEqual('Display of <%= resourceClassName%> Details');
+});
+
+it('given loaded details, when the page renders, then the header shows their id', async () => {
+  const { store, fixture, details } = context;
+  store.overrideSelector(select<%= resourceClassName %>DetailsViewModel, {
+    ...baseDetailsViewModel, details: { id: 'test id' },
+  });
+  store.refreshState();
+  fixture.detectChanges();
+  const pageHeader = await details.getHeader();
+  const idLabel = TestBed.inject(TranslateService).instant('<%= resourceConstantName %>_DETAILS.FORM.ID');
+  const item = await pageHeader.getObjectInfoByLabel(idLabel);
+  expect(await item?.getValue()).toBe('test id');
 });
 
 it('given header labels, when the page renders, then the header shows them', async () => {

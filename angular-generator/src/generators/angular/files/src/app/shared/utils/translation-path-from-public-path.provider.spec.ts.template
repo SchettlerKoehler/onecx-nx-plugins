@@ -1,0 +1,36 @@
+import { TestBed } from '@angular/core/testing';
+import { TRANSLATION_PATH } from '@onecx/angular-utils';
+import { provideTranslationPathFromPublicPath } from './translation-path-from-public-path.provider';
+
+function setPublicPath(publicPath: string | undefined) {
+  Object.assign(globalThis, { __webpack_public_path__: publicPath });
+}
+
+describe('provideTranslationPathFromPublicPath', () => {
+  afterEach(() => setPublicPath(undefined));
+
+  it.each(['http://localhost/app/', 'http://localhost/app'])(
+    'given the public path %s, when translations are located, then they are below the remote',
+    (publicPath) => {
+      setPublicPath(publicPath);
+      TestBed.configureTestingModule({
+        providers: [provideTranslationPathFromPublicPath('assets/i18n/')],
+      });
+
+      const translationPaths = TestBed.inject(TRANSLATION_PATH);
+
+      expect(translationPaths).toEqual(['http://localhost/app/assets/i18n/']);
+    }
+  );
+
+  it.each([undefined, 'auto', 'file:///app/'])(
+    'given the public path %s, when translations are located, then it fails with a hint',
+    (publicPath) => {
+      setPublicPath(publicPath);
+
+      const provide = () => provideTranslationPathFromPublicPath('assets/i18n/');
+
+      expect(provide).toThrow('Module Federation');
+    }
+  );
+});

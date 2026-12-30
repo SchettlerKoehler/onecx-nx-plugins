@@ -114,7 +114,7 @@ describe('nx-plugin', () => {
     expect(styles).toMatch(/\.grid\s*\{/);
     expect(styles).toMatch(/\.pi-check:before\s*\{/);
 
-    execSync(`nx run test --skip-nx-cache`, {
+    execSync(`npm run test:ci -- --skip-nx-cache`, {
       cwd: projectDirectory,
       stdio: 'inherit',
       env: projectEnv(),
@@ -282,14 +282,13 @@ describe('nx-plugin', () => {
       const tcOption = { ...option, cwd: projectDirectory };
       const parameterString = getParameterAsString([]);
       console.log('### ==> should add a feature ###########################');
-      console.log(tcOption);
 
       execSync(
         `nx generate @onecx/angular-generator:feature ${featureName} --resource=${resourceName} ${parameterString}`,
         tcOption
       );
       execSync(`nx run build --skip-nx-cache`, tcOption);
-      execSync(`nx run test --skip-nx-cache`, tcOption);
+      execSync(`npm run test:ci -- --skip-nx-cache`, tcOption);
     });
 
     it('should add a search page', () => {
@@ -302,7 +301,7 @@ describe('nx-plugin', () => {
         tcOption
       );
       execSync(`nx run build --skip-nx-cache`, tcOption);
-      execSync(`nx run test --skip-nx-cache`, tcOption);
+      execSync(`npm run test:ci -- --skip-nx-cache`, tcOption);
     });
 
     it('should add a details page', () => {
@@ -318,7 +317,7 @@ describe('nx-plugin', () => {
         tcOption
       );
       execSync(`nx run build --skip-nx-cache`, tcOption);
-      execSync(`nx run test --skip-nx-cache --coverage`, tcOption);
+      execSync(`npm run test:ci -- --skip-nx-cache`, tcOption);
     });
 
     it('should add a create-update dialog', () => {
@@ -333,7 +332,7 @@ describe('nx-plugin', () => {
         tcOption
       );
       execSync(`nx run build --skip-nx-cache`, tcOption);
-      execSync(`nx run test --skip-nx-cache --coverage`, tcOption);
+      execSync(`npm run test:ci -- --skip-nx-cache`, tcOption);
     });
 
     it('should add a delete dialog', () => {
@@ -346,7 +345,7 @@ describe('nx-plugin', () => {
         tcOption
       );
       execSync(`nx run build --skip-nx-cache`, tcOption);
-      execSync(`nx run test --skip-nx-cache --coverage`, tcOption);
+      execSync(`npm run test:ci -- --skip-nx-cache`, tcOption);
     });
 
     it('should add an empty ngrx-page', () => {
@@ -370,6 +369,7 @@ describe('nx-plugin', () => {
         tcOption
       );
       execSync(`nx run build --skip-nx-cache`, tcOption);
+      execSync(`npm run test:ci -- --skip-nx-cache`, tcOption);
     });
   });
 
@@ -386,7 +386,7 @@ describe('nx-plugin', () => {
         tcOption
       );
       execSync(`nx run build --skip-nx-cache`, tcOption);
-      execSync(`nx run test --skip-nx-cache`, tcOption);
+      execSync(`npm run test:ci -- --skip-nx-cache`, tcOption);
     });
 
     it('should add a custom named search page', () => {
@@ -403,7 +403,7 @@ describe('nx-plugin', () => {
         tcOption
       );
       execSync(`nx run build --skip-nx-cache`, tcOption);
-      execSync(`nx run test --skip-nx-cache --coverage`, tcOption);
+      execSync(`npm run test:ci -- --skip-nx-cache`, tcOption);
     });
 
     it('should add a custom named details page', () => {
@@ -423,7 +423,7 @@ describe('nx-plugin', () => {
         tcOption
       );
       execSync(`nx run build --skip-nx-cache`, tcOption);
-      execSync(`nx run test --skip-nx-cache --coverage`, tcOption);
+      execSync(`npm run test:ci -- --skip-nx-cache`, tcOption);
     });
 
     it('should add a custom named create-update dialog', () => {
@@ -442,7 +442,7 @@ describe('nx-plugin', () => {
         tcOption
       );
       execSync(`nx run build --skip-nx-cache`, tcOption);
-      execSync(`nx run test --skip-nx-cache --coverage`, tcOption);
+      execSync(`npm run test:ci -- --skip-nx-cache`, tcOption);
     });
 
     it('should add a custom named delete dialog', () => {
@@ -459,7 +459,7 @@ describe('nx-plugin', () => {
         tcOption
       );
       execSync(`nx run build --skip-nx-cache`, tcOption);
-      execSync(`nx run test --skip-nx-cache --coverage`, tcOption);
+      execSync(`npm run test:ci -- --skip-nx-cache`, tcOption);
     });
   });
 
@@ -478,7 +478,7 @@ describe('nx-plugin', () => {
         tcOption
       );
       execSync(`nx run build --skip-nx-cache`, tcOption);
-      execSync(`nx run test --skip-nx-cache --coverage`, tcOption);
+      execSync(`npm run test:ci -- --skip-nx-cache`, tcOption);
     });
   });
 });

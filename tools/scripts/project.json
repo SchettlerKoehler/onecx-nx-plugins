@@ -1,0 +1,19 @@
+{
+  "name": "scripts",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "tools/scripts",
+  "projectType": "library",
+  "tags": [],
+  "targets": {
+    "test": {
+      "inputs": [
+        "default",
+        "{workspaceRoot}/copy-build.js",
+        "{workspaceRoot}/jest.preset.js",
+        {
+          "externalDependencies": ["jest", "@nx/jest", "ts-jest", "typescript"]
+        }
+      ]
+    }
+  }
+}

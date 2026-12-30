@@ -54,4 +54,12 @@ it('given the search effects, when loading results fails, then an error message 
   context.actions$.next(<%= resourcePropertyName %>SearchActions.<%= resourcePropertyName %>SearchResultsLoadingFailed({ error: 'Test error' }));
 });
 
+it('given the search effects, when an action without an error message happens, then no message is shown', () => {
+  context.effects.displayError$.subscribe();
+
+  context.actions$.next(<%= resourcePropertyName %>SearchActions.resetButtonClicked());
+
+  expect(context.message.error).not.toHaveBeenCalled();
+});
+
 // <<SPEC-EXTENSIONS-MARKER-!!!-DO-NOT-REMOVE-!!!>>

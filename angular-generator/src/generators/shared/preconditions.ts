@@ -5,7 +5,7 @@
 import { names, readJson, Tree } from '@nx/devkit';
 
 import { featureFile, searchPageFile } from './already-generated';
-import { ValidateFeatureModuleStep } from './steps/validate-feature-module.step';
+import { GeneratorStepError } from './generator.utils';
 
 export function assertNgRxProject(tree: Tree): void {
   const { dependencies } = readJson(tree, 'package.json');
@@ -15,7 +15,13 @@ export function assertNgRxProject(tree: Tree): void {
 }
 
 export function assertFeatureExists(tree: Tree, featureName: string): void {
-  new ValidateFeatureModuleStep().process(tree, { featureName });
+  const moduleFilePath = featureFile(featureName, 'module.ts');
+  if (!tree.exists(moduleFilePath)) {
+    throw new GeneratorStepError(
+      `Feature module not found at ${moduleFilePath}, please generate the feature first!`,
+      { stopExecution: true }
+    );
+  }
 }
 
 export function assertNewFeature(tree: Tree, featureName: string): void {
@@ -38,7 +44,7 @@ export function assertNewSearch(
     featureFile(options.featureName, 'reducers.ts'),
     'utf8'
   );
-  if (/\bsearch:/.test(reducers ?? '')) {
+  if (/\bsearch:/.test(reducers)) {
     throw new Error(
       `Feature "${options.featureName}" already has a search page. Generate a new feature for "${options.resource}".`
     );

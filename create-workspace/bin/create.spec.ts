@@ -1,7 +1,7 @@
 /** @jest-environment node */
 import { createWorkspace } from 'create-nx-workspace';
 import { execFileSync } from 'child_process';
-import { main } from './index';
+import { main } from './create';
 
 jest.mock('create-nx-workspace', () => ({
   createWorkspace: jest
@@ -107,4 +107,68 @@ describe('ci option forwarding', () => {
       expect(createWorkspace).not.toHaveBeenCalled();
     }
   );
+});
+
+describe('required arguments', () => {
+  beforeEach(() => jest.clearAllMocks());
+
+  it.each([
+    ['nothing', [], 'Please provide a flavor for the workspace.'],
+    ['an unknown flavor', ['vue'], 'Unknown flavor "vue".'],
+    ['no name', ['angular'], 'Please provide a name for the workspace.'],
+  ])(
+    'given %s, when started, then no workspace is created',
+    async (_name, args, message) => {
+      const creation = main(args);
+
+      await expect(creation).rejects.toThrow(message);
+      expect(createWorkspace).not.toHaveBeenCalled();
+    }
+  );
+});
+
+describe('options without a value', () => {
+  it('given --ci at the end, when started, then its value is asked for', async () => {
+    const creation = main(['angular', 'orders', '--ci']);
+
+    await expect(creation).rejects.toThrow('Please provide a value for --ci.');
+  });
+});
+
+describe('git repository of the workspace', () => {
+  beforeEach(() => jest.clearAllMocks());
+
+  const gitInit = [
+    'git',
+    ['init', '-b', 'main'],
+    { cwd: '/generated/orders', stdio: 'inherit' },
+  ] as const;
+
+  it.each([
+    ['inside another repository', '/generated\n', 1],
+    ['its own repository', '/generated/orders\n', 0],
+  ])(
+    'given a workspace that is %s, when created, then a repository exists for it',
+    async (_name, root, inits) => {
+      jest.mocked(execFileSync).mockReturnValueOnce(root);
+
+      await main(['angular', 'orders']);
+
+      expect(
+        jest
+          .mocked(execFileSync)
+          .mock.calls.filter((call) => call[1]?.[0] === 'init')
+      ).toEqual(Array(inits).fill(gitInit));
+    }
+  );
+
+  it('given no git repository around it, when created, then none is initialised', async () => {
+    jest.mocked(execFileSync).mockImplementationOnce(() => {
+      throw new Error('not a git repository');
+    });
+
+    await main(['angular', 'orders']);
+
+    expect(execFileSync).not.toHaveBeenCalledWith(...gitInit);
+  });
 });

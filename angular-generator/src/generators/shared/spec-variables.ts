@@ -13,7 +13,7 @@ export function ensureSpecVariables(
   path: string,
   variables: Record<string, string>
 ): void {
-  const source = tree.read(path, 'utf8') ?? '';
+  const source = tree.read(path, 'utf8') as string;
   const declarations = Object.entries(variables)
     .filter(([name]) => !new RegExp(`\\blet ${name}\\b`).test(source))
     .map(
