@@ -1,0 +1,26 @@
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { Actions, EffectsRunner, EffectSources } from '@ngrx/effects';
+import { Store } from '@ngrx/store';
+import { firstValueFrom } from 'rxjs';
+import { RemoteStateModule } from './remote-state.module';
+
+describe('RemoteStateModule', () => {
+  it('given the remote state, when it starts, then it holds the router and the OneCX state', async () => {
+    TestBed.configureTestingModule({ imports: [RemoteStateModule], providers: [provideRouter([])] });
+
+    const state = await firstValueFrom(TestBed.inject(Store));
+
+    expect(Object.keys(state)).toEqual(expect.arrayContaining(['router', 'onecx']));
+  });
+
+  // Each remote brings its own effects, see https://github.com/ngrx/platform/issues/3700
+  it.each([Actions, EffectSources, EffectsRunner])(
+    'given no remote state, when %o is requested, then the application does not share one',
+    (provider) => {
+      const request = () => TestBed.inject(provider as typeof Actions);
+
+      expect(request).toThrow('No provider');
+    }
+  );
+});

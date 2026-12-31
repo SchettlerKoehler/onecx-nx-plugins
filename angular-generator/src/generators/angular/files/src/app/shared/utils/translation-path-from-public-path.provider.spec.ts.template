@@ -33,4 +33,12 @@ describe('provideTranslationPathFromPublicPath', () => {
       expect(provide).toThrow('Module Federation');
     }
   );
+
+  it('given no public path at all, when translations are located, then it fails with a hint', () => {
+    Reflect.deleteProperty(globalThis, '__webpack_public_path__');
+
+    const provide = () => provideTranslationPathFromPublicPath('assets/i18n/');
+
+    expect(provide).toThrow('Module Federation');
+  });
 });

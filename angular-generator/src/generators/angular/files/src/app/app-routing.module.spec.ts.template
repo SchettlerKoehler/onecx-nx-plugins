@@ -1,0 +1,9 @@
+import { routes } from './app-routing.module';
+
+describe('application routes', () => {
+  it('given the application, when its routes are listed, then each one loads a feature', () => {
+    const lazyRoutes = routes.filter((route) => route.loadChildren);
+
+    expect(routes).toEqual(lazyRoutes);
+  });
+});

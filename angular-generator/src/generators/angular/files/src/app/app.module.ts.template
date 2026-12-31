@@ -6,11 +6,7 @@ import {
 } from '@angular/common/http';
 import { AppRoutingModule } from './app-routing.module';
 import { AppComponent } from './app.component';
-import {
-  AppStateService,
-  APP_CONFIG,
-  ConfigurationService
-} from '@onecx/angular-integration-interface';
+import { APP_CONFIG } from '@onecx/angular-integration-interface';
 import {
   AngularAcceleratorModule,
 } from '@onecx/angular-accelerator';
@@ -28,12 +24,10 @@ import {
 } from '@onecx/angular-standalone-shell';
 
 
-export const commonImports = [CommonModule];
-
 @NgModule({
   imports: [
     AppComponent,
-    ...commonImports,
+    CommonModule,
     StandaloneShellModule,
     BrowserModule,
     BrowserAnimationsModule,
@@ -48,10 +42,8 @@ export const commonImports = [CommonModule];
     {
       provide: Configuration,
       useFactory: apiConfigProvider,
-      deps: [ConfigurationService, AppStateService],
     },
     provideTranslateService({
-      defaultLanguage: 'en',
       loader: provideTranslateLoader(OnecxTranslateLoader),
       missingTranslationHandler: provideMissingTranslationHandler(MultiLanguageMissingTranslationHandler)
     }),
