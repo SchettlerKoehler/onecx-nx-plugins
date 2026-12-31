@@ -1,4 +1,4 @@
-import { Tree, addDependenciesToPackageJson } from '@nx/devkit';
+import { Tree, addDependenciesToPackageJson, updateJson } from '@nx/devkit';
 
 import { AngularGeneratorSchema } from './schema';
 import { addSecurityOverrides } from './security-overrides';
@@ -7,6 +7,8 @@ const ONECX_LIBRARY_VERSION = '^9.2.0';
 const OPTIMUS_VERSION = '^2.0.2';
 export const ANGULAR_VERSION = '^22.2.3';
 const NX_VERSION = '24.2.1';
+// The same line as in generated React apps.
+const VITEST_VERSION = '^4.1.7';
 // NgRx releases independently of Angular, so ANGULAR_VERSION does not apply.
 export const NGRX_VERSION = '^22.0.1';
 
@@ -24,6 +26,19 @@ export function addGeneratorDependencies(
     ...testDependencies(),
   });
   addSecurityOverrides(tree);
+  pinVitestPeers(tree);
+}
+
+/**
+ * Without this, npm 10 resolves the open `vitest` peer ranges of other packages
+ * to a newer major and crashes ("reading 'edgesOut'"). npm only accepts the
+ * override when its range equals the one of the direct dependency.
+ */
+function pinVitestPeers(tree: Tree): void {
+  updateJson(tree, 'package.json', (json) => {
+    json.overrides = { ...json.overrides, vitest: VITEST_VERSION };
+    return json;
+  });
 }
 
 function runtimeDependencies(
@@ -97,7 +112,7 @@ function buildDependencies(): Record<string, string> {
     '@rspack/core': '1.6.8',
     '@rspack/cli': '1.6.8',
     'webpack-merge': '^5.8.0',
-    // Jest and Angular Rspack use Babel 7; Angular's builders install Babel 8 locally.
+    // Angular Rspack uses Babel 7; Angular's builders install Babel 8 locally.
     '@babel/core': '^7.29.6',
     '@types/node': '^22.12.0',
     '@openapitools/openapi-generator-cli': '^2.16.3',
@@ -140,15 +155,14 @@ function toolingDependencies(): Record<string, string> {
 
 function testDependencies(): Record<string, string> {
   return {
-    // Raises Nx's ~30.3 pin: Jest up to 30.4 pulls a vulnerable glob.
-    jest: '^30.5.2',
-    'jest-environment-jsdom': '^30.5.2',
-    'jest-util': '^30.5.1',
-    // 16.x caps @angular/core at < 22, which conflicts with the pinned Angular 22;
-    // 17.x is the first line supporting Angular 22 (peers ">= 20 < 23").
-    'jest-preset-angular': '^17.0.3',
-    'jest-sonar': '^0.2.16',
-    'jest-sonar-reporter': '^2.0.0',
+    vitest: VITEST_VERSION,
+    '@vitest/coverage-v8': VITEST_VERSION,
+    jsdom: '^26.1.0',
+    // 3.x is the line whose peers include Angular 22.
+    '@analogjs/vite-plugin-angular': '~3.2.1',
+    '@analogjs/vitest-angular': '~3.2.1',
+    '@nx/vitest': NX_VERSION,
+    'vitest-sonar-reporter': '^3.0.0',
     nx: NX_VERSION,
     'sonar-scanner': '^3.1.0',
   };
@@ -207,7 +221,6 @@ const NGRX_PACKAGES = [
 const NX_PLUGINS = [
   '@nx/angular',
   '@nx/devkit',
-  '@nx/jest',
   '@nx/js',
   '@nx/web',
   '@nx/workspace',

@@ -10,7 +10,7 @@ beforeEach(async () => {
 });
 
 function clickDelete(details: <%= resource %> | undefined, button: string) {
-  jest.spyOn(context.store, 'select').mockReturnValue(of(details));
+  <%= mockApi %>.spyOn(context.store, 'select').mockReturnValue(of(details));
   context.dialog.openDialog.mockReturnValue(of({ button }));
   context.actions$.next(<%= resourcePropertyName %>DetailsActions.deleteButtonClicked());
   return firstValueFrom(context.effects.deleteButtonClicked$);
@@ -49,7 +49,7 @@ it('given no loaded details, when deletion is confirmed, then it is reported as 
 });
 
 it('given a deleted item, when the deletion has succeeded, then the page leaves the details route', () => {
-  jest.spyOn(context.store, 'select').mockReturnValue(of('/feature/details/1?tab=2#top'));
+  <%= mockApi %>.spyOn(context.store, 'select').mockReturnValue(of('/feature/details/1?tab=2#top'));
   context.router.parseUrl.mockImplementation((url) => new DefaultUrlSerializer().parse(url as string));
   context.effects.delete<%= resourceClassName %>Succeeded$.subscribe();
 

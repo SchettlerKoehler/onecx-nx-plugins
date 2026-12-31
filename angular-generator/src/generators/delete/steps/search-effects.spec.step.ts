@@ -4,8 +4,10 @@ import { fillPlaceholders } from '../../shared/fill-placeholders';
 import { GeneratorStep } from '../../shared/generator.utils';
 import { DeleteGeneratorSchema } from '../schema';
 import { writeSearchEffectSuites } from '../../shared/search-effects-spec';
+import { detectMockApi, MockApi } from '../../shared/test-runner';
 
 interface SearchEffectsSpecContext {
+  mockApi: MockApi;
   featureName: string;
   resource: string;
   resourceClassName: string;
@@ -22,7 +24,7 @@ interface LegacyImportsContext extends SearchEffectsSpecContext {
 
 const deleteSpecs = `
       describe('refreshSearchAfterDelete$', () => {
-        it('given a failing search, when results refresh after deleting, then a loading failure is dispatched', (done) => {
+        it('given a failing search, when results refresh after deleting, then a loading failure is dispatched', () => new Promise<void>((done) => {
           const mockError = 'Refresh search after delete failed'
           store.overrideSelector({{resourcePropertyName}}SearchSelectors.selectCriteria, { changeMe: 'x' })
           {{resourcePropertyName}}Service.search{{resourceClassName}}Items.mockReturnValueOnce(throwError(() => mockError))
@@ -31,7 +33,7 @@ const deleteSpecs = `
             done()
           })
           actions$.next({{resourcePropertyName}}SearchActions.delete{{resourceClassName}}Succeeded())
-        })
+        }))
       })
 
       describe('deleteButtonClicked$', () => {
@@ -41,7 +43,7 @@ const deleteSpecs = `
           store.refreshState()
         })
 
-        it('given a confirmation dialog, when the user confirms, then the item is deleted and success is shown', (done) => {
+        it('given a confirmation dialog, when the user confirms, then the item is deleted and success is shown', () => new Promise<void>((done) => {
           portalDialogService.openDialog.mockReturnValue(of({ button: 'primary', result: null }) as never)
           {{resourcePropertyName}}Service.delete{{resourceClassName}}ById.mockReturnValue(of({}) as never)
           effects.deleteButtonClicked$.pipe(take(1)).subscribe((action) => {
@@ -51,9 +53,9 @@ const deleteSpecs = `
             done()
           })
           actions$.next({{resourcePropertyName}}SearchActions.delete{{resourceClassName}}ButtonClicked({ id: 'test-123' }))
-        })
+        }))
 
-        it('given a confirmation dialog, when the user cancels, then deletion is cancelled without a service call', (done) => {
+        it('given a confirmation dialog, when the user cancels, then deletion is cancelled without a service call', () => new Promise<void>((done) => {
           portalDialogService.openDialog.mockReturnValue(of({ button: 'secondary', result: null }) as never)
           effects.deleteButtonClicked$.pipe(take(1)).subscribe((action) => {
             expect(action.type).toBe({{resourcePropertyName}}SearchActions.delete{{resourceClassName}}Cancelled.type)
@@ -61,9 +63,9 @@ const deleteSpecs = `
             done()
           })
           actions$.next({{resourcePropertyName}}SearchActions.delete{{resourceClassName}}ButtonClicked({ id: 'test-123' }))
-        })
+        }))
 
-        it('given a confirmed deletion, when the API call fails, then failure is dispatched and shown', (done) => {
+        it('given a confirmed deletion, when the API call fails, then failure is dispatched and shown', () => new Promise<void>((done) => {
           portalDialogService.openDialog.mockReturnValue(of({ button: 'primary', result: null }) as never)
           {{resourcePropertyName}}Service.delete{{resourceClassName}}ById.mockReturnValue(throwError(() => 'Delete failed'))
           effects.deleteButtonClicked$.pipe(take(1)).subscribe((action) => {
@@ -72,21 +74,21 @@ const deleteSpecs = `
             done()
           })
           actions$.next({{resourcePropertyName}}SearchActions.delete{{resourceClassName}}ButtonClicked({ id: 'test-123' }))
-        })
+        }))
 
-        it('given an unknown item, when its deletion is confirmed, then an error is raised', (done) => {
+        it('given an unknown item, when its deletion is confirmed, then an error is raised', () => new Promise<void>((done, fail) => {
           store.overrideSelector({{resourcePropertyName}}SearchSelectors.selectResults, [{ id: 'other' }])
           store.refreshState()
           portalDialogService.openDialog.mockReturnValue(of({ button: 'primary', result: null }) as never)
           effects.deleteButtonClicked$.pipe(take(1)).subscribe({
-            next: () => done.fail('Expected error'),
+            next: () => fail(new Error('Expected error')),
             error: (e: unknown) => {
               expect(String(e)).toContain('Item to delete not found!')
               done()
             }
           })
           actions$.next({{resourcePropertyName}}SearchActions.delete{{resourceClassName}}ButtonClicked({ id: 'missing' }))
-        })
+        }))
       })
     `;
 
@@ -94,7 +96,7 @@ export class SearchEffectsSpecStep
   implements GeneratorStep<DeleteGeneratorSchema>
 {
   process(tree: Tree, options: DeleteGeneratorSchema): void {
-    const context = getContext(options);
+    const context = getContext(tree, options);
     const content = tree.read(context.filePath, 'utf8') ?? '';
     const splitSpecs = tree.exists(context.setupPath);
     if (
@@ -114,11 +116,15 @@ export class SearchEffectsSpecStep
   }
 }
 
-function getContext(options: DeleteGeneratorSchema): SearchEffectsSpecContext {
+function getContext(
+  tree: Tree,
+  options: DeleteGeneratorSchema
+): SearchEffectsSpecContext {
   const featureFileName = names(options.featureName).fileName;
   const resourceFileName = names(options.resource).fileName;
   const searchPath = `src/app/${featureFileName}/pages/${resourceFileName}-search/${resourceFileName}-search`;
   return {
+    mockApi: detectMockApi(tree),
     featureName: options.featureName,
     resource: options.resource,
     resourceClassName: names(options.resource).className,
@@ -142,7 +148,7 @@ function updateLegacyImports(
     safeReplace('Add PortalDialogService import', filePath, [/^/], [`import { PortalDialogService } from '@onecx/angular-accelerator';\n`], tree);
   }
   if (content.includes('providers: [') && !content.includes('PortalDialogService')) {
-    safeReplace('Add PortalDialogService provider', filePath, ['providers: ['], [`providers: [\n        { provide: PortalDialogService, useValue: { openDialog: jest.fn() } },`], tree);
+    safeReplace('Add PortalDialogService provider', filePath, ['providers: ['], [`providers: [\n        { provide: PortalDialogService, useValue: { openDialog: ${context.mockApi}.fn() } },`], tree);
   }
 }
 

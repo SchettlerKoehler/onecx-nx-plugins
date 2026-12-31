@@ -7,13 +7,8 @@ import { assertGeneratedGuardrails } from './guardrails.utils';
 import { assertLockfileInstalls } from './lockfile.utils';
 
 /**
- * The generated app's jest suite is CommonJS (jest-preset-angular's zone setup), so
- * it must not run with an inherited NODE_OPTIONS=--experimental-vm-modules: that
- * flag makes jest-resolve treat @angular/core's .mjs entry as ESM and refuse
- * require(), failing every suite with "Must use import to load ES Module". The
- * generated project neutralizes the flag via a targetDefault, but the e2e runner
- * drops it here as well so the generated app's scripts are exercised the way a
- * clean CI environment would run them.
+ * The test targets of this repository set NODE_OPTIONS=--experimental-vm-modules.
+ * The generated app's scripts run without it, as in a clean CI environment.
  */
 export function projectEnv(): NodeJS.ProcessEnv {
   const env = { ...process.env };

@@ -17,6 +17,7 @@ import {
   assertSearchPage,
   isStandaloneApp,
 } from '../shared/preconditions';
+import { detectMockApi } from '../shared/test-runner';
 import type { CreateUpdateGeneratorSchema } from './schema';
 import { FeatureModuleStep } from './steps/feature-module.step';
 import { GeneralOpenAPIStep } from './steps/general-openapi.step';
@@ -127,6 +128,7 @@ export async function createUpdateGenerator(
     `${directory}/`,
     {
       ...options,
+      mockApi: detectMockApi(tree),
       featureFileName: names(options.featureName).fileName,
       featurePropertyName: names(options.featureName).propertyName,
       featureClassName: names(options.featureName).className,

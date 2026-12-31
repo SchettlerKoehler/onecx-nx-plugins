@@ -17,6 +17,7 @@ function generatePageFiles() {
     pagePropertyName: 'overview',
     pageConstantName: 'OVERVIEW',
     pageTitle: 'Overview',
+    mockApi: 'vi',
   });
   const files = new Map<string, string>();
   for (const suffix of ['state', 'viewmodel', 'reducers', 'selectors']) {

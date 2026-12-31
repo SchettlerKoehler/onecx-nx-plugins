@@ -4,9 +4,11 @@ import {
   InteractiveDataViewComponentState,
   SearchHeaderComponentState
 } from '@onecx/angular-accelerator'
+import { routerNavigatedAction } from '@ngrx/router-store'
 
 import { <%= resourcePropertyName %>SearchActions } from './<%= resourceFileName %>-search.actions'
 import * as reducers from './<%= resourceFileName %>-search.reducers'
+import { <%= resourcePropertyName %>SearchCriteriasSchema } from './<%= resourceFileName %>-search.parameters'
 
 describe('<%= resourcePropertyName %>SearchReducer search criteria', () => {
   it('given results and criteria, when reset is clicked, then both are cleared', () => {
@@ -108,14 +110,12 @@ describe('<%= resourcePropertyName %>SearchReducer diagram state', () => {
 
 describe('<%= resourcePropertyName %>SearchReducer route criteria', () => {
   it('given valid query params, when navigation completes, then they become the criteria', () => {
-    const { routerNavigatedAction } = require('@ngrx/router-store')
-    const mockSchema = require('./<%= resourceFileName %>-search.parameters')
-    jest.spyOn(mockSchema.<%= resourcePropertyName %>SearchCriteriasSchema, 'safeParse').mockReturnValue({
+    <%= mockApi %>.spyOn(<%= resourcePropertyName %>SearchCriteriasSchema, 'safeParse').mockReturnValue({
       success: true,
       data: { foo: 'bar' }
-    })
+    } as never)
     const preState = { ...reducers.initialState, criteria: {}, searchLoadingIndicator: false }
-    const action = routerNavigatedAction({ payload: { routerState: { root: { queryParams: { foo: 'bar' } } } } })
+    const action = routerNavigatedAction({ payload: { routerState: { root: { queryParams: { foo: 'bar' } } } } } as never)
     const nextState = reducers.<%= resourcePropertyName %>SearchReducer(preState, action)
 
     expect(nextState.criteria).toEqual({ foo: 'bar' })
@@ -123,13 +123,11 @@ describe('<%= resourcePropertyName %>SearchReducer route criteria', () => {
   })
 
   it('given invalid query params, when navigation completes, then the state is unchanged', () => {
-    const { routerNavigatedAction } = require('@ngrx/router-store')
-    const mockSchema = require('./<%= resourceFileName %>-search.parameters')
-    jest.spyOn(mockSchema.<%= resourcePropertyName %>SearchCriteriasSchema, 'safeParse').mockReturnValue({
+    <%= mockApi %>.spyOn(<%= resourcePropertyName %>SearchCriteriasSchema, 'safeParse').mockReturnValue({
       success: false
-    })
+    } as never)
     const preState = { ...reducers.initialState, criteria: { changeMe: 'bar' }, searchLoadingIndicator: true }
-    const action = routerNavigatedAction({ payload: { routerState: { root: { queryParams: { foo: 'bar' } } } } })
+    const action = routerNavigatedAction({ payload: { routerState: { root: { queryParams: { foo: 'bar' } } } } } as never)
     const nextState = reducers.<%= resourcePropertyName %>SearchReducer(preState, action)
 
     expect(nextState).toBe(preState)

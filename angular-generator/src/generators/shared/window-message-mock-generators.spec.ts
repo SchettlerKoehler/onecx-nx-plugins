@@ -8,6 +8,7 @@ import {
 } from './window-message-mock.test-utils';
 
 export const featureOptions = {
+  mockApi: 'vi',
   featureFileName: 'books',
   featurePropertyName: 'books',
   featureClassName: 'Books',

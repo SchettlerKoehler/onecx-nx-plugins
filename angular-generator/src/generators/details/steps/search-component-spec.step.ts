@@ -10,11 +10,15 @@ import {
   isAlreadyGenerated,
   searchPageFile,
 } from '../../shared/already-generated';
+import { detectMockApi, MockApi } from '../../shared/test-runner';
 
-function createDetailsTestSnippet(resourcePropertyName: string): string {
+function createDetailsTestSnippet(
+  mockApi: MockApi,
+  resourcePropertyName: string
+): string {
   return `
       it('given a result row, when its details are requested, then the row id is dispatched', () => {
-        jest.spyOn(store, 'dispatch');
+        ${mockApi}.spyOn(store, 'dispatch');
         const row: RowListGridData = { id: 'test-id', imagePath: '' };
         component.details(row);
         expect(store.dispatch).toHaveBeenCalledWith(
@@ -29,7 +33,10 @@ function appendDetailsTest(
   filePath: string,
   resourcePropertyName: string
 ): void {
-  const snippet = createDetailsTestSnippet(resourcePropertyName);
+  const snippet = createDetailsTestSnippet(
+    detectMockApi(tree),
+    resourcePropertyName
+  );
   // safeReplace interprets dollar signs in its replacement string.
   const snippetEscaped = snippet.replace(/\$/g, '$$$$');
   safeReplace(

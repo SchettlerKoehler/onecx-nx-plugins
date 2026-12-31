@@ -34,6 +34,7 @@ import {
   isStandaloneApp,
 } from '../shared/preconditions';
 import { generateWindowMessageMock } from '../shared/window-message-mock';
+import { detectMockApi } from '../shared/test-runner';
 
 const PARAMETERS: GeneratorParameter<SearchGeneratorSchema>[] = [
   {
@@ -100,6 +101,7 @@ function generateSearchFiles(
   generateFiles(tree, joinPathFragments(__dirname, './files/ngrx'), './', {
     ...options,
     ...context,
+    mockApi: detectMockApi(tree),
     featureFileName: feature.fileName,
     featurePropertyName: feature.propertyName,
     featureClassName: feature.className,

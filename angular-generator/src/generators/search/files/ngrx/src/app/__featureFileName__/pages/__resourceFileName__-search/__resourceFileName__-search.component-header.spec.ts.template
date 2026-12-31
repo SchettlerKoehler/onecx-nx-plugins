@@ -49,7 +49,7 @@ it('given a visible chart, when the overflow menu opens, then hiding it is offer
 it('given the page, when it initializes, then its breadcrumbs are shown', async () => {
   const { fixture, component, search } = context;
   const breadcrumbService = fixture.debugElement.injector.get(BreadcrumbService);
-  jest.spyOn(breadcrumbService, 'setItems');
+  <%= mockApi %>.spyOn(breadcrumbService, 'setItems');
   component.ngOnInit();
   fixture.detectChanges();
   expect(breadcrumbService.setItems).toHaveBeenCalledTimes(1);
@@ -60,7 +60,7 @@ it('given the page, when it initializes, then its breadcrumbs are shown', async 
 
 it('given a hidden chart, when show chart is selected, then visibility is toggled', async () => {
   const { store, search } = context;
-  jest.spyOn(store, 'dispatch');
+  <%= mockApi %>.spyOn(store, 'dispatch');
   store.overrideSelector(select<%= resourceClassName %>SearchViewModel, {
     ...base<%= resourceClassName %>SearchViewModel, chartVisible: false,
   });
@@ -81,7 +81,7 @@ it('given translations, when the page renders, then the headers are translated',
 
 it('given results, when export all is selected, then an export is requested', async () => {
   const { store, search } = context;
-  jest.spyOn(store, 'dispatch');
+  <%= mockApi %>.spyOn(store, 'dispatch');
   const results = [{ id: '1', imagePath: '', changeMe: 'val_1' }];
   const columns = [{
     columnType: ColumnType.STRING, id: 'changeMe',

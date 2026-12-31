@@ -40,11 +40,10 @@ describe('preset quality guardrails', () => {
     expect(tree.read('rspack.config.js')!.toString()).toContain(
       "src: require('path').resolve(__dirname, 'src')"
     );
-    for (const file of ['jest.config.ts', 'jest.config.ts.org']) {
-      expect(tree.read(file)!.toString()).toContain(
-        "'^src/(.*)$': '<rootDir>/src/$1'"
-      );
-    }
+    expect(tree.read('vitest.config.mts')!.toString()).toContain(
+      "alias: { src: join(import.meta.dirname, 'src') }"
+    );
+    expect(tree.exists('jest.config.ts')).toBe(false);
 
     expect(tree.exists('.npmrc')).toBe(false);
     const pkg = readJson(tree, 'package.json');
@@ -81,13 +80,11 @@ describe('preset quality guardrails', () => {
     expect(tree.exists('jest.config.cts')).toBe(false);
     expect(readJson(tree, 'nx.json').plugins).toEqual(
       expect.arrayContaining([
-        { plugin: '@nx/jest/plugin', options: { targetName: 'test' } },
+        { plugin: '@nx/vitest', options: { testTargetName: 'test' } },
         { plugin: '@nx/eslint/plugin', options: { targetName: 'lint' } },
       ])
     );
     expect(tree.read('src/styles.scss')!.toString()).not.toContain('node_modules/');
-    // 16.x caps @angular/core at < 22, which conflicts with the pinned Angular 22.
-    expect(pkg.devDependencies['jest-preset-angular']).toBe('^17.0.3');
   }, 300000);
 
   it.each(['angular', 'ngrx', 'standalone-ngrx'])(
@@ -112,7 +109,8 @@ describe('preset quality guardrails', () => {
           prepare: 'husky',
           lint: 'npm run lint:eslint && npm run lint:styles',
           prettier: 'prettier --check .',
-          'test:ci': 'nx test --watch=false --coverage',
+          'test:ci':
+            'tsc -p tsconfig.spec.json --noEmit && nx test --watch=false --coverage',
           'sonar:scan': 'sonar-scanner',
         },
         devDependencies: {
@@ -210,9 +208,7 @@ describe('preset quality guardrails', () => {
           // assets index.html references from their links.
           expect(pkg.scripts.build).toBe('nx build');
           expect(pkg.scripts.postbuild).toBeUndefined();
-          expect(content('jest.config.ts.org')).toContain(
-            `displayName: '${appName}'`
-          );
+          expect(content('vitest.config.mts')).toContain(`name: '${appName}'`);
           expect(readJson(tree, 'tsconfig.app.json').files).toContain(
             `src/app/${appName}.remote.module.ts`
           );

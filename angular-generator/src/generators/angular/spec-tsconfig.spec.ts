@@ -4,15 +4,24 @@ import { createTreeWithEmptyWorkspace } from '@nx/devkit/testing';
 import angularGenerator from './generator';
 
 describe('TypeScript setup of the generated specs', () => {
-  it('given an Angular app, when generated, then specs keep zone.js async support and the class fields of the app build', async () => {
+  it('given an Angular app, when generated, then specs see the Vitest globals and the class fields of the app build', async () => {
     const tree = createTreeWithEmptyWorkspace();
 
     await angularGenerator(tree, { name: 'example' });
 
-    // zone.js cannot follow the native async/await of es2017 and later.
     expect(readJson(tree, 'tsconfig.spec.json').compilerOptions).toMatchObject({
-      target: 'es2016',
+      types: ['vitest/globals', 'node'],
       useDefineForClassFields: false,
     });
+    expect(readJson(tree, 'tsconfig.json').references).toContainEqual({
+      path: './tsconfig.spec.json',
+    });
+    expect(readJson(tree, 'tsconfig.app.json').exclude).toContain(
+      'src/test-setup.ts'
+    );
+    // Vitest does not type-check, so the CI script has to.
+    expect(readJson(tree, 'package.json').scripts['test:ci']).toBe(
+      'tsc -p tsconfig.spec.json --noEmit && nx test --watch=false --coverage'
+    );
   }, 300000);
 });

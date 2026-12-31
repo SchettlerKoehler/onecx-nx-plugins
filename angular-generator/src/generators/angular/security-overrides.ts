@@ -12,7 +12,6 @@ const SECURITY_OVERRIDES = {
   'archiver-utils': { glob: '^15.0.14' },
   'jest-config': { glob: '^15.0.14' },
   'jest-runtime': { glob: '^15.0.14' },
-  '@jest/reporters': { glob: '^15.0.14' },
   'test-exclude': { glob: '^15.0.14' },
   // pins glob 14.0.9, which is vulnerable
   '@openapitools/openapi-generator-cli': { glob: '^15.0.14' },

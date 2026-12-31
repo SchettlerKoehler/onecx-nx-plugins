@@ -38,10 +38,10 @@ function nodeViolations(node: ts.Node): string[] {
   return isForEachOfTests(node) ? ['tests declared in a loop'] : [];
 }
 
-/** `jest.spyOn(component, ...)` or `jest.spyOn(context.effects, ...)`. */
+/** `vi.spyOn(component, ...)` or `vi.spyOn(context.effects, ...)`, also with `jest`. */
 function spiesOnUnit(node: ts.Node): boolean {
   if (!ts.isCallExpression(node)) return false;
-  if (node.expression.getText() !== 'jest.spyOn') return false;
+  if (!/^(vi|jest)\.spyOn$/.test(node.expression.getText())) return false;
   return /^(\w+\.)?(component|effects)$/.test(node.arguments[0].getText());
 }
 

@@ -9,7 +9,7 @@ let context: Awaited<ReturnType<typeof setup<%= resourceClassName %>DetailsEffec
 beforeEach(async () => { context = await setup<%= resourceClassName %>DetailsEffects(); });
 
 it('given a route id, when the page is opened, then navigation with the id is dispatched', async () => {
-  const selectSpy = jest.spyOn(context.store, 'select').mockReturnValueOnce(of('test-123'));
+  const selectSpy = <%= mockApi %>.spyOn(context.store, 'select').mockReturnValueOnce(of('test-123'));
   context.actions$.next(routerNavigatedAction({ payload: {} as RouterNavigatedPayload<SerializedRouterStateSnapshot> }));
   const action = await firstValueFrom(context.effects.navigatedToDetailsPage$);
   expect(action).toEqual(<%= resourcePropertyName %>DetailsActions.navigatedToDetailsPage({ id: 'test-123' }));
@@ -17,7 +17,7 @@ it('given a route id, when the page is opened, then navigation with the id is di
 });
 
 it('given a possible back navigation, when back is clicked, then navigation starts', async () => {
-  const selectSpy = jest.spyOn(context.store, 'select').mockReturnValueOnce(of(selectBackNavigationPossible));
+  const selectSpy = <%= mockApi %>.spyOn(context.store, 'select').mockReturnValueOnce(of(selectBackNavigationPossible));
   context.actions$.next(<%= resourcePropertyName %>DetailsActions.navigateBackButtonClicked());
   const action = await firstValueFrom(context.effects.navigateBack$);
   expect(action).toEqual(<%= resourcePropertyName %>DetailsActions.backNavigationStarted());
@@ -25,7 +25,7 @@ it('given a possible back navigation, when back is clicked, then navigation star
 });
 
 it('given no back navigation, when back is clicked, then a failure is dispatched', async () => {
-  const selectSpy = jest.spyOn(context.store, 'select').mockReturnValueOnce(of(false));
+  const selectSpy = <%= mockApi %>.spyOn(context.store, 'select').mockReturnValueOnce(of(false));
   context.actions$.next(<%= resourcePropertyName %>DetailsActions.navigateBackButtonClicked());
   const action = await firstValueFrom(context.effects.navigateBack$);
   expect(action).toEqual(<%= resourcePropertyName %>DetailsActions.backNavigationFailed());

@@ -1,21 +1,39 @@
-import { setupZoneTestEnv } from 'jest-preset-angular/setup-env/zone'
+import '@angular/compiler'
+import '@analogjs/vitest-angular/setup-zone'
+import { NgModule, provideZoneChangeDetection } from '@angular/core'
+import { getTestBed } from '@angular/core/testing'
+import { BrowserTestingModule, platformBrowserTesting } from '@angular/platform-browser/testing'
 
-setupZoneTestEnv({
+@NgModule({ providers: [provideZoneChangeDetection()] })
+class ZoneTestingModule {}
+
+getTestBed().initTestEnvironment([BrowserTestingModule, ZoneTestingModule], platformBrowserTesting(), {
   errorOnUnknownElements: true,
   errorOnUnknownProperties: true
 })
 
+// The OneCX libraries do not recognize Vitest, so tell them that they run in a test.
+vi.mock('@onecx/accelerator', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@onecx/accelerator')>()),
+  isTest: () => true
+}))
+
+// Without BroadcastChannel the OneCX topics use window.postMessage, which the specs replace.
+// The BroadcastChannel of Node delivers asynchronously and past those replacements.
+Object.defineProperty(globalThis, 'BroadcastChannel', { value: undefined, writable: true, configurable: true })
+
 // Some @onecx/* libraries evaluate `globalThis.matchMedia` at module load time. Provide a mock before any test module is imported.
 Object.defineProperty(globalThis, 'matchMedia', {
   writable: true,
-  value: jest.fn().mockImplementation((query) => ({
+  configurable: true,
+  value: vi.fn().mockImplementation((query) => ({
     matches: false,
     media: query,
     onchange: null,
-    addListener: jest.fn(), // Deprecated
-    removeListener: jest.fn(), // Deprecated
-    addEventListener: jest.fn(),
-    removeEventListener: jest.fn(),
-    dispatchEvent: jest.fn()
+    addListener: vi.fn(), // Deprecated
+    removeListener: vi.fn(), // Deprecated
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+    dispatchEvent: vi.fn()
   }))
 })

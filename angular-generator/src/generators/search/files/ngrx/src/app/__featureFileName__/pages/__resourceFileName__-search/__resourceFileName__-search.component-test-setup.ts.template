@@ -4,7 +4,7 @@ import { FormBuilder } from '@angular/forms';
 import { MockStore } from '@ngrx/store/testing';
 import { UserServiceMock } from '@onecx/angular-integration-interface/mocks';
 import { TranslateService } from '@ngx-translate/core';
-import { jest } from '@jest/globals';
+<% if (mockApi === 'jest') { %>import { jest } from '@jest/globals';<% } else { %>import { vi } from 'vitest';<% } %>
 import { mockWindowEvents, mockWindowMatchMedia } from '../../../testing/window-message.mock';
 import { <%= resourceClassName %>SearchComponent } from './<%= resourceFileName %>-search.component';
 import { <%= resourceClassName %>SearchHarness } from './<%= resourceFileName %>-search.harness';
@@ -14,14 +14,14 @@ import { select<%= resourceClassName %>SearchViewModel } from './<%= resourceFil
 import { searchTestImports } from './<%= resourceFileName %>-search.component-test-imports';
 import { searchTestProviders } from './<%= resourceFileName %>-search.component-test-providers';
 
-jest.mock('chart.js/auto', () => {
+<%= mockApi %>.mock('chart.js/auto', () => {
   class MockChart {
-    destroy = jest.fn();
-    update = jest.fn();
-    generateLegend = jest.fn();
-    toBase64Image = jest.fn();
+    destroy = <%= mockApi %>.fn();
+    update = <%= mockApi %>.fn();
+    generateLegend = <%= mockApi %>.fn();
+    toBase64Image = <%= mockApi %>.fn();
   }
-  return Object.assign(MockChart, { default: MockChart });
+  <% if (mockApi === 'jest') { %>return Object.assign(MockChart, { default: MockChart });<% } else { %>return { default: MockChart };<% } %>
 });
 
 export const base<%= resourceClassName %>SearchViewModel: <%= resourceClassName %>SearchViewModel = {
@@ -44,11 +44,11 @@ const permissions = [
 ];
 
 export function setupSearchWindow() {
-  const restoreEvents = mockWindowEvents(() => jest.fn());
+  const restoreEvents = mockWindowEvents(() => <%= mockApi %>.fn());
   const restoreMedia = mockWindowMatchMedia((query) => ({
     matches: false, media: query, onchange: null,
-    addListener: jest.fn(), removeListener: jest.fn(),
-    addEventListener: jest.fn(), removeEventListener: jest.fn(), dispatchEvent: jest.fn(() => true),
+    addListener: <%= mockApi %>.fn(), removeListener: <%= mockApi %>.fn(),
+    addEventListener: <%= mockApi %>.fn(), removeEventListener: <%= mockApi %>.fn(), dispatchEvent: <%= mockApi %>.fn(() => true),
   }));
   return () => { try { restoreMedia(); } finally { restoreEvents(); } };
 }
@@ -61,7 +61,7 @@ export async function setupSearchComponent(translations: Parameters<typeof searc
   TestBed.inject(UserServiceMock).permissionsTopic$.publish(permissions);
   const formBuilder = TestBed.inject(FormBuilder);
   const store = TestBed.inject(MockStore);
-  jest.spyOn(store, 'dispatch');
+  <%= mockApi %>.spyOn(store, 'dispatch');
   store.overrideSelector(select<%= resourceClassName %>SearchViewModel, base<%= resourceClassName %>SearchViewModel);
   store.refreshState();
   TestBed.inject(TranslateService).use('en');

@@ -11,13 +11,8 @@ const resourceName = 'TestResource';
 
 describe('nx-plugin', () => {
   let projectDirectory: string;
-  // The generated app's jest suite is CommonJS (jest-preset-angular's zone setup), so
-  // it must not run with an inherited NODE_OPTIONS=--experimental-vm-modules: that
-  // flag makes jest-resolve treat @angular/core's .mjs entry as ESM and refuse
-  // require(), failing every suite with "Must use import to load ES Module". The
-  // generated project neutralizes the flag via a targetDefault, but the e2e runner
-  // drops it here as well so the generated app's scripts are exercised the way a
-  // clean CI environment would run them.
+  // The test targets of this repository set NODE_OPTIONS=--experimental-vm-modules.
+  // The generated app's scripts run without it, as in a clean CI environment.
   function projectEnv(): NodeJS.ProcessEnv {
     const env = { ...process.env };
     delete env.NODE_OPTIONS;
@@ -41,7 +36,7 @@ describe('nx-plugin', () => {
     expect(resolved.targets.serve.executor).toBe('nx:run-commands');
     expect(resolved.targets.serve.options.command).toBe('rspack serve');
     expect(resolved.targets.test.executor).toBe('nx:run-commands');
-    expect(resolved.targets.test.options.command).toBe('jest');
+    expect(resolved.targets.test.options.command).toBe('vitest');
     expect(resolved.targets.lint.executor).toBe('nx:run-commands');
     expect(resolved.targets.lint.options.command).toBe('eslint ./src');
     expect(existsSync(join(projectDirectory, 'webpack.config.js'))).toBe(false);

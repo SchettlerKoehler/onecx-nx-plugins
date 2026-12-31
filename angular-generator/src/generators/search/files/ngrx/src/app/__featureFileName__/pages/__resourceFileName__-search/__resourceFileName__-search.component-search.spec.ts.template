@@ -15,15 +15,15 @@ beforeEach(async () => {
   });
 });
 
-it('given the search page, when the search is reset, then the reset is dispatched', (done) => {
+it('given the search page, when the search is reset, then the reset is dispatched', () => new Promise<void>((done) => {
   const { store, component } = context;
   store.scannedActions$.pipe(ofType(<%= resourcePropertyName %>SearchActions.resetButtonClicked)).subscribe(() => {
     done();
   });
   component.resetSearch();
-});
+}));
 
-it('given form values, when searching, then the criteria are dispatched', (done) => {
+it('given form values, when searching, then the criteria are dispatched', () => new Promise<void>((done) => {
   const { formBuilder, component, store } = context;
   const formValue = formBuilder.group({ changeMe: '123' });
   component.<%= resourcePropertyName %>SearchFormGroup = formValue;
@@ -32,11 +32,11 @@ it('given form values, when searching, then the criteria are dispatched', (done)
     done();
   });
   component.search(formValue);
-});
+}));
 
 it('given a new view mode, when the header state changes, then it is dispatched', async () => {
   const { store, component } = context;
-  jest.spyOn(store, 'dispatch');
+  <%= mockApi %>.spyOn(store, 'dispatch');
   component.searchHeaderComponentStateChanged({ activeViewMode: 'advanced' });
   expect(store.dispatch).toHaveBeenCalledWith(
     <%= resourcePropertyName %>SearchActions.searchHeaderComponentStateChanged({ activeViewMode: 'advanced' })
@@ -62,7 +62,7 @@ const criteriaCases = [
 ];
 it.each(criteriaCases)('given $value form value, when searching, then the matching criteria are dispatched', ({ formValue, expected }) => {
   const { store, component, formBuilder } = context;
-  jest.spyOn(store, 'dispatch');
+  <%= mockApi %>.spyOn(store, 'dispatch');
   component.<%= resourcePropertyName %>SearchFormGroup = formBuilder.group(formValue);
   component.search(component.<%= resourcePropertyName %>SearchFormGroup);
   expect(store.dispatch).toHaveBeenLastCalledWith(
@@ -71,21 +71,21 @@ it.each(criteriaCases)('given $value form value, when searching, then the matchi
 });
 
 it('given a new component state, when resultComponentStateChanged is called, then it is dispatched', () => {
-  jest.spyOn(context.store, 'dispatch');
+  <%= mockApi %>.spyOn(context.store, 'dispatch');
   const payload: InteractiveDataViewComponentState = { activeColumnGroupKey: 'test-group' };
   context.component.resultComponentStateChanged(payload);
   expect(context.store.dispatch).toHaveBeenCalledWith(<%= resourcePropertyName %>SearchActions.resultComponentStateChanged(payload));
 });
 
 it('given a new component state, when searchHeaderComponentStateChanged is called, then it is dispatched', () => {
-  jest.spyOn(context.store, 'dispatch');
+  <%= mockApi %>.spyOn(context.store, 'dispatch');
   const payload = { activeViewMode: 'basic' as const, selectedSearchConfig: 'config1' };
   context.component.searchHeaderComponentStateChanged(payload);
   expect(context.store.dispatch).toHaveBeenCalledWith(<%= resourcePropertyName %>SearchActions.searchHeaderComponentStateChanged(payload));
 });
 
 it('given a new component state, when diagramComponentStateChanged is called, then it is dispatched', () => {
-  jest.spyOn(context.store, 'dispatch');
+  <%= mockApi %>.spyOn(context.store, 'dispatch');
   const payload: DiagramComponentState = { activeDiagramType: DiagramType.PIE };
   context.component.diagramComponentStateChanged(payload);
   expect(context.store.dispatch).toHaveBeenCalledWith(<%= resourcePropertyName %>SearchActions.diagramComponentStateChanged(payload));

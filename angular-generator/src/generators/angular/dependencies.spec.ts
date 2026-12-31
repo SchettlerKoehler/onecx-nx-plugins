@@ -72,24 +72,23 @@ describe('known vulnerabilities of the generated application', () => {
     expect(manifest.devDependencies['angular-eslint']).toBe('22.9.0');
   });
 
-  it('given Nx already pinned a vulnerable Jest, when dependencies are declared, then Jest is raised', () => {
+  it('given an app, when dependencies are declared, then it gets the Vitest stack and no Jest', () => {
     const tree = createTreeWithEmptyWorkspace();
-    updateJson(tree, 'package.json', (json) => ({
-      ...json,
-      devDependencies: {
-        jest: '~30.3.0',
-        'jest-environment-jsdom': '~30.3.0',
-        'jest-util': '~30.3.0',
-      },
-    }));
 
     addGeneratorDependencies(tree, { name: 'test-app', standalone: false });
 
-    expect(readJson(tree, 'package.json').devDependencies).toMatchObject({
-      jest: '^30.5.2',
-      'jest-environment-jsdom': '^30.5.2',
-      'jest-util': '^30.5.1',
+    const { devDependencies } = readJson(tree, 'package.json');
+    expect(devDependencies).toMatchObject({
+      vitest: '^4.1.7',
+      '@vitest/coverage-v8': '^4.1.7',
+      '@analogjs/vite-plugin-angular': '~3.2.1',
+      '@nx/vitest': '24.2.1',
     });
+    expect(Object.keys(devDependencies).join()).not.toContain('jest');
+    // npm 10 needs one range for the dependency and for the peers of others.
+    expect(readJson(tree, 'package.json').overrides.vitest).toBe(
+      devDependencies.vitest
+    );
   });
 
   it('given the app already overrides a package, when dependencies are declared, then that override is kept', () => {

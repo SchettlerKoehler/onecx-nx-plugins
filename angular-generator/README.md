@@ -37,12 +37,18 @@ Run `nx test angular-generator` to execute the unit tests via [Jest](https://jes
   npm 10 rejects the lockfile in `npm ci` when the override key names a version range.
   Other dependents keep the `glob` they ask for.
 
+## Tests of generated apps
+
+New apps run their specs with Vitest and AnalogJS (`vitest.config.mts`). The later
+generators (`search`, `details`, `create-update`, `delete`, `ngrx-page`) write Jest
+specs when the app has a `jest.config.*` file, else Vitest specs.
+
 ## Local Rspack smoke test
 
 Generated Angular 22 workspaces use Nx 24.2.1, which supports Angular 22.2+ without
 Angular peer overrides or `legacy-peer-deps`. `src/...` imports are mapped in
-TypeScript, Rspack, and Jest without the deprecated `baseUrl` option.
-Build/serve, Jest, and ESLint targets are inferred from their configuration files.
+TypeScript, Rspack, and Vitest without the deprecated `baseUrl` option.
+Build/serve, Vitest, and ESLint targets are inferred from their configuration files.
 Generated workspaces use flat ESLint configuration only.
 
 The local NgRx test workspace is at `~/onecx/test-app/lib-management` and was
