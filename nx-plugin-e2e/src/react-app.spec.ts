@@ -1,6 +1,7 @@
 import { execFileSync, spawnSync } from 'child_process';
-import { readFileSync, rmSync, writeFileSync } from 'fs';
-import { join } from 'path';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
+import { tmpdir } from 'os';
+import { delimiter, join } from 'path';
 import {
   createTestProjectFromSpec,
   projectEnv,
@@ -46,8 +47,23 @@ describe('react app', () => {
     });
   }
 
+  // npm 10 keeps the packages that `create-nx-workspace` installed before the
+  // app had its overrides, so this app is created with it
   beforeAll(() => {
-    projectDirectory = createTestProjectFromSpec(projectName, SPEC);
+    const npm10 = mkdtempSync(join(tmpdir(), 'onecx-npm10-'));
+    const path = process.env.PATH;
+    try {
+      execFileSync('npm', ['install', '--prefix', npm10, 'npm@10'], {
+        stdio: 'inherit',
+      });
+      process.env.PATH = [join(npm10, 'node_modules/.bin'), path].join(
+        delimiter
+      );
+      projectDirectory = createTestProjectFromSpec(projectName, SPEC);
+    } finally {
+      process.env.PATH = path;
+      rmSync(npm10, { recursive: true, force: true });
+    }
     writeFileSync(join(projectDirectory, 'more.yaml'), ADDITION);
     execFileSync(
       'npx',

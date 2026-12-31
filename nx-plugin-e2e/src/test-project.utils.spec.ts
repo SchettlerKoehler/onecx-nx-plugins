@@ -10,6 +10,7 @@ import {
 import { tmpdir } from 'os';
 import { dirname, join } from 'path';
 import { assertGeneratedGuardrails } from './guardrails.utils';
+import { assertLockfileInstalls } from './lockfile.utils';
 import {
   createTestProject,
   createTestProjectFromSpec,
@@ -18,6 +19,9 @@ import {
 jest.mock('child_process', () => ({ execSync: jest.fn() }));
 jest.mock('./guardrails.utils', () => ({
   assertGeneratedGuardrails: jest.fn(),
+}));
+jest.mock('./lockfile.utils', () => ({
+  assertLockfileInstalls: jest.fn(),
 }));
 jest.mock('os', () => ({
   ...jest.requireActual('os'),
@@ -86,6 +90,10 @@ describe('createTestProject', () => {
           }
         );
         expect(assertGeneratedGuardrails).toHaveBeenCalledWith(project);
+        expect(assertLockfileInstalls).toHaveBeenCalledWith(
+          project,
+          expect.anything()
+        );
       }
       expect(readFileSync(join(oldProject, 'keep.txt'), 'utf8')).toBe(
         'existing project'

@@ -1,10 +1,12 @@
 import { Tree } from '@nx/devkit';
-import { printGenerationReport } from '@onecx/generator-utils';
+import {
+  discardNpmInstallation,
+  printGenerationReport,
+} from '@onecx/generator-utils';
 import { PresetGeneratorSchema } from './schema';
 import angularGenerator from '../angular/generator';
 import ngrxGenerator from '../ngrx/generator';
 import standaloneNgRxGenerator from '../standalone/ngrx/generator';
-import { discardNpmInstallation } from './discard-npm-installation';
 import { readNewAppSpec } from '@onecx/generator-utils/src/lib/spec';
 import { writeFeatures } from '../from-spec/write-features';
 import { keepImportsOfWrittenFiles } from '../shared/organize-imports';

@@ -12,12 +12,16 @@ const PATCHED_VERSIONS = {
   'brace-expansion@^5': '^5.0.12',
   // new majors, ESM only: Node loads them with require(), as Vite 7's Node range allows
   'css-select': { 'css-what': '^8.1.0', domutils: '^4.1.0' },
+  // pins ws 8.23.1, which is vulnerable
+  '@module-federation/dts-plugin': { ws: '^8.23.3' },
   svgo: { 'css-what': '^8.1.0' },
   'follow-redirects': '^1.16.2',
   'form-data@^4': '^4.0.6',
   // nx pins 11.0.8 and others ask for 9 or 10; the patched releases start at
-  // 11.0.10 and keep the named exports of those majors
-  'minimatch@>=7.0.0 <11.0.10': '^11.0.10',
+  // 11.0.10 and keep the named exports of those majors. Two keys, because with
+  // one key over both majors npm 10 rejects the lockfile in `npm ci`.
+  'minimatch@>=7.0.0 <11.0.0': '^11.0.10',
+  'minimatch@^11.0.0': '^11.0.10',
   'semver@^7': '^7.8.6',
   'smol-toml': '^1.9.0',
   tmp: '^0.2.7',

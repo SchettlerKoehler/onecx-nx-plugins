@@ -4,6 +4,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join, resolve } from 'path';
 import { assertGeneratedGuardrails } from './guardrails.utils';
+import { assertLockfileInstalls } from './lockfile.utils';
 
 /**
  * The generated app's jest suite is CommonJS (jest-preset-angular's zone setup), so
@@ -66,6 +67,7 @@ function createIsolated(
   createWorkspace(workingDirectory, args);
   console.log(`Created test project in "${projectDirectory}"`);
   assertGeneratedGuardrails(projectDirectory);
+  assertLockfileInstalls(projectDirectory, projectEnv());
 
   return projectDirectory;
 }

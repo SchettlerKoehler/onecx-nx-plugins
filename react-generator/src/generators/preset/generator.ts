@@ -1,5 +1,8 @@
 import { Tree } from '@nx/devkit';
-import { printGenerationReport } from '@onecx/generator-utils';
+import {
+  discardNpmInstallation,
+  printGenerationReport,
+} from '@onecx/generator-utils';
 import { readNewAppSpec } from '@onecx/generator-utils/src/lib/spec';
 import { PresetGeneratorSchema } from './schema';
 import reactGenerator from '../react/generator';
@@ -25,6 +28,7 @@ export async function presetGenerator(
   const finishPages = spec && (await writePages(tree, spec));
   return async () => {
     // installs, runs apigen and formats for the app and its pages
+    discardNpmInstallation(tree.root);
     await generatorCallback();
     finishPages?.();
   };

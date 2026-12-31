@@ -33,6 +33,9 @@ Run `nx test angular-generator` to execute the unit tests via [Jest](https://jes
   Deleting `package-lock.json` and `node_modules` and installing again fixes it.
 - Adding a direct dependency with a version in an overridden range (`uuid@^9`) fails
   with `EOVERRIDE` on npm 11. npm 10 saves the override version instead.
+- `glob` and `webpack-dev-server` are overridden per dependent, in every version, because
+  npm 10 rejects the lockfile in `npm ci` when the override key names a version range.
+  Other dependents keep the `glob` they ask for.
 
 ## Local Rspack smoke test
 
