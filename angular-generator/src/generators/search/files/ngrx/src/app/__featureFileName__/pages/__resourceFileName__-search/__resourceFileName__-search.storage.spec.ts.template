@@ -1,13 +1,42 @@
-import { localStorageSyncReducer } from 'src/app/app.reducers';
+import { localStorageSyncReducer, metaReducers } from 'src/app/app.reducers';
+
+const viewSettings = {
+  chartVisible: true,
+  resultComponentState: { activeColumnGroupKey: 'group' },
+  searchHeaderComponentState: { activeViewMode: 'advanced' },
+  diagramComponentState: { label: 'diagram' },
+};
+
+function storeSearch() {
+  const state = { <%= featurePropertyName %>: { search: { ...viewSettings, results: ['not stored'] } } };
+  localStorageSyncReducer(() => state as never)(undefined, { type: 'state changed' });
+}
 
 describe('<%= resourceClassName %>Search stored state', () => {
-  it('given a shown chart, when the state changes, then the browser keeps that choice', () => {
-    localStorage.clear();
-    const state = { <%= featurePropertyName %>: { search: { chartVisible: true } } };
-    const reducer = localStorageSyncReducer(() => state as never);
+  beforeEach(() => localStorage.clear());
 
-    reducer(undefined, { type: 'state changed' });
+  it('given view settings, when the state changes, then the browser keeps them without the results', () => {
+    storeSearch();
 
-    expect(Object.values({ ...localStorage })).toContainEqual(expect.stringContaining('"chartVisible":true'));
+    const key = Object.keys(localStorage).find((name) => name.endsWith('.<%= featurePropertyName %>')) ?? '';
+
+    expect(JSON.parse(localStorage.getItem(key) ?? '{}')).toEqual({ search: viewSettings });
+  });
+
+  it('given stored view settings, when the application starts again, then they are restored', () => {
+    storeSearch();
+    const reducer = localStorageSyncReducer((state) => state as never);
+
+    const loaded = { <%= featurePropertyName %>: { search: {} } };
+
+    const restored = reducer(loaded as never, { type: '@ngrx/store/update-reducers' });
+
+    expect(restored).toEqual({ <%= featurePropertyName %>: { search: viewSettings } });
+  });
+
+  it('given the application, when its store is set up, then it keeps the view settings', () => {
+    const storing = localStorageSyncReducer;
+
+    expect(metaReducers).toContain(storing);
   });
 });

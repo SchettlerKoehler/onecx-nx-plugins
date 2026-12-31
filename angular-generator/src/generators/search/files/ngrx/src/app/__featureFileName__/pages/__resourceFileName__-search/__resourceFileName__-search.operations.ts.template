@@ -43,10 +43,9 @@ export function exportSearchResults(actions$: Actions, store: Store, exporter: E
 export function displaySearchErrors(actions$: Actions, messages: { action: Action; key: string }[], service: PortalMessageService) {
   return actions$.pipe(
     tap((action) => {
-      const error = messages.find((entry) => entry.action.type === action.type);
-      if (error) {
-        service.error({ summaryKey: error.key });
-      }
+      messages
+        .filter((entry) => entry.action.type === action.type)
+        .forEach((entry) => service.error({ summaryKey: entry.key }));
     })
   );
 }

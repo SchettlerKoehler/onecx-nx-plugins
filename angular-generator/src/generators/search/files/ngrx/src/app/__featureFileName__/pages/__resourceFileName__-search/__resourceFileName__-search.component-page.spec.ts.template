@@ -1,0 +1,58 @@
+import { BreadcrumbService, ColumnType } from '@onecx/angular-accelerator';
+import { OpenngIcons } from '@openng/optimus-ui/api';
+import { base<%= resourceClassName %>SearchViewModel, setupSearchComponent, setupSearchWindow } from './<%= resourceFileName %>-search.component-test-setup';
+import { select<%= resourceClassName %>SearchViewModel } from './<%= resourceFileName %>-search.selectors';
+
+let context: Awaited<ReturnType<typeof setupSearchComponent>>;
+let restoreWindow: () => void;
+beforeAll(() => { restoreWindow = setupSearchWindow(); });
+afterAll(() => { restoreWindow(); });
+beforeEach(async () => {
+  context = await setupSearchComponent({
+    de: require('../../../../assets/i18n/de.json'),
+    en: require('../../../../assets/i18n/en.json'),
+  });
+});
+
+it('given the search page, when its actions are built, then exporting all results is offered in the overflow menu', () => {
+  const actions = context.component.headerActions();
+
+  expect(actions).toContainEqual(expect.objectContaining({
+    labelKey: '<%= resourceConstantName %>_SEARCH.HEADER_ACTIONS.EXPORT_ALL',
+    titleKey: '<%= resourceConstantName %>_SEARCH.HEADER_ACTIONS.EXPORT_ALL',
+    icon: OpenngIcons.DOWNLOAD,
+    show: 'asOverflow',
+  }));
+});
+
+it('given stored criteria, when the page renders, then the search form shows them', () => {
+  const criteria = context.component.<%= resourcePropertyName %>SearchFormGroup.value;
+
+  expect(criteria).toEqual(expect.objectContaining(base<%= resourceClassName %>SearchViewModel.searchCriteria));
+});
+
+it('given an id column, when no other column is chosen, then the chart counts the ids', () => {
+  const idColumn = { columnType: ColumnType.STRING, id: 'id', nameKey: 'ID' };
+  context.store.overrideSelector(select<%= resourceClassName %>SearchViewModel, {
+    ...base<%= resourceClassName %>SearchViewModel,
+    columns: [idColumn],
+  });
+  context.store.refreshState();
+
+  const column = context.component.diagramColumn();
+
+  expect(column).toEqual(idColumn);
+});
+
+it('given the page, when it initializes, then the breadcrumb leads back to the search', () => {
+  const breadcrumbService = context.fixture.debugElement.injector.get(BreadcrumbService);
+  const setItems = <%= mockApi %>.spyOn(breadcrumbService, 'setItems');
+
+  context.component.ngOnInit();
+
+  expect(setItems).toHaveBeenCalledWith([{
+    titleKey: '<%= resourceConstantName %>_SEARCH.BREADCRUMB',
+    labelKey: '<%= resourceConstantName %>_SEARCH.BREADCRUMB',
+    routerLink: '/<%= resourceFileName %>',
+  }]);
+});

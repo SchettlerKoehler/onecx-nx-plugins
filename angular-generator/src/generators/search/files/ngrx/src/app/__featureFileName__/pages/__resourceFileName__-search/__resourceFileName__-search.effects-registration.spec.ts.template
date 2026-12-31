@@ -1,0 +1,15 @@
+import { getEffectsMetadata } from '@ngrx/effects';
+import { setup<%= resourceClassName %>SearchEffects } from './<%= resourceFileName %>-search.effects-test-setup';
+
+describe('<%= resourceClassName %>Search effects registration', () => {
+  it.each(['syncParamsToUrl$', 'exportData$', 'displayError$'])(
+    'given the effect %s, when it is registered, then it dispatches no action',
+    async (name) => {
+      const { effects } = await setup<%= resourceClassName %>SearchEffects();
+
+      const metadata: Record<string, unknown> = getEffectsMetadata(effects);
+
+      expect(metadata[name]).toEqual(expect.objectContaining({ dispatch: false }));
+    }
+  );
+});

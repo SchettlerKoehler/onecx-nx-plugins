@@ -19,7 +19,12 @@ describe('syncParamsToUrl$', () => {
     const navigateSpy = <%= mockApi %>.spyOn(context.router, 'navigate');
     context.route.queryParams = of({ different: 'yes' });
     context.effects.syncParamsToUrl$.pipe(take(1)).subscribe(() => {
-      expect(navigateSpy).toHaveBeenCalled();
+      expect(navigateSpy).toHaveBeenCalledWith([], {
+          relativeTo: context.route,
+          queryParams: mockCriteria,
+          replaceUrl: true,
+          onSameUrlNavigation: 'ignore',
+        });
       done();
     });
     context.actions$.next(<%= resourcePropertyName %>SearchActions.searchButtonClicked({ searchCriteria: mockCriteria }));
@@ -48,7 +53,9 @@ describe('syncParamsToUrl$', () => {
 
 it('given the search effects, when loading results fails, then an error message is shown', () => new Promise<void>((done) => {
   context.effects.displayError$.pipe(take(1)).subscribe(() => {
-    expect(context.message.error).toHaveBeenCalled();
+    expect(context.message.error).toHaveBeenCalledWith({
+        summaryKey: '<%= resourceConstantName %>_SEARCH.ERROR_MESSAGES.SEARCH_RESULTS_LOADING_FAILED',
+      });
     done();
   });
   context.actions$.next(<%= resourcePropertyName %>SearchActions.<%= resourcePropertyName %>SearchResultsLoadingFailed({ error: 'Test error' }));

@@ -12,12 +12,11 @@ import { <%= resourcePropertyName %>SearchCriteriasSchema } from './<%= resource
 
 describe('<%= resourcePropertyName %>SearchReducer search criteria', () => {
   it('given results and criteria, when reset is clicked, then both are cleared', () => {
-    const preState = { ...reducers.initialState, results: [{ id: '1' }], criteria: { changeMe: 'val' } }
+    const preState = { ...reducers.initialState, results: [{ id: '1' }], criteria: { changeMe: 'val' }, searchExecuted: true }
     const action = <%= resourcePropertyName %>SearchActions.resetButtonClicked()
     const nextState = reducers.<%= resourcePropertyName %>SearchReducer(preState, action)
 
-    expect(nextState.results).toEqual([])
-    expect(nextState.criteria).toEqual({})
+    expect(nextState).toEqual(reducers.initialState)
   })
 
   it('given criteria, when search is clicked, then they are stored and loading is shown', () => {
@@ -25,8 +24,7 @@ describe('<%= resourcePropertyName %>SearchReducer search criteria', () => {
     const action = <%= resourcePropertyName %>SearchActions.searchButtonClicked({ searchCriteria })
     const nextState = reducers.<%= resourcePropertyName %>SearchReducer(reducers.initialState, action)
 
-    expect(nextState.searchLoadingIndicator).toBe(true)
-    expect(nextState.criteria).toEqual(searchCriteria)
+    expect(nextState).toEqual({ ...reducers.initialState, criteria: searchCriteria, searchLoadingIndicator: true })
   })
 
 })
@@ -41,17 +39,18 @@ describe('<%= resourcePropertyName %>SearchReducer search results', () => {
       totalElements: 2,
       totalPages: 1
     })
-    const nextState = reducers.<%= resourcePropertyName %>SearchReducer(reducers.initialState, action)
+    const preState = { ...reducers.initialState, searchLoadingIndicator: true }
+    const nextState = reducers.<%= resourcePropertyName %>SearchReducer(preState, action)
 
-    expect(nextState.results).toEqual(stream)
+    expect(nextState).toEqual({ ...reducers.initialState, results: stream, searchExecuted: true })
   })
 
   it('given stored results, when loading fails, then they are cleared', () => {
-    const preState = { ...reducers.initialState, results: [{ id: '1' }] }
+    const preState = { ...reducers.initialState, results: [{ id: '1' }], searchLoadingIndicator: true }
     const action = <%= resourcePropertyName %>SearchActions.<%= resourcePropertyName %>SearchResultsLoadingFailed({ error: null })
     const nextState = reducers.<%= resourcePropertyName %>SearchReducer(preState, action)
 
-    expect(nextState.results).toEqual([])
+    expect(nextState).toEqual(reducers.initialState)
   })
 
 })
@@ -131,5 +130,13 @@ describe('<%= resourcePropertyName %>SearchReducer route criteria', () => {
     const nextState = reducers.<%= resourcePropertyName %>SearchReducer(preState, action)
 
     expect(nextState).toBe(preState)
+  })
+
+  it('given no query params, when navigation completes, then no search is running', () => {
+    const action = routerNavigatedAction({ payload: { routerState: { root: { queryParams: {} } } } } as never)
+
+    const nextState = reducers.<%= resourcePropertyName %>SearchReducer(reducers.initialState, action)
+
+    expect(nextState.searchLoadingIndicator).toBe(false)
   })
 })
