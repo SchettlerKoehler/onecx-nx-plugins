@@ -11,3 +11,4 @@ export * from './lib/helm/helm.utils';
 export * from './lib/openapi/models/openapi-default.model';
 export * from './lib/discard-npm-installation';
 export * from './lib/generation-report';
+export * from './lib/mutation/configure-mutation-testing';

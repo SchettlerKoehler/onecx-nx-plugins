@@ -1,0 +1,61 @@
+name: Mutation Testing (pull request)
+
+# Mutates the sources a pull request changes, or whose tests it changes. It fails on a mutant that no test notices on a
+# new or changed line, and on one that the tests noticed before the pull request changed them. See README.md.
+# It has no `paths` filter: a required check must report on every pull request.
+on:
+  pull_request:
+    # `edited` runs it again when the base branch changes.
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mutation-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  BASE: origin/${{ github.base_ref }}
+  HUSKY: '0'
+  NX_DAEMON: 'false'
+
+jobs:
+  mutation:
+    name: mutation-check
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: List the files to mutate
+        id: files
+        run: |
+          files="$(node tools/mutation.cjs files "$BASE")"
+          echo "list=$files" >> "$GITHUB_OUTPUT"
+          echo "Files to mutate: ${files:-none}"
+
+      - uses: actions/setup-node@v6
+        if: steps.files.outputs.list != ''
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Install
+        if: steps.files.outputs.list != ''
+        run: npm ci
+
+      # Always runs, and lists the files again itself: without files it does not run Stryker.
+      - name: Check the mutants
+        run: node tools/mutation.cjs gate "$BASE"
+
+      - name: Upload the reports
+        if: ${{ !cancelled() && steps.files.outputs.list != '' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: mutation-report
+          path: |
+            reports/mutation
+            reports/mutation-first-run

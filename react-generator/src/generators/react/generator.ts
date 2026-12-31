@@ -19,6 +19,7 @@ import {
   configurePreCommit,
   configureQualityChecks,
   configureCi,
+  configureMutationTesting,
   parseCiProvider,
   applicationNames,
 } from '@onecx/generator-utils';
@@ -143,6 +144,8 @@ export async function reactGenerator(
   );
 
   addPostGenerationTools(tree);
+  // before the CI, which adds the jobs that run the mutation tests
+  configureMutationTesting(tree, 'react');
   configureCi(tree, { provider: options.ci, framework: 'react' });
   addSecurityOverrides(tree, NX_VERSION);
 

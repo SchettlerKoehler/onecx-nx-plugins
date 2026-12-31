@@ -37,6 +37,7 @@
 **** xref:documentation:onecx-nx-plugins:react/details/detail-properties-react.adoc[Detail Properties]
 **** xref:documentation:onecx-nx-plugins:react/details/detail-tests-react.adoc[Detail Tests]
 *** xref:documentation:onecx-nx-plugins:react/create-page.adoc[Create React Page]
+*** xref:documentation:onecx-nx-plugins:react/mutation-testing.adoc[Mutation Testing]
 
 ** xref:documentation:onecx-nx-plugins:angular/glossary.adoc[Glossary]
 ** xref:documentation:onecx-nx-plugins:angular/development.adoc[Development]

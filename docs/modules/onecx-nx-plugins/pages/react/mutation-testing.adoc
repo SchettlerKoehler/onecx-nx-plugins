@@ -1,0 +1,55 @@
+= Mutation Testing
+
+A new React application is set up for mutation testing with https://stryker-mutator.io[Stryker].
+Stryker changes the sources in small ways ("mutants") and runs the tests against each change.
+A mutant that no test notices points at a missing or weak assertion, also when the coverage is 100%.
+
+Only the app generator sets this up, with every value of `ci`.
+The React feature and page generators do not change an existing application's setup.
+Angular applications do not get mutation testing yet.
+
+== Commands
+
+[cols="1,2",options="header"]
+|===
+|Command |What it does
+|`npm run test:mutation` |Mutates every source and only reports.
+|`npm run test:mutation -- --mutate src/path/file.ts` |Mutates the listed files.
+|`node tools/mutation.cjs gate origin/main` |Checks the committed changes since `origin/main` and fails on undetected mutants.
+|===
+
+The HTML and JSON reports are written to `reports/mutation`.
+
+== The gate
+
+The gate mutates the sources that changed, and the sources whose tests changed (matched by file name).
+It fails if:
+
+* no test notices a mutant on a line that was added or changed,
+* changed tests no longer notice a mutant that the tests of the merge base noticed,
+* a `// Stryker disable` comment or a setting hides a mutant.
+
+Mutants on other lines are listed and do not fail it, so existing gaps do not block a change.
+The code that the generators write has such gaps: mutants that no test notices.
+When you add a feature or page with a generator, all its lines are new, so the gate judges all of them.
+Add the missing assertions in the same change.
+
+== In CI
+
+See xref:../continuous-integration.adoc[Continuous Integration] for the jobs of `ci=github` and `ci=gitlab`.
+No secrets are needed.
+With `ci=none` the script and the tools are there to run locally.
+
+A run takes much longer than the tests.
+The job of the pull request check has a time limit of two hours, the nightly or scheduled run of about six hours.
+Split a change that needs longer.
+
+== What is mutated
+
+`tools/mutation-scope.cjs` lists it: every `.ts` and `.tsx` file under `src`, except tests, type declarations, the generated API client, `src/main.tsx`, `src/bootstrap.ts` and `src/setupTests.ts`.
+
+`src/mutation-anchor.ts` and its test must stay.
+The gate needs one tested source that it can always mutate, else Stryker has no coverage data for changes that no test loads.
+
+A mutant that no test can notice is usually redundant code: simplify it first.
+If that is not possible, a person can accept it in `tools/mutation-accepted.json`; the output of a failed gate shows the values of an entry.

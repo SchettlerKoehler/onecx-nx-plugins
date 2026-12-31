@@ -55,6 +55,9 @@ describe('react application CI', () => {
     );
     expect(read(tree, 'vite.config.ts')).not.toContain('reports/junit.xml');
     expect(read(tree, 'README.md')).not.toContain('Continuous integration');
+    expect(missingScripts(tree, ['test:mutation'])).toEqual([]);
+    expect(tree.exists('stryker.config.mjs')).toBe(true);
+    expect(tree.exists('tools/mutation-scope.cjs')).toBe(true);
   });
 
   it('given github, when generated, then what the shared workflows need exists', async () => {
@@ -75,6 +78,17 @@ describe('react application CI', () => {
     );
   });
 
+  it('given github, when generated, then mutation testing runs on pull requests and every night', async () => {
+    const tree = await createApp('github');
+
+    expect(ciFiles(tree)).toEqual(
+      expect.arrayContaining([
+        '.github/workflows/mutation-pr.yml',
+        '.github/workflows/mutation-nightly.yml',
+      ])
+    );
+  });
+
   it('given gitlab, when generated, then the pipeline finds its scripts and reports', async () => {
     const tree = await createApp('gitlab');
 
@@ -83,7 +97,7 @@ describe('react application CI', () => {
     expect(
       parse(pipeline, { logLevel: 'error' }).test.artifacts.reports.junit
     ).toBe('reports/junit.xml');
-    expect(scripts).toEqual(['lint', 'test:ci', 'build']);
+    expect(scripts).toEqual(['lint', 'test:ci', 'build', 'test:mutation']);
     expect(missingScripts(tree, scripts)).toEqual([]);
     expect(read(tree, 'vite.config.ts')).toContain('reports/junit.xml');
     expect(read(tree, 'README.md')).toContain('Docker-in-Docker');

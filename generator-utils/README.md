@@ -8,6 +8,14 @@ workspace. This keeps Angular's Nx 24 dependency out of React's older toolchain.
 
 This library was generated with [Nx](https://nx.dev).
 
+## Mutation testing
+
+`configureMutationTesting` (`src/lib/mutation`) sets up Stryker and the changed-line
+gate in a new application; `configureCi` adds the CI jobs if it did.
+`files/common` works for any application tested with Vitest. `files/<framework>` holds
+what differs, above all `tools/mutation-scope.cjs`: what is a source, a test and
+never mutated.
+
 ## Building
 
 Run `nx build generator-utils` to build the library.

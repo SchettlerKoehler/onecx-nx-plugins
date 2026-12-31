@@ -1,0 +1,7 @@
+import { mutationAnchor } from './mutation-anchor'
+
+describe('mutationAnchor', () => {
+  it('given mutation testing, when the anchor is called, then it answers', () => {
+    expect(mutationAnchor()).toBe(true)
+  })
+})

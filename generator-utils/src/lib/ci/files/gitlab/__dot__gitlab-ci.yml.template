@@ -1,7 +1,11 @@
 # Lints, tests, builds and publishes the application.
 # See "Continuous integration" in README.md.
 workflow:
-  rules:
+  rules:<% if (mutationTesting) { %>
+    # A scheduled pipeline only runs the mutation tests. It must not publish.
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+      variables:
+        PUBLISH: 'false'<% } %>
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_COMMIT_TAG =~ /^v?[0-9]+\.[0-9]+\.[0-9]+$/
       variables:
@@ -35,7 +39,12 @@ variables:
   before_script:
     - npm ci --cache .npm --prefer-offline --no-audit --no-fund
 
-# IMAGE_TAG: the release version on a tag, else the commit.
+<% if (mutationTesting) { %># For the jobs that a scheduled pipeline must not run.
+.not-scheduled:
+  rules:
+    - if: $CI_PIPELINE_SOURCE != "schedule"
+
+<% } %># IMAGE_TAG: the release version on a tag, else the commit.
 # CHART_VERSION: the release version on a tag, else a pre-release version.
 .version:
   script:
@@ -43,13 +52,15 @@ variables:
     - export CHART_VERSION="${IMAGE_TAG:-0.0.0-rc.$CI_PIPELINE_IID}"
     - export IMAGE_TAG="${IMAGE_TAG:-$CI_COMMIT_SHORT_SHA}"
 
-lint:
+lint:<% if (mutationTesting) { %>
+  rules: !reference [.not-scheduled, rules]<% } %>
   extends: .node
   stage: verify
   script:
     - npm run lint
 
-test:
+test:<% if (mutationTesting) { %>
+  rules: !reference [.not-scheduled, rules]<% } %>
   extends: .node
   stage: verify
   script:
@@ -66,7 +77,8 @@ test:
         path: reports/coverage/cobertura-coverage.xml
 
 # Reports vulnerable production dependencies without failing the pipeline.
-audit:
+audit:<% if (mutationTesting) { %>
+  rules: !reference [.not-scheduled, rules]<% } %>
   extends: .node
   stage: verify
   before_script: []
@@ -74,7 +86,8 @@ audit:
     - npm audit --omit=dev --audit-level=high
   allow_failure: true
 
-build:
+build:<% if (mutationTesting) { %>
+  rules: !reference [.not-scheduled, rules]<% } %>
   extends: .node
   stage: build
   needs:
@@ -86,7 +99,8 @@ build:
     paths:
       - dist/
 
-docker:
+docker:<% if (mutationTesting) { %>
+  rules: !reference [.not-scheduled, rules]<% } %>
   stage: package
   image: docker:28.5.2-cli
   services:
@@ -101,7 +115,8 @@ docker:
     - docker build --tag "$CI_REGISTRY_IMAGE:$IMAGE_TAG" .
     - if [ "$PUBLISH" = "true" ]; then docker push "$CI_REGISTRY_IMAGE:$IMAGE_TAG"; fi
 
-helm:
+helm:<% if (mutationTesting) { %>
+  rules: !reference [.not-scheduled, rules]<% } %>
   stage: package
   image:
     name: alpine/helm:3.21.4
@@ -132,9 +147,45 @@ release:
   needs:
     - helm
   rules:
-    - if: $CI_COMMIT_TAG
+    - if: $CI_COMMIT_TAG<% if (mutationTesting) { %> && $CI_PIPELINE_SOURCE != "schedule"<% } %>
   script:
     - echo "Release $CI_COMMIT_TAG"
   release:
     tag_name: $CI_COMMIT_TAG
     description: 'Release $CI_COMMIT_TAG'
+<% if (mutationTesting) { %>
+# Stryker changes the sources in small ways and expects a test to fail for each
+# change. The jobs need git, which the slim image does not have.
+.mutation:
+  extends: .node
+  stage: verify
+  image: node:24.24.0-bookworm
+  artifacts:
+    when: always
+    paths:
+      - reports/mutation/
+      - reports/mutation-first-run/
+
+# Fails on a change that no test notices, on the lines the merge request changes.
+mutation-check:
+  extends: .mutation
+  timeout: 2h
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+  variables:
+    # the whole history, to compare with the merge base
+    GIT_DEPTH: '0'
+  script:
+    # the target of a merged results pipeline, else the merge base
+    - node tools/mutation.cjs gate "${CI_MERGE_REQUEST_TARGET_BRANCH_SHA:-$CI_MERGE_REQUEST_DIFF_BASE_SHA}"
+
+# Mutates every source and only reports. Needs a pipeline schedule.
+mutation-scheduled:
+  extends: .mutation
+  timeout: 6h
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+  script:
+    - npm run test:mutation
+    - node tools/mutation.cjs summary
+<% } %>
