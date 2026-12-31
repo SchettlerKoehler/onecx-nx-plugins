@@ -103,11 +103,12 @@ export function InteractiveDataView<T extends object>({
   const view = hasPermission(viewPermission) ? onViewItem : undefined;
   const edit = hasPermission(editPermission) ? onEditItem : undefined;
   const remove = hasPermission(deletePermission) ? onDeleteItem : undefined;
-  const hasLayoutChoice = (supportedViewLayouts?.length ?? 0) > 1;
+  const layoutChoices =
+    (supportedViewLayouts?.length ?? 0) > 1 ? supportedViewLayouts : undefined;
   const showColumnTools = [
     columnGroupLabel,
     columnGroupOptions?.length,
-    hasLayoutChoice,
+    layoutChoices,
     settingsButtonAriaLabel,
     toolbarContentStart,
     toolbarContentEnd,
@@ -132,9 +133,9 @@ export function InteractiveDataView<T extends object>({
             <div className="flex flex-wrap justify-content-start align-items-center gap-2">
               {toolbarContentStart}
 
-              {hasLayoutChoice ? (
+              {layoutChoices ? (
                 <div className="flex flex-wrap justify-content-start align-items-center gap-2">
-                  {supportedViewLayouts?.map((layoutOption) => (
+                  {layoutChoices.map((layoutOption) => (
                     <Button
                       key={layoutOption}
                       type="button"

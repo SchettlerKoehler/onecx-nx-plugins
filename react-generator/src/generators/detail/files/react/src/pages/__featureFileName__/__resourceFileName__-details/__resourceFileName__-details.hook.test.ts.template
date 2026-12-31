@@ -109,6 +109,16 @@ describe('use<%= resourceClassName %>Details', () => {
     expect(result.current.details).toEqual(updated);
   });
 
+  it('given a failed update, when updating again succeeds, then the error is gone', async () => {
+    const { result } = await loadedHook();
+    request.mockRejectedValueOnce(new Error('Conflict'));
+    await act(() => result.current.updateDetails(details));
+
+    await act(() => result.current.updateDetails(details));
+
+    expect(result.current.error).toBeNull();
+  });
+
   it('given a failing update, when updating, then it reports the failure', async () => {
     const { result } = await loadedHook();
     request.mockRejectedValue(new Error('Conflict'));
@@ -136,6 +146,7 @@ describe('use<%= resourceClassName %>Details', () => {
     });
 
     expect(updated).toBe(false);
+    expect(result.current.error).toBeNull();
     expect(request).not.toHaveBeenCalled();
   });
   <%_ } _%>
@@ -167,6 +178,16 @@ describe('use<%= resourceClassName %>Details', () => {
     );
   });
 
+  it('given a failed deletion, when deleting again succeeds, then the error is gone', async () => {
+    const { result } = await loadedHook();
+    request.mockRejectedValueOnce(new Error('Conflict'));
+    await act(() => result.current.deleteDetails());
+
+    await act(() => result.current.deleteDetails());
+
+    expect(result.current.error).toBeNull();
+  });
+
   it('given a failing deletion, when deleting, then it reports the failure', async () => {
     const { result } = await loadedHook();
     request.mockRejectedValue(new Error('Conflict'));
@@ -194,6 +215,7 @@ describe('use<%= resourceClassName %>Details', () => {
     });
 
     expect(deleted).toBe(false);
+    expect(result.current.error).toBeNull();
     expect(request).not.toHaveBeenCalled();
   });
   <%_ } _%>

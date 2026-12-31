@@ -310,9 +310,7 @@ describe('<%= resourceClassName %>DetailsPage', () => {
 
     await openOtherRecord();
 
-    await waitFor(() =>
-      expect(screen.queryByText('<%= resourceConstantName %>_DETAILS.DELETE.HEADER')).not.toBeInTheDocument()
-    );
+    expect(use<%= resourceClassName %>DetailsStore.getState().showDeleteConfirm).toBe(false);
   });
 
   it('given deleting was rejected, when deleting again, then it asks again', async () => {

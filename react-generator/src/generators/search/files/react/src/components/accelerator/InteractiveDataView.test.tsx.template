@@ -235,4 +235,10 @@ describe('InteractiveDataView', () => {
     expect(latest).toHaveBeenCalledWith({ layout: 'grid', selectedColumnGroup: undefined });
     expect(former).toHaveBeenCalledTimes(1);
   });
+
+  it('given one layout next to another tool, when rendered, then there is no layout to choose', () => {
+    render(table({ supportedViewLayouts: ['table'], toolbarContentStart: 'start' }));
+
+    expect(screen.queryByRole('button', { name: 'table' })).not.toBeInTheDocument();
+  });
 });
