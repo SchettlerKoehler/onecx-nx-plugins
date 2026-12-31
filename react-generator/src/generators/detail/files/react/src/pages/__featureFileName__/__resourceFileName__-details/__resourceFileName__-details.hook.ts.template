@@ -1,4 +1,4 @@
-import { useState, useCallback, useMemo } from 'react';
+import { useState, useCallback } from 'react';
 import { apiBasePath, apiClient } from '../../../api/client';
 import { <%= serviceName %> } from '../../../api/generated';
 import { type <%= resourceClassName %>Details } from './<%= resourceFileName %>-details.types';
@@ -18,8 +18,10 @@ export interface <%= resourceClassName %>DetailsViewModel {
   fetchDetails: (id: string) => Promise<void>;
 }
 
+const defaultService = new <%= serviceName %>(undefined, apiBasePath, apiClient);
+
 export const use<%= resourceClassName %>Details = (
-  service?: <%= serviceName %>
+  <%= resourcePropertyName %>Service: <%= serviceName %> = defaultService
 ): <%= resourceClassName %>DetailsViewModel => {
   const [details, setDetails] = useState<<%= resourceClassName %>Details | undefined>();
   const [loading, setLoading] = useState(false);
@@ -30,11 +32,6 @@ export const use<%= resourceClassName %>Details = (
   <%_ if(allowDelete){ _%>
   const [isDeleting, setIsDeleting] = useState(false);
   <%_ } _%>
-
-  const <%= resourcePropertyName %>Service = useMemo(
-    () => service ?? new <%= serviceName %>(undefined, apiBasePath, apiClient),
-    [service]
-  );
 
   const fetchDetails = useCallback(async (itemId: string) => {
     setLoading(true);

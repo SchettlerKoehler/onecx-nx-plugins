@@ -45,10 +45,10 @@ const isSearchTrigger = (event: KeyboardEvent<HTMLElement>) => {
 };
 
 export const SearchHeader: FC<SearchHeaderProps> = ({
-  actions = [],
+  actions,
   ariaLabel,
   breadcrumbHome,
-  breadcrumbItems = [],
+  breadcrumbItems,
   cardClassName,
   children,
   header,

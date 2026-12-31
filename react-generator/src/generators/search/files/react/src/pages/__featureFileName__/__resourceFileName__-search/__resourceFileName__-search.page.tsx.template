@@ -1,4 +1,4 @@
-import { type FC, useEffect, useState } from 'react';
+import { type FC, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Message } from 'primereact/message';
 import { ProgressSpinner } from 'primereact/progressspinner';
@@ -6,7 +6,6 @@ import { ProgressSpinner } from 'primereact/progressspinner';
 import {
   Content,
   ContentContainer,
-  type InteractiveDataViewLayout,
   PortalPage,
 } from '../../../components/accelerator';
 import { initial<%= resourceClassName %>SearchCriteria } from './<%= resourceFileName %>-search.types';
@@ -19,14 +18,11 @@ export const <%= resourceClassName %>SearchPage: FC = () => {
 
   const [criteria, setCriteria] = useState(initial<%= resourceClassName %>SearchCriteria);
   const [columnGroup, setColumnGroup] = useState('default');
-  const [layout, setLayout] = useState<InteractiveDataViewLayout>('table');
   const [chartVisible, setChartVisible] = useState(false);
 
-  const { results, isLoading, isFetching, isError, search } = use<%= resourceClassName %>Search();
-
-  useEffect(() => {
-    search(initial<%= resourceClassName %>SearchCriteria);
-  }, [search]);
+  const { results, isLoading, isFetching, isError, search } = use<%= resourceClassName %>Search(
+    initial<%= resourceClassName %>SearchCriteria
+  );
 
   const handleSearch = () => {
     search(criteria);
@@ -88,9 +84,7 @@ export const <%= resourceClassName %>SearchPage: FC = () => {
               ) : null}
               <<%= resourceClassName %>SearchResultsSection
                 columnGroup={columnGroup}
-                layout={layout}
                 onColumnGroupChange={setColumnGroup}
-                onLayoutChange={setLayout}
                 results={results}
                 t={t}
               />

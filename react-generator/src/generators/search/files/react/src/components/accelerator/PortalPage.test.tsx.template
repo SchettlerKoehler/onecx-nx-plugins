@@ -19,6 +19,7 @@ describe('PortalPage', () => {
     );
 
     expect(screen.getByText('Unauthorized')).toBeInTheDocument();
+    expect(screen.getByText('You do not have permission to view this page.')).toBeInTheDocument();
     expect(screen.queryByText('content')).not.toBeInTheDocument();
   });
 
@@ -56,5 +57,40 @@ describe('PortalPage', () => {
 
     expect(screen.getByText('read only')).toBeInTheDocument();
     expect(screen.queryByText('delete')).not.toBeInTheDocument();
+  });
+
+  it('given a page, when rendered, then it fills the height with padding around its content', () => {
+    render(<PortalPage>content</PortalPage>);
+
+    const page = screen.getByRole('main');
+
+    expect(page.style.display).toBe('block');
+    expect(page.style.padding).toBe('var(--page-padding, 1rem)');
+    expect(page.style.height).toBe('100%');
+    expect(screen.getByText('content').style.width).toBe('100%');
+    expect(screen.getByText('content').style.height).toBe('100%');
+  });
+
+  it('given a granted permission, when the page opens, then it shows its content', () => {
+    render(
+      <PermissionsProvider permissions={['BOOK#VIEW']}>
+        <PortalPage permission="BOOK#VIEW">content</PortalPage>
+      </PermissionsProvider>
+    );
+
+    expect(screen.getByText('content')).toBeInTheDocument();
+  });
+
+  it('given changed permissions, when the page is rendered again, then it follows them', () => {
+    const page = (permissions: string[]) => (
+      <PermissionsProvider permissions={permissions}>
+        <PortalPage permission="BOOK#VIEW">content</PortalPage>
+      </PermissionsProvider>
+    );
+    const { rerender } = render(page([]));
+
+    rerender(page(['BOOK#VIEW']));
+
+    expect(screen.getByText('content')).toBeInTheDocument();
   });
 });

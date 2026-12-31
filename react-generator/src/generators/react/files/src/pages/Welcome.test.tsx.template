@@ -4,7 +4,7 @@ import Welcome from './Welcome'
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
-    t: (key: string, fallback: string) => fallback,
+    t: (key: string, fallback: string) => `${key}: ${fallback}`,
   }),
 }))
 
@@ -12,29 +12,38 @@ describe('Welcome', () => {
   it('renders welcome title', () => {
     render(<Welcome />)
     expect(
-      screen.getByText('Welcome to OneCX <%= className %>')
+      screen.getByText('welcome.title: Welcome to OneCX <%= className %>')
     ).toBeInTheDocument()
   })
 
   it('renders subtitle', () => {
     render(<Welcome />)
     expect(
-      screen.getByText('Your application is ready.')
+      screen.getByText('welcome.subtitle: Your application is ready.')
     ).toBeInTheDocument()
   })
 
   it('renders documentation links', () => {
     render(<Welcome />)
-    const onecxLink = screen.getByRole('link', { name: 'OneCX GitHub' })
-    expect(onecxLink).toBeInTheDocument()
-    expect(onecxLink).toHaveAttribute('href', 'https://github.com/onecx')
-    expect(onecxLink).toHaveAttribute('target', '_blank')
-    expect(onecxLink).toHaveAttribute('rel', 'noopener noreferrer')
+    const links = screen
+      .getAllByRole('link')
+      .map((link) => [link.textContent, link.getAttribute('href')])
+    expect(links).toEqual([
+      ['OneCX GitHub', 'https://github.com/onecx'],
+      ['OneCX NPM packages', 'https://www.npmjs.com/search?q=%40onecx'],
+      ['PrimeReact', 'https://primereact.org'],<% if (styles === 'tailwind') { %>
+      ['Tailwind CSS', 'https://tailwindcss.com'],<% } else { %>
+      ['PrimeFlex', 'https://primeflex.org'],<% } %>
+      ['React', 'https://react.dev'],
+      ['Nx', 'https://nx.dev'],
+      ['Vite', 'https://vitejs.dev'],
+    ])
   })
 
-  it('renders all documentation links', () => {
+  it('opens the documentation links in a new tab', () => {
     render(<Welcome />)
-    const links = screen.getAllByRole('link')
-    expect(links.length).toBeGreaterThanOrEqual(5)
+    const onecxLink = screen.getByRole('link', { name: 'OneCX GitHub' })
+    expect(onecxLink).toHaveAttribute('target', '_blank')
+    expect(onecxLink).toHaveAttribute('rel', 'noopener noreferrer')
   })
 })

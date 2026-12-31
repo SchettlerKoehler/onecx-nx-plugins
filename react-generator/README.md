@@ -21,3 +21,9 @@ app to packages that are already installed. If that install fails, run `npm inst
 The app generator adds Stryker, `npm run test:mutation` and a changed-line gate
 (`tools/mutation.cjs`), see
 [Mutation Testing](../docs/modules/onecx-nx-plugins/pages/mutation-testing.adoc).
+
+The generated sources and tests must pass that gate. The workflow
+`.github/workflows/mutation-apps.yml` checks this on pull requests and every
+night. When you change what a generator writes, add the tests that notice the
+changes to it. A new variant of a generator belongs in
+`nx-plugin-e2e/mutation/mutation-apps.ts`.

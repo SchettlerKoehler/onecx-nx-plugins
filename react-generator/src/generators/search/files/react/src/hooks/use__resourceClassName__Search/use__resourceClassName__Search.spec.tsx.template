@@ -11,11 +11,11 @@ vi.mock('@onecx/react-auth', () => ({
   axiosFactory: () => ({ request, defaults: {} }),
 }));
 
-const renderSearch = () => {
+const renderSearch = (initialCriteria?: { changeMe: string }) => {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
-  return renderHook(() => use<%= resourceClassName %>Search(), {
+  return renderHook(() => use<%= resourceClassName %>Search(initialCriteria), {
     wrapper: ({ children }: { children: ReactNode }) => (
       <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
     ),
@@ -36,8 +36,10 @@ describe('use<%= resourceClassName %>Search', () => {
     });
   });
 
-  it('given no search, when rendered, then nothing is requested', () => {
+  it('given no search, when rendered, then nothing is requested', async () => {
     const { result } = renderSearch();
+    // a request would be sent after the pending tasks
+    await act(() => new Promise((resolve) => setTimeout(resolve)));
 
     expect(result.current.results).toEqual([]);
     expect(request).not.toHaveBeenCalled();
@@ -47,6 +49,7 @@ describe('use<%= resourceClassName %>Search', () => {
     const { result } = searchFor('');
 
     await waitFor(() => expect(result.current.results).toHaveLength(1));
+    expect(result.current.isEmpty).toBe(false);
   });
 
   it('given no results, when searching, then it reports an empty result', async () => {
@@ -71,5 +74,19 @@ describe('use<%= resourceClassName %>Search', () => {
     const { result } = searchFor('');
 
     await waitFor(() => expect(result.current.error?.message).toBe('Failed to load'));
+  });
+
+  it('given initial criteria, when rendered, then it searches for them', async () => {
+    const { result } = renderSearch({ changeMe: '' });
+
+    await waitFor(() => expect(result.current.results).toHaveLength(1));
+  });
+
+  it('given a pending request, when searching, then the result is not yet empty', () => {
+    request.mockReturnValue(new Promise(() => undefined));
+
+    const { result } = searchFor('');
+
+    expect(result.current.isEmpty).toBe(false);
   });
 });

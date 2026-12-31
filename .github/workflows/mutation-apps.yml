@@ -1,0 +1,81 @@
+name: mutation-apps
+# Generates applications and runs their mutation gate on all of their sources.
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/mutation-apps.yml'
+      - 'generator-utils/src/**'
+      - 'react-generator/src/**'
+      - 'create-workspace/bin/**'
+      - 'nx-plugin-e2e/mutation/**'
+      - 'nx-plugin-e2e/jest.mutation.config.ts'
+      - 'nx-plugin-e2e/src/*.utils.ts'
+      - 'package-lock.json'
+  schedule:
+    - cron: '17 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  npm_config_fetch_retries: 5
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        # the names in nx-plugin-e2e/mutation/mutation-apps.ts
+        app: [react-crud, react-edit, react-read]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          path: repo
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Install deps
+        run: npm ci
+        working-directory: repo
+
+      # the generators need the upstream pre-commit hook; a placeholder is enough here
+      - name: Stage pre-commit fixture
+        run: node -e "require('./tools/scripts/stage-pre-commit-fixture.js')()"
+        working-directory: repo
+
+      - name: Cache openapi-generator jar
+        uses: actions/cache@v6
+        with:
+          path: ~/.openapi-generator-cli/versions
+          key: openapi-generator-${{ hashFiles('repo/react-generator/src/generators/react/files/openapitools.json') }}
+
+      - name: Fetch openapi-generator jar
+        uses: ./repo/.github/actions/openapi-generator-jar
+        with:
+          config: repo/react-generator/src/generators/react/files/openapitools.json
+
+      - name: Generate the app and run its mutation gate
+        run: npx jest --config nx-plugin-e2e/jest.mutation.config.ts --runInBand
+        working-directory: repo
+        env:
+          NODE_OPTIONS: --experimental-vm-modules
+          MUTATION_APP: ${{ matrix.app }}
+          WORKING_DIR: ${{ github.workspace }}/test-output
+
+      - name: Upload mutation reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: mutation-${{ matrix.app }}
+          path: test-output/nx-plugin-out/*/mutation-project/reports/mutation*/
+          if-no-files-found: ignore

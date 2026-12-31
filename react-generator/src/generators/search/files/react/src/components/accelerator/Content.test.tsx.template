@@ -20,4 +20,10 @@ describe('Content', () => {
 
     expect(container.querySelector('p')).toBeNull();
   });
+
+  it('given no own classes, when rendered, then the section is styled as a card', () => {
+    render(<Content>body</Content>);
+
+    expect(screen.getByText('body')).toHaveClass('surface-card', 'p-3', 'shadow-1', 'border-round', 'mb-4');
+  });
 });

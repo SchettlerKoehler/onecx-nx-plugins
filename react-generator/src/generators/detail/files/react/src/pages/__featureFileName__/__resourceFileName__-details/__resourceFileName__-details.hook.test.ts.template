@@ -51,7 +51,54 @@ describe('use<%= resourceClassName %>Details', () => {
 
     expect(result.current.error).toBe('Failed to fetch details');
   });
+
+  it('given a failed request, when fetching again succeeds, then the error is gone', async () => {
+    request.mockRejectedValueOnce(new Error('Failed to fetch'));
+    const { result } = await loadedHook();
+
+    await act(() => result.current.fetchDetails('test-id'));
+
+    expect(result.current).toMatchObject({ details, error: null });
+  });
+
+  it('given loaded details, when fetching again fails, then it holds no details', async () => {
+    const { result } = await loadedHook();
+    request.mockRejectedValue(new Error('Failed to fetch'));
+
+    await act(() => result.current.fetchDetails('test-id'));
+
+    expect(result.current.details).toBeUndefined();
+  });
+
+  it('given another service, when rendered again, then details are fetched with it', async () => {
+    const serviceOf = (id: string) =>
+      ({ get<%= resource %>ById: () => Promise.resolve({ data: { resource: { ...details, id } } }) }) as never;
+    const hook = renderHook((service) => use<%= resourceClassName %>Details(service), {
+      initialProps: serviceOf('first'),
+    });
+    hook.rerender(serviceOf('second'));
+
+    await act(() => hook.result.current.fetchDetails('test-id'));
+
+    expect(hook.result.current.details?.id).toBe('second');
+  });
   <%_ if(editMode){ _%>
+
+  it('given a pending update, when it finishes, then it is no longer submitting', async () => {
+    const { result } = await loadedHook();
+    let finish: (response: unknown) => void = () => undefined;
+    request.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    let update: Promise<boolean> = Promise.resolve(false);
+    act(() => {
+      update = result.current.updateDetails(details);
+    });
+    expect(result.current.isSubmitting).toBe(true);
+
+    await act(async () => finish({ data: {} }));
+
+    expect(await update).toBe(true);
+    expect(result.current.isSubmitting).toBe(false);
+  });
 
   it('given loaded details, when updating, then it holds the update', async () => {
     const { result } = await loadedHook();
@@ -60,6 +107,16 @@ describe('use<%= resourceClassName %>Details', () => {
     await act(() => result.current.updateDetails(updated));
 
     expect(result.current.details).toEqual(updated);
+  });
+
+  it('given a failed update, when updating again succeeds, then the error is gone', async () => {
+    const { result } = await loadedHook();
+    request.mockRejectedValueOnce(new Error('Conflict'));
+    await act(() => result.current.updateDetails(details));
+
+    await act(() => result.current.updateDetails(details));
+
+    expect(result.current.error).toBeNull();
   });
 
   it('given a failing update, when updating, then it reports the failure', async () => {
@@ -83,12 +140,33 @@ describe('use<%= resourceClassName %>Details', () => {
   it('given nothing loaded, when updating, then nothing is sent', async () => {
     const { result } = renderHook(() => use<%= resourceClassName %>Details());
 
-    await act(() => result.current.updateDetails(details));
+    let updated = true;
+    await act(async () => {
+      updated = await result.current.updateDetails(details);
+    });
 
+    expect(updated).toBe(false);
+    expect(result.current.error).toBeNull();
     expect(request).not.toHaveBeenCalled();
   });
   <%_ } _%>
   <%_ if(allowDelete){ _%>
+
+  it('given a pending deletion, when it finishes, then it is no longer deleting', async () => {
+    const { result } = await loadedHook();
+    let finish: (response: unknown) => void = () => undefined;
+    request.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    let deletion: Promise<boolean> = Promise.resolve(false);
+    act(() => {
+      deletion = result.current.deleteDetails();
+    });
+    expect(result.current.isDeleting).toBe(true);
+
+    await act(async () => finish({ data: {} }));
+
+    expect(await deletion).toBe(true);
+    expect(result.current.isDeleting).toBe(false);
+  });
 
   it('given loaded details, when deleting, then the API is asked to delete them', async () => {
     const { result } = await loadedHook();
@@ -98,6 +176,16 @@ describe('use<%= resourceClassName %>Details', () => {
     expect(request).toHaveBeenLastCalledWith(
       expect.objectContaining({ method: 'DELETE', url: '/bff/<%= resourcePropertyName %>s/test-id' })
     );
+  });
+
+  it('given a failed deletion, when deleting again succeeds, then the error is gone', async () => {
+    const { result } = await loadedHook();
+    request.mockRejectedValueOnce(new Error('Conflict'));
+    await act(() => result.current.deleteDetails());
+
+    await act(() => result.current.deleteDetails());
+
+    expect(result.current.error).toBeNull();
   });
 
   it('given a failing deletion, when deleting, then it reports the failure', async () => {
@@ -121,8 +209,13 @@ describe('use<%= resourceClassName %>Details', () => {
   it('given nothing loaded, when deleting, then nothing is sent', async () => {
     const { result } = renderHook(() => use<%= resourceClassName %>Details());
 
-    await act(() => result.current.deleteDetails());
+    let deleted = true;
+    await act(async () => {
+      deleted = await result.current.deleteDetails();
+    });
 
+    expect(deleted).toBe(false);
+    expect(result.current.error).toBeNull();
     expect(request).not.toHaveBeenCalled();
   });
   <%_ } _%>

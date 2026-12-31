@@ -64,4 +64,30 @@ describe('SearchHeader', () => {
 
     expect(first).toHaveTextContent('Search');
   });
+
+  it('given a criterion field, when Enter is pressed, then the browser does nothing else with it', () => {
+    renderHeader(vi.fn());
+
+    const notCancelled = press('Title', 'Enter');
+
+    expect(notCancelled).toBe(false);
+  });
+
+  it('given only a header, when rendered, then it shows no breadcrumbs', () => {
+    renderHeader(vi.fn());
+
+    expect(screen.queryByRole('navigation')).not.toBeInTheDocument();
+  });
+
+  it('given no button options, when rendered, then reset comes first and both are small with an icon', () => {
+    render(<SearchHeader header="Books" searchLabel="Search" resetLabel="Reset" onSearch={vi.fn()} onReset={vi.fn()} />);
+
+    const [reset, search] = screen.getAllByRole('button');
+
+    expect(reset).toHaveTextContent('Reset');
+    expect(reset).toHaveClass('p-button-sm');
+    expect(reset.querySelector('.pi-eraser')).toBeInTheDocument();
+    expect(search).toHaveClass('p-button-sm');
+    expect(search.querySelector('.pi-search')).toBeInTheDocument();
+  });
 });

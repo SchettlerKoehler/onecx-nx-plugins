@@ -133,6 +133,19 @@ function templateVariablesOf(options: DetailsGeneratorSchema) {
   };
 }
 
+// Without edit and delete there is no dialog and no state to keep
+function removeStateFiles(tree: Tree, feature: string, resource: string) {
+  const base = `${resource}-details`;
+  const page = `src/pages/${feature}/${base}/${base}`;
+  const dialogs = `src/components/${feature}/${feature}-detail/${base}-dialogs`;
+  [
+    `${page}.store.ts`,
+    `${page}.store.test.ts`,
+    `${dialogs}.tsx`,
+    `${dialogs}.test.tsx`,
+  ].forEach((file) => tree.delete(file));
+}
+
 export async function detailsGenerator(
   tree: Tree,
   options: DetailsGeneratorSchema
@@ -165,12 +178,7 @@ export async function detailsGenerator(
   if (options.editMode || options.allowDelete) {
     addDependenciesToPackageJson(tree, { zustand: '^5.0.0' }, {});
   } else {
-    // Without edit and delete there is no dialog and no state to keep
-    const base = `${resourceNames.fileName}-details`;
-    const components = `src/components/${featureNames.fileName}/${featureNames.fileName}-detail`;
-    tree.delete(`src/pages/${featureNames.fileName}/${base}/${base}.store.ts`);
-    tree.delete(`${components}/${base}-dialogs.tsx`);
-    tree.delete(`${components}/${base}-dialogs.test.tsx`);
+    removeStateFiles(tree, featureNames.fileName, resourceNames.fileName);
   }
 
   const generatorProcessor = new GeneratorProcessor<DetailsGeneratorSchema>();

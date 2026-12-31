@@ -28,4 +28,48 @@ describe('ContentContainer', () => {
     expect(box()).toHaveClass('gap-1', 'flex-row', 'lg:flex-row');
     expect(box()).not.toHaveClass('gap-3', 'flex-column');
   });
+
+  it('given no options, when rendered, then its children fill its height', () => {
+    render(<ContentContainer>body</ContentContainer>);
+
+    expect(box()).toHaveClass('flex', 'align-items-stretch');
+  });
+
+  it.each([
+    ['sm', 'sm:flex-row'],
+    ['lg', 'lg:flex-row'],
+    ['xl', 'xl:flex-row'],
+  ] as const)('given the %s breakpoint, when rendered, then it turns into a row there', (breakpoint, name) => {
+    render(<ContentContainer breakpoint={breakpoint}>body</ContentContainer>);
+
+    expect(box()).toHaveClass(name);
+  });
+
+  it.each(['flex-row', 'flex-row-reverse', 'flex-column-reverse'])(
+    'given the direction %s, when rendered, then it is no column by default',
+    (direction) => {
+      render(<ContentContainer styleClass={direction}>body</ContentContainer>);
+
+      expect(box()).toHaveClass(direction);
+      expect(box()).not.toHaveClass('flex-column');
+    }
+  );
+
+  it('given a gap in one of two class lists, when rendered, then there is no default gap', () => {
+    render(
+      <ContentContainer styleClass="own" className="gap-1">
+        body
+      </ContentContainer>
+    );
+
+    expect(box()).toHaveClass('own', 'gap-1');
+    expect(box()).not.toHaveClass('gap-3');
+  });
+
+  it('given classes on several lines, when rendered, then each one is recognised', () => {
+    render(<ContentContainer className={'own\n\tgap-1\nflex-row'}>body</ContentContainer>);
+
+    expect(box()).not.toHaveClass('gap-3');
+    expect(box()).not.toHaveClass('flex-column');
+  });
 });

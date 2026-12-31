@@ -37,4 +37,12 @@ describe('<%= resourceClassName %>DetailsHeader', () => {
 
     expect(onEdit).toHaveBeenCalledTimes(1);
   });
+
+  it('given the home breadcrumb, when it is clicked, then the page goes back', () => {
+    const { container } = renderHeader();
+
+    fireEvent.click(container.querySelector('.pi-home') as HTMLElement);
+
+    expect(onBack).toHaveBeenCalledTimes(1);
+  });
 });

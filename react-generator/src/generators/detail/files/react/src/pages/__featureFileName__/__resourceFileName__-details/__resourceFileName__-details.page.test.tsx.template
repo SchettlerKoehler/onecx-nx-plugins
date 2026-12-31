@@ -1,5 +1,5 @@
-import { <% if(editMode || allowDelete){ %>act, <% } %>fireEvent, render, screen } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router';
+import { <% if(editMode || allowDelete){ %>act, <% } %>fireEvent, render, screen<% if(editMode || allowDelete){ %>, waitFor<% } %> } from '@testing-library/react';
+import { Link, MemoryRouter, Route, Routes } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { <%= resourceClassName %>DetailsPage } from './<%= resourceFileName %>-details.page';
@@ -26,6 +26,7 @@ const url = '/bff/<%= resourcePropertyName %>s/test-id';
 const renderPage = () =>
   render(
     <MemoryRouter initialEntries={['/<%= featureFileName %>/test-id']}>
+      <Link to="/<%= featureFileName %>/other-id">other record</Link>
       <Routes>
         <Route path="/<%= featureFileName %>" element={<p>feature start</p>} />
         <Route path="/<%= featureFileName %>/:id" element={<<%= resourceClassName %>DetailsPage />} />
@@ -36,13 +37,42 @@ const renderPage = () =>
 const click = async (name: string) =>
   fireEvent.click(await screen.findByRole('button', { name }));
 
-<%_ if(editMode || allowDelete){ _%>
-/** Keeps the next request open until the returned function is called. */
-const holdRequest = () => {
-  let finish: (response: unknown) => void = () => undefined;
-  request.mockReturnValue(new Promise((resolve) => (finish = resolve)));
-  return () => act(async () => finish({ data: { resource: details } }));
+const buttonNames = () =>
+  screen.getAllByRole('button').map((button) => button.getAttribute('aria-label'));
+
+const openOtherRecord = async () => {
+  request.mockResolvedValue({ data: { resource: { ...details, id: 'other-id' } } });
+  fireEvent.click(screen.getByText('other record'));
+  await screen.findByText('other-id');
 };
+
+<%_ if(editMode || allowDelete){ _%>
+/** Keeps the next request open until one of the returned functions is called. */
+const holdRequest = () => {
+  let resolve: (response: unknown) => void = () => undefined;
+  let reject: (reason: unknown) => void = () => undefined;
+  request.mockReturnValue(new Promise((...settle) => ([resolve, reject] = settle)));
+  return {
+    succeed: () => act(async () => resolve({ data: { resource: details } })),
+    fail: () => act(async () => reject(new Error('Conflict'))),
+  };
+};
+
+/** Collects the errors that nothing handles, until the returned function is called. */
+const watchFailures = () => {
+  const failures: unknown[] = [];
+  const collect = (failure: unknown) => failures.push(failure);
+  process.on('unhandledRejection', collect);
+  return async () => {
+    // Node reports them after the pending tasks
+    await new Promise((resolve) => setTimeout(resolve));
+    process.off('unhandledRejection', collect);
+    return failures;
+  };
+};
+
+const notification = async (text: string) =>
+  (await screen.findByText(text)).closest('.p-toast-message');
 
 <%_ } _%>
 <%_ if(editMode){ _%>
@@ -107,6 +137,25 @@ describe('<%= resourceClassName %>DetailsPage', () => {
 
     expect(await screen.findByText('feature start')).toBeInTheDocument();
   });
+
+  it('given shown details, when another record is opened, then it loads that one', async () => {
+    renderPage();
+    await screen.findByText('test-id');
+
+    await openOtherRecord();
+
+    expect(request).toHaveBeenLastCalledWith(
+      expect.objectContaining({ url: '/bff/<%= resourcePropertyName %>s/other-id' })
+    );
+  });
+
+  it('given loaded details, when the page shows them, then it offers its actions', async () => {
+    renderPage();
+
+    await screen.findByText('test-id');
+
+    expect(buttonNames()).toEqual(['Back'<% if(editMode){ %>, 'Edit'<% } %><% if(allowDelete){ %>, 'Delete'<% } %>]);
+  });
   <%_ if(editMode){ _%>
 
   it('given edit mode, when saving, then the details are sent to the API', async () => {
@@ -115,8 +164,67 @@ describe('<%= resourceClassName %>DetailsPage', () => {
 
     await click('Save');
 
-    expect(await screen.findByText('<%= resourceClassName %> updated successfully')).toBeInTheDocument();
+    const message = await notification('<%= resourceClassName %> updated successfully');
+    expect(message).toHaveClass('p-toast-message-success');
+    expect(message).toHaveTextContent('Success');
     expect(request).toHaveBeenCalledWith(expect.objectContaining({ method: 'PUT', url }));
+    expect(screen.getByRole('button', { name: 'Edit' })).toBeInTheDocument();
+  });
+
+  it('given edit mode, when the header is shown, then it offers to cancel and save', async () => {
+    renderPage();
+
+    await click('Edit');
+
+    expect(buttonNames()).toEqual(['Back', 'Cancel', 'Save']);
+    expect(screen.getByRole('button', { name: 'Cancel' }).querySelector('.pi-times')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save' }).querySelector('.pi-save')).toBeInTheDocument();
+  });
+
+  it('given read mode, when the header is shown, then editing has its icon', async () => {
+    renderPage();
+
+    const edit = await screen.findByRole('button', { name: 'Edit' });
+
+    expect(edit.querySelector('.pi-pencil')).toBeInTheDocument();
+  });
+
+  it('given edit mode, when another record is opened, then it is read only', async () => {
+    renderPage();
+    await click('Edit');
+
+    await openOtherRecord();
+
+    expect(screen.getByRole('button', { name: 'Edit' })).toBeInTheDocument();
+  });
+
+  it('given cancelling was rejected, when cancelling again, then it asks again', async () => {
+    renderPage();
+    await changeCount('7');
+    await click('Cancel');
+    await click('<%= resourceConstantName %>_DETAILS.GENERAL.NO');
+    await waitFor(() =>
+      expect(screen.queryByText('<%= resourceConstantName %>_DETAILS.CANCEL.HEADER')).not.toBeInTheDocument()
+    );
+
+    await click('Cancel');
+
+    expect(await screen.findByText('<%= resourceConstantName %>_DETAILS.CANCEL.HEADER')).toBeInTheDocument();
+  });
+
+  it('given cancelling was confirmed, when changes are cancelled again, then it asks again', async () => {
+    renderPage();
+    await changeCount('7');
+    await click('Cancel');
+    await click('<%= resourceConstantName %>_DETAILS.GENERAL.YES');
+    await waitFor(() =>
+      expect(screen.queryByText('<%= resourceConstantName %>_DETAILS.CANCEL.HEADER')).not.toBeInTheDocument()
+    );
+    await changeCount('8');
+
+    await click('Cancel');
+
+    expect(await screen.findByText('<%= resourceConstantName %>_DETAILS.CANCEL.HEADER')).toBeInTheDocument();
   });
 
   it('given edit mode without changes, when cancelling, then edit mode ends', async () => {
@@ -156,19 +264,23 @@ describe('<%= resourceClassName %>DetailsPage', () => {
 
     await click('Save');
 
-    expect(await screen.findByText('Failed to update <%= resourceClassName %>')).toBeInTheDocument();
+    const message = await notification('Failed to update <%= resourceClassName %>');
+    expect(message).toHaveClass('p-toast-message-error');
+    expect(message).toHaveTextContent('Error');
     expect(screen.getByLabelText('Modification Count')).toHaveValue('7');
   });
 
   it('given a pending save, when the page is left, then finishing it raises no error', async () => {
     const page = renderPage();
     await click('Edit');
-    const finish = holdRequest();
+    const held = holdRequest();
     await click('Save');
     page.unmount();
+    const failures = watchFailures();
 
-    await finish();
+    await held.succeed();
 
+    expect(await failures()).toEqual([]);
     expect(request).toHaveBeenLastCalledWith(expect.objectContaining({ method: 'PUT', url }));
   });
 
@@ -183,6 +295,51 @@ describe('<%= resourceClassName %>DetailsPage', () => {
   });
   <%_ } _%>
   <%_ if(allowDelete){ _%>
+
+  it('given loaded details, when the page shows them, then deleting has its icon', async () => {
+    renderPage();
+
+    const remove = await screen.findByRole('button', { name: 'Delete' });
+
+    expect(remove.querySelector('.pi-trash')).toBeInTheDocument();
+  });
+
+  it('given the delete question is open, when another record is opened, then it is not asked', async () => {
+    renderPage();
+    await click('Delete');
+
+    await openOtherRecord();
+
+    expect(use<%= resourceClassName %>DetailsStore.getState().showDeleteConfirm).toBe(false);
+  });
+
+  it('given deleting was rejected, when deleting again, then it asks again', async () => {
+    renderPage();
+    await click('Delete');
+    await click('<%= resourceConstantName %>_DETAILS.GENERAL.NO');
+    await waitFor(() =>
+      expect(screen.queryByText('<%= resourceConstantName %>_DETAILS.DELETE.HEADER')).not.toBeInTheDocument()
+    );
+
+    await click('Delete');
+
+    expect(await screen.findByText('<%= resourceConstantName %>_DETAILS.DELETE.HEADER')).toBeInTheDocument();
+  });
+
+  it('given a failed deletion, when deleting again, then it asks again', async () => {
+    renderPage();
+    await screen.findByText('test-id');
+    request.mockRejectedValue(new Error('Conflict'));
+    await click('Delete');
+    await click('<%= resourceConstantName %>_DETAILS.GENERAL.YES');
+    await waitFor(() =>
+      expect(screen.queryByText('<%= resourceConstantName %>_DETAILS.DELETE.HEADER')).not.toBeInTheDocument()
+    );
+
+    await click('Delete');
+
+    expect(await screen.findByText('<%= resourceConstantName %>_DETAILS.DELETE.HEADER')).toBeInTheDocument();
+  });
 
   it('given loaded details, when deletion is confirmed, then they are deleted and the feature start page opens', async () => {
     renderPage();
@@ -211,19 +368,23 @@ describe('<%= resourceClassName %>DetailsPage', () => {
 
     await click('<%= resourceConstantName %>_DETAILS.GENERAL.YES');
 
-    expect(await screen.findByText('Failed to delete <%= resourceClassName %>')).toBeInTheDocument();
+    const message = await notification('Failed to delete <%= resourceClassName %>');
+    expect(message).toHaveClass('p-toast-message-error');
+    expect(message).toHaveTextContent('Error');
     expect(screen.getByText('test-id')).toBeInTheDocument();
   });
 
   it('given a pending deletion, when the page is left, then finishing it raises no error', async () => {
     const page = renderPage();
     await click('Delete');
-    const finish = holdRequest();
+    const held = holdRequest();
     await click('<%= resourceConstantName %>_DETAILS.GENERAL.YES');
     page.unmount();
+    const failures = watchFailures();
 
-    await finish();
+    await held.fail();
 
+    expect(await failures()).toEqual([]);
     expect(request).toHaveBeenLastCalledWith(expect.objectContaining({ method: 'DELETE', url }));
   });
   <%_ } _%>

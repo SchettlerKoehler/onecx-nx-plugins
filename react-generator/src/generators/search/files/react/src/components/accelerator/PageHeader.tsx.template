@@ -149,9 +149,7 @@ export const PageHeader: FC<PageHeaderProps> = ({
           {showFigure ? (
             <div className="relative flex w-2rem h-2rem md:w-3rem md:h-3rem shrink-0">
               <span
-                className={['absolute top-0 left-0 right-0 bottom-0', figureIconClassName]
-                  .filter(Boolean)
-                  .join(' ')}
+                className={`absolute top-0 left-0 right-0 bottom-0 ${figureIconClassName}`}
                 aria-hidden="true"
               />
             </div>
@@ -179,7 +177,7 @@ export const PageHeader: FC<PageHeaderProps> = ({
                   disabled={action.disabled}
                   loading={action.loading}
                   tooltip={resolveTitle(action)}
-                  tooltipOptions={{ position: 'top', event: 'hover' }}
+                  tooltipOptions={{ position: 'top' }}
                   aria-label={resolveAriaLabel(action)}
                   className={action.className ?? action.btnClass}
                   onClick={action.onClick ?? action.actionCallback}
