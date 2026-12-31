@@ -75,6 +75,14 @@ it('given edit mode, when the page renders, then the form accepts input', () => 
   expect(form.enabled).toBe(true);
 });
 
+it('given view mode, when editing starts, then the form accepts input again', () => {
+  showDetails(false, 'loaded');
+
+  showDetails(true, 'loaded');
+
+  expect(context.component.formGroup.enabled).toBe(true);
+});
+
 it('given edit mode, when the id is longer than allowed, then the form is invalid', () => {
   const form = context.component.formGroup;
 

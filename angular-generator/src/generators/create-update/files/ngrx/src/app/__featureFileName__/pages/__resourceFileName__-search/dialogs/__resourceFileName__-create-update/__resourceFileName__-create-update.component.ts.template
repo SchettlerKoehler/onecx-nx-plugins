@@ -39,7 +39,7 @@ export class <%= resourceClassName%>CreateUpdateComponent
   vm = input<<%= resourceClassName%>CreateUpdateViewModel>({})
 
   public formGroup: FormGroup;
-  public formStatus: Signal<FormControlStatus>;
+  public formStatus: Signal<FormControlStatus | undefined>;
   
   
   primaryButtonEnabled: EventEmitter<boolean> = new EventEmitter();
@@ -52,9 +52,8 @@ export class <%= resourceClassName%>CreateUpdateComponent
       // ACTION C3: Add form fields
     })
 
-    this.formStatus = toSignal(this.formGroup.statusChanges, {
-      initialValue: this.formGroup.status
-    });
+    // ngOnInit patches the form, so a status is emitted before it is first read
+    this.formStatus = toSignal(this.formGroup.statusChanges);
 
     effect(() => {
       const isValid = this.formStatus() === 'VALID';

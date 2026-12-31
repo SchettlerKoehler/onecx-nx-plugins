@@ -18,9 +18,9 @@ describe('<%= resourceClassName %>Search stored state', () => {
   it('given view settings, when the state changes, then the browser keeps them without the results', () => {
     storeSearch();
 
-    const key = Object.keys(localStorage).find((name) => name.endsWith('.<%= featurePropertyName %>')) ?? '';
+    const stored = Object.entries(localStorage).find(([name]) => /^\w+\.<%= featurePropertyName %>$/.test(name));
 
-    expect(JSON.parse(localStorage.getItem(key) ?? '{}')).toEqual({ search: viewSettings });
+    expect(JSON.parse(stored?.[1] ?? '{}')).toEqual({ search: viewSettings });
   });
 
   it('given stored view settings, when the application starts again, then they are restored', () => {

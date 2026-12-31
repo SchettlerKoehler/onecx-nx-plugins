@@ -26,8 +26,12 @@ describe('<%= featureClassName %>Module', () => {
   it('given the application routes, when an unknown address is opened, then the feature does not claim it', () => {
     const address = [new UrlSegment('unknown-address', {})];
 
-    const claims = routes.map((route) => route.matcher?.(address, new UrlSegmentGroup(address, {}), route) ?? null);
+    const microfrontend = { data: { mfeInfo: { baseHref: '/' } } };
 
-    expect(claims.filter(Boolean)).toEqual([]);
+    const claimed = routes.filter((route) =>
+      route.matcher?.(address, new UrlSegmentGroup(address, {}), { ...route, ...microfrontend })
+    );
+
+    expect(claimed).toEqual([]);
   });
 });

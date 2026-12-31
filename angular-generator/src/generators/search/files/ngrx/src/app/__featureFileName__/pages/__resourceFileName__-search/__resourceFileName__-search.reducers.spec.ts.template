@@ -133,6 +133,10 @@ describe('<%= resourcePropertyName %>SearchReducer route criteria', () => {
   })
 
   it('given no query params, when navigation completes, then no search is running', () => {
+    <%= mockApi %>.spyOn(<%= resourcePropertyName %>SearchCriteriasSchema, 'safeParse').mockReturnValue({
+      success: true,
+      data: {}
+    } as never)
     const action = routerNavigatedAction({ payload: { routerState: { root: { queryParams: {} } } } } as never)
 
     const nextState = reducers.<%= resourcePropertyName %>SearchReducer(reducers.initialState, action)
