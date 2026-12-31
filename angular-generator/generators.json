@@ -51,6 +51,11 @@
       "schema": "./src/generators/delete/schema.json",
       "description": "delete generator"
     },
+    "from-spec": {
+      "factory": "./src/generators/from-spec/generator",
+      "schema": "./src/generators/from-spec/schema.json",
+      "description": "Adds the features and pages of a spec file to an existing app"
+    },
     "pre-commit-validation": {
       "factory": "./src/generators/pre-commit-validation/generator",
       "schema": "./src/generators/pre-commit-validation/schema.json",

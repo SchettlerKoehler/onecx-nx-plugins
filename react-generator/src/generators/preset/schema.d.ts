@@ -4,4 +4,5 @@ export interface PresetGeneratorSchema {
   name: string;
   appPrefix?: string;
   ci?: CiProvider;
+  specContent?: string;
 }

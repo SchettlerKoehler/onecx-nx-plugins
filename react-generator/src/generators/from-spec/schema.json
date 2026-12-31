@@ -1,0 +1,17 @@
+{
+  "$schema": "http://json-schema.org/schema",
+  "$id": "FromSpec",
+  "title": "",
+  "type": "object",
+  "properties": {
+    "file": {
+      "type": "string",
+      "description": "Spec file with the features and pages to add, relative to the workspace root."
+    },
+    "nonInteractive": {
+      "type": "boolean",
+      "description": "Has no effect: this generator never prompts."
+    }
+  },
+  "required": ["file"]
+}

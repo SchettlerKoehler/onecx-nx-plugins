@@ -1,4 +1,5 @@
 * xref:documentation:onecx-nx-plugins:index.adoc[UI App Generator]
+** xref:documentation:onecx-nx-plugins:from-spec.adoc[Generate from a Spec File]
 ** xref:documentation:onecx-nx-plugins:angular/create-app.adoc[Create UI App]
 
 ** xref:documentation:onecx-nx-plugins:angular/create-feature.adoc[Create Feature Module]

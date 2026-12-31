@@ -1,0 +1,186 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "OneCX React spec file",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version"],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "app": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["flavor"],
+      "properties": {
+        "flavor": {
+          "enum": ["react"]
+        },
+        "directory": {
+          "enum": ["."]
+        },
+        "ci": {
+          "enum": ["none", "github", "gitlab"]
+        },
+        "appPrefix": {
+          "type": "string",
+          "pattern": "^([a-z][a-z0-9]*(-[a-z0-9]+)*)?$",
+          "description": "Use lowercase words joined by \"-\", or \"\" for no prefix."
+        },
+        "styles": {
+          "enum": ["primeflex", "tailwind"]
+        },
+        "aiTool": {
+          "enum": ["none", "copilot"]
+        },
+        "stateManagement": {
+          "enum": ["none", "zustand"]
+        }
+      }
+    },
+    "features": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name"],
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9_-]*$",
+            "description": "Use a letter first, then letters, digits, \"-\" or \"_\"."
+          },
+          "resource": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9_-]*$",
+            "description": "Use a letter first, then letters, digits, \"-\" or \"_\"."
+          },
+          "pages": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["type"],
+              "properties": {
+                "type": {
+                  "enum": ["search", "details", "page"]
+                }
+              },
+              "allOf": [
+                {
+                  "if": {
+                    "required": ["type"],
+                    "properties": {
+                      "type": {
+                        "const": "search"
+                      }
+                    }
+                  },
+                  "then": {
+                    "additionalProperties": false,
+                    "required": [],
+                    "properties": {
+                      "type": true,
+                      "resource": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z][A-Za-z0-9_-]*$",
+                        "description": "Use a letter first, then letters, digits, \"-\" or \"_\"."
+                      },
+                      "searchRequestName": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z][A-Za-z0-9_]*$",
+                        "description": "Use a letter first, then letters, digits or \"_\"."
+                      },
+                      "searchResponseName": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z][A-Za-z0-9_]*$",
+                        "description": "Use a letter first, then letters, digits or \"_\"."
+                      },
+                      "standalone": {
+                        "type": "boolean"
+                      }
+                    }
+                  }
+                },
+                {
+                  "if": {
+                    "required": ["type"],
+                    "properties": {
+                      "type": {
+                        "const": "details"
+                      }
+                    }
+                  },
+                  "then": {
+                    "additionalProperties": false,
+                    "required": [],
+                    "properties": {
+                      "type": true,
+                      "resource": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z][A-Za-z0-9_-]*$",
+                        "description": "Use a letter first, then letters, digits, \"-\" or \"_\"."
+                      },
+                      "getResponseName": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z][A-Za-z0-9_]*$",
+                        "description": "Use a letter first, then letters, digits or \"_\"."
+                      },
+                      "editMode": {
+                        "type": "boolean"
+                      },
+                      "updateRequestName": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z][A-Za-z0-9_]*$",
+                        "description": "Use a letter first, then letters, digits or \"_\"."
+                      },
+                      "updateResponseName": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z][A-Za-z0-9_]*$",
+                        "description": "Use a letter first, then letters, digits or \"_\"."
+                      },
+                      "allowDelete": {
+                        "type": "boolean"
+                      },
+                      "standalone": {
+                        "type": "boolean"
+                      }
+                    }
+                  }
+                },
+                {
+                  "if": {
+                    "required": ["type"],
+                    "properties": {
+                      "type": {
+                        "const": "page"
+                      }
+                    }
+                  },
+                  "then": {
+                    "additionalProperties": false,
+                    "required": ["pageName", "pageTitle"],
+                    "properties": {
+                      "type": true,
+                      "pageName": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z][A-Za-z0-9_-]*$",
+                        "description": "Use a letter first, then letters, digits, \"-\" or \"_\"."
+                      },
+                      "pageTitle": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "standalone": {
+                        "type": "boolean"
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

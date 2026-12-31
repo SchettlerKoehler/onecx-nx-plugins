@@ -10,3 +10,4 @@ export * from './lib/ci/configure-ci';
 export * from './lib/helm/helm.utils';
 export * from './lib/openapi/models/openapi-default.model';
 export * from './lib/discard-npm-installation';
+export * from './lib/generation-report';

@@ -10,6 +10,8 @@ module.exports = {
   collectCoverageFrom: [
     'src/**/*.{ts,cjs}',
     '!src/**/*.spec.ts',
+    // Test helpers, not shipped.
+    '!src/**/*.test-utils.ts',
     // Type declarations without runtime code.
     '!src/**/*.d.ts',
   ],

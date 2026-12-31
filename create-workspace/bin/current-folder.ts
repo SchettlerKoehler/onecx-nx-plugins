@@ -1,6 +1,6 @@
 import { execFileSync } from 'child_process';
-import { existsSync, mkdtempSync, readdirSync, rmSync } from 'fs';
-import { basename, join } from 'path';
+import { existsSync, mkdtempSync, readdirSync, realpathSync, rmSync } from 'fs';
+import { basename, dirname, join } from 'path';
 import {
   ALLOWED_ENTRIES,
   assertUsableFiles,
@@ -43,17 +43,24 @@ export function isCurrentFolderRequested(
  * it was.
  * @param name name of the workspace
  * @param generate creates the workspace below the working directory
+ * @param specFile the spec of the workspace, which may lie in the folder
  * @returns the current folder
  */
 export async function createInCurrentFolder(
   name: string,
-  generate: () => Promise<unknown>
+  generate: () => Promise<unknown>,
+  specFile?: string
 ): Promise<string> {
   const target = process.cwd();
-  assertOnlyAllowedEntries(target);
+  const kept = specFile && entryIn(target, specFile);
+  assertOnlyAllowedEntries(target, kept);
   assertUsableFiles(target);
 
-  await generateAndMove(target, name, generate);
+  await generateAndMove(
+    target,
+    name,
+    kept ? without(join(name, kept), generate) : generate
+  );
 
   if (!existsSync(join(target, '.git'))) {
     execFileSync('git', ['init', '-b', 'main'], {
@@ -62,6 +69,24 @@ export async function createInCurrentFolder(
     });
   }
   return target;
+}
+
+/** The name of the file if it lies directly in the folder. */
+function entryIn(folder: string, file: string): string | undefined {
+  return realpathSync(dirname(file)) === realpathSync(folder)
+    ? basename(file)
+    : undefined;
+}
+
+/** The kept file of the folder wins over a generated one. */
+function without(
+  file: string,
+  generate: () => Promise<unknown>
+): () => Promise<void> {
+  return async () => {
+    await generate();
+    rmSync(file, { force: true });
+  };
 }
 
 async function generateAndMove(
@@ -83,9 +108,9 @@ async function generateAndMove(
   }
 }
 
-function assertOnlyAllowedEntries(target: string): void {
+function assertOnlyAllowedEntries(target: string, kept?: string): void {
   const others = readdirSync(target).filter(
-    (entry) => !ALLOWED_ENTRIES.includes(entry)
+    (entry) => !ALLOWED_ENTRIES.includes(entry) && entry !== kept
   );
   if (others.length) {
     throw new Error(

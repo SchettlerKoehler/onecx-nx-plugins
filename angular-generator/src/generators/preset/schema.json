@@ -34,6 +34,10 @@
       },
       "x-prompt": "What name would you like to use?"
     },
+    "specContent": {
+      "type": "string",
+      "description": "Spec file of create-workspace --spec, base64url encoded."
+    },
     "chatty": {
       "type": "boolean",
       "description": "Log the commands the generator runs."
