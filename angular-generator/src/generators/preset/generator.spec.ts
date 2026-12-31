@@ -109,7 +109,8 @@ describe('preset quality guardrails', () => {
           prepare: 'husky',
           lint: 'npm run lint:eslint && npm run lint:styles',
           prettier: 'prettier --check .',
-          'test:ci': 'nx test --watch=false --coverage',
+          'test:ci':
+            'tsc -p tsconfig.spec.json --noEmit && nx test --watch=false --coverage',
           'sonar:scan': 'sonar-scanner',
         },
         devDependencies: {
