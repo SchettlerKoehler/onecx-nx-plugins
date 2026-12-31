@@ -1,6 +1,25 @@
 import { Tree } from '@nx/devkit';
 import * as ts from 'typescript';
 
+const writtenByApp = new WeakMap<Tree, Map<string, string>>();
+
+/**
+ * Leaves the files written so far as they are until they change again. The
+ * preset calls it between the app and its pages, so that only the files a page
+ * touches are organized, as when the page is added to the app later.
+ */
+export function keepImportsOfWrittenFiles(tree: Tree): void {
+  writtenByApp.set(
+    tree,
+    new Map(
+      tree
+        .listChanges()
+        .filter((c) => c.type !== 'DELETE')
+        .map((c) => [c.path, tree.read(c.path, 'utf8') as string])
+    )
+  );
+}
+
 /**
  * Removes unused imports and sorts the rest in every TypeScript file the
  * generator changed. Works on the virtual tree, so nothing is downloaded.
@@ -11,6 +30,7 @@ export function organizeChangedImports(tree: Tree): void {
     .filter((c) => c.type !== 'DELETE' && c.path.endsWith('.ts'));
   for (const { path } of changed) {
     const content = tree.read(path, 'utf8') as string;
+    if (content === writtenByApp.get(tree)?.get(path)) continue;
     const organized = organizeImports(path, content);
     if (organized !== content) tree.write(path, organized);
   }

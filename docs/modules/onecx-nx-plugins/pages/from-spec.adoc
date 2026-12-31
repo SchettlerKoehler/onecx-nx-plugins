@@ -1,0 +1,266 @@
+:idprefix:
+:idseparator: -
+
+= Generate from a spec file (from-spec)
+
+One YAML file, the _spec file_, describes the features and pages of a OneCX microfrontend.
+One command generates all of them, in the right order, with one dependency installation and one `apigen` run.
+It works for Angular (`@onecx/angular-generator`) and React (`@onecx/react-generator`).
+
+This page is complete: it holds everything that is needed to write a valid spec file.
+
+== Commands
+
+There are two commands.
+Use the first one in an app that already exists, and the second one to create a new app.
+
+.Add features and pages to an existing app (run in the root folder of the app)
+[source,bash]
+----
+# Angular
+npx nx generate @onecx/angular-generator:from-spec --file=onecx.yaml
+# React
+npx nx generate @onecx/react-generator:from-spec --file=onecx.yaml
+----
+
+.Create a new app with its features and pages
+[source,bash]
+----
+npx @onecx/create-workspace my-app --spec=onecx.yaml
+----
+
+[cols="1,2,3",options="header"]
+|===
+|Command |Argument |Meaning
+|`from-spec` |`--file=<path>` |Required. The spec file, relative to the root folder of the app. The file must *not* have an `app` section.
+|`create-workspace` |`<name>` |Required, first argument. The name of the app.
+|`create-workspace` |`--spec=<path>` |The spec file, relative to the current folder. The file must have an `app` section with a `flavor`.
+|`create-workspace` |`--directory=.` |Optional. Create the app in the current folder, the same as `app.directory: .`.
+|===
+
+With `--spec`, do not give a flavor as argument, and do not give `--appPrefix`, `--ci`, `--styles`, `--aiTool` or `--stateManagement`: these belong into the `app` section.
+
+`create-workspace` creates the app in a new folder `<name>`.
+With `directory: .` or `--directory=.` it creates the app in the current folder instead.
+The folder may then only contain `.git`, `.gitattributes`, `.gitignore`, `LICENSE`, `README.md` and the spec file.
+The spec file is kept.
+
+== How it behaves
+
+. The whole spec file is checked before anything is written. All mistakes are reported together. If there is one mistake, nothing is written.
+. A feature that the app already has is used again, and only its new pages are added. A page that the app already has is an error.
+. Features and pages are written in a fixed order: the order in the file does not matter. Features are sorted by name. In each feature the pages are written as `search`, `details`, `create-update`, `delete`, `ngrx-page` (Angular) or `search`, `details`, `page` (React).
+. Dependencies are installed once, and `apigen` runs once if the API contract changed.
+. The command never asks a question. A key that is not given takes its default.
+. At the end the command prints the created files and the open `ACTION` places.
+
+A spec file only adds.
+It does not change or regenerate existing code.
+To add more later, write a file that contains only the new entries (naming the existing feature that gets a new page):
+
+.Add a delete dialog to the existing feature `order`
+[source,yaml]
+----
+version: 1
+features:
+  - name: order
+    pages:
+      - type: delete
+----
+
+== Keys of the file
+
+[cols="2,1,1,4",options="header"]
+|===
+|Key |Type |Required |Meaning
+|`version` |number |yes |Always `1`.
+|`app` |object |only for `create-workspace` |The new app. See <<keys-of-app>>.
+|`features` |list |for `from-spec` |The features. A spec for a new app may leave it out to create an empty app.
+|`features[].name` |name |yes |Name of the feature, for example `order`.
+|`features[].resource` |name |no |The entity of the feature, for example `Order`. Default: the feature name in PascalCase. The pages of the feature use it unless they set their own `resource`.
+|`features[].pages` |list |no |The pages of the feature.
+|`features[].pages[].type` |text |yes |The page type. See <<angular-page-types>> and <<react-page-types>>.
+|===
+
+A _name_ starts with a letter and contains only letters, digits, `-` and `_`.
+A _schema name_ (`...RequestName`, `...ResponseName`) starts with a letter and contains only letters, digits and `_`.
+A key that is not listed on this page is an error.
+
+== Keys of app
+
+[cols="2,3,2,3",options="header"]
+|===
+|Key |Allowed values |Default |Meaning
+|`flavor` |Angular: `angular`, `ngrx`, `standalone-ngrx`. React: `react`. |none, required |The kind of app. `ngrx` is recommended for Angular.
+|`directory` |`.` |a new folder named after the app |Where to create the app.
+|`ci` |`none`, `github`, `gitlab` |`none` |The CI pipeline to add.
+|`appPrefix` |lowercase words joined by `-`, or `""` |`""` |Prefix of the app and product name, without a trailing `-`.
+|`styles` |`primeflex`, `tailwind` |`primeflex` |React only. The CSS framework.
+|`aiTool` |`none`, `copilot` |`none` |React only. GitHub Copilot configuration.
+|`stateManagement` |`none`, `zustand` |`none` |React only. State management library.
+|===
+
+== Angular page types
+
+Every page type also accepts `standalone` (`true` or `false`).
+The default is detected from the app, so leave it out.
+
+[cols="1,2,1,2",options="header"]
+|===
+|Type |Key |Default |Meaning
+.3+|`search` |`resource` |resource of the feature |The entity that is searched.
+|`searchRequestName` |`Search<Resource>Request` |Schema name in the API contract.
+|`searchResponseName` |`Search<Resource>Response` |Schema name in the API contract.
+.6+|`details` |`resource` |resource of the feature |The entity that is shown.
+|`getResponseName` |`Get<Resource>Response` |Schema name in the API contract.
+|`editMode` (`true`/`false`) |`false` |Add an edit mode.
+|`updateRequestName` |`Update<Resource>Request` |Schema name, used with `editMode`.
+|`updateResponseName` |`Update<Resource>Response` |Schema name, used with `editMode`.
+|`allowDelete` (`true`/`false`) |`false` |Add a delete button.
+.5+|`create-update` |`resource` |resource of the feature |The entity that is created and edited.
+|`createRequestName` |`Create<Resource>Request` |Schema name in the API contract.
+|`createResponseName` |`Create<Resource>Response` |Schema name in the API contract.
+|`updateRequestName` |`Update<Resource>Request` |Schema name in the API contract.
+|`updateResponseName` |`Update<Resource>Response` |Schema name in the API contract.
+|`delete` |`resource` |resource of the feature |The entity that is deleted.
+.2+|`ngrx-page` |`pageName` |none, required |Name of the page, for example `Summary`.
+|`pageTitle` |`Page Title` |Title shown on the page.
+|===
+
+Rules for Angular:
+
+* A feature can have only one `search` page and only one `details` page, also counting the pages the app already has.
+* An `ngrx-page` cannot have the `pageName` `search` in a feature with a `search` page, or `details` in a feature with a `details` page: they share the state of the feature.
+* `create-update` and `delete` extend a search page. The same `resource` needs a `search` page in the feature, in the file or already in the app.
+* Features need an NgRx app (flavor `angular`, `ngrx` or `standalone-ngrx`).
+* A feature cannot be named `shared`.
+
+== React page types
+
+Every page type also accepts `standalone` (`true` or `false`, default `false`); `true` leaves out the permission check of `search` and `page` pages; it has no effect on `details`.
+
+[cols="1,2,1,2",options="header"]
+|===
+|Type |Key |Default |Meaning
+.3+|`search` |`resource` |resource of the feature |The entity that is searched.
+|`searchRequestName` |`Search<Resource>Request` |Schema name in the API contract.
+|`searchResponseName` |`Search<Resource>Response` |Schema name in the API contract.
+.6+|`details` |`resource` |resource of the feature |The entity that is shown.
+|`getResponseName` |`Get<Resource>Response` |Schema name in the API contract.
+|`editMode` (`true`/`false`) |`false` |Add an edit mode.
+|`updateRequestName` |`Update<Resource>Request` |Schema name, used with `editMode`.
+|`updateResponseName` |`Update<Resource>Response` |Schema name, used with `editMode`.
+|`allowDelete` (`true`/`false`) |`false` |Add a delete button.
+.2+|`page` |`pageName` |none, required |Name of the page, for example `Summary`.
+|`pageTitle` |none, required |Title shown on the page.
+|===
+
+Rules for React:
+
+* A feature can have only one `details` page.
+* A `resource` can have only one `search` page and only one `details` page in the whole app.
+* A `pageName` can be used only once in the whole app.
+
+== Complete example for Angular
+
+[source,yaml]
+----
+version: 1
+app:                      # only for create-workspace; remove it for from-spec
+  flavor: ngrx
+  appPrefix: ""
+  ci: github
+features:
+  - name: order
+    resource: Order
+    pages:
+      - type: search
+      - type: details
+        editMode: true
+        allowDelete: true
+      - type: create-update
+      - type: delete
+  - name: report
+    pages:
+      - type: ngrx-page
+        pageName: Summary
+        pageTitle: Summary
+----
+
+== Complete example for React
+
+[source,yaml]
+----
+version: 1
+app:                      # only for create-workspace; remove it for from-spec
+  flavor: react
+  styles: tailwind
+  stateManagement: zustand
+  aiTool: none
+  ci: github
+features:
+  - name: order
+    resource: Order
+    pages:
+      - type: search
+      - type: details
+        editMode: true
+        allowDelete: true
+      - type: page
+        pageName: Summary
+        pageTitle: Summary
+----
+
+== JSON Schema
+
+Each package ships a JSON Schema of the file: `angular-spec.schema.json` in `@onecx/angular-generator` and `react-spec.schema.json` in `@onecx/react-generator`.
+Editors with the YAML language server use it with this first line in the spec file:
+
+[source,yaml]
+----
+# yaml-language-server: $schema=./node_modules/@onecx/angular-generator/angular-spec.schema.json
+----
+
+The schema does not contain the rules about duplicates, search pages and existing pages; the command checks them.
+
+== After the generation
+
+. Work through the printed `ACTION` places. Each is a comment or a text in a generated file that says what to adapt.
+. Adapt the API contract `src/assets/api/openapi-bff.yaml` to the real data model, then run `npm run apigen`.
+. Check the app: `npm run lint`, `npm run test:ci` and `npm run build`.
+
+== Errors and fixes
+
+Errors about the content start with `<file> is not a valid spec:` and list one mistake per line, with its place in the file, for example `features[0].pages[1]`.
+
+[cols="1,1",options="header"]
+|===
+|Message |Fix
+|`Cannot read the spec file <path>` |Give the right path. `--file` is relative to the root folder of the app, `--spec` to the current folder.
+|`<file> is not valid YAML` |Fix the YAML syntax. A key must not appear twice in one object.
+|`(file): must be an object` |The file is empty or not a mapping. Start it with `version: 1`.
+|`missing required key "<key>"` |Add the key.
+|`unknown key "<key>". Allowed: ...` |Remove the key or use one of the listed keys.
+|`must be an object`, `must be array`, `must be string`, `must be boolean` |Use a value of this type. `boolean` is `true` or `false` without quotes.
+|`version: must be 1` |Set `version: 1`.
+|`must be one of ...` |Use one of the listed values. A page type must exist for the generator that runs.
+|`must not be empty` |Give a text.
+|`"<value>" is invalid. Use ...` |Change the value as the message says.
+|`app.flavor is required. Use one of: ...` |Add `app.flavor` with a listed value.
+|`app: only create-workspace takes this section, remove it` |Delete the `app` section from the file for `from-spec`.
+|`features: nothing to add` |Add at least one feature.
+|`duplicate feature "<name>"` |Write each feature once and put all its pages into it.
+|`same page as features[..].pages[..]` |Remove one of the two pages. They would create the same page.
+|`the page already exists (<folder>)` |Remove the page from the file: the app has it.
+|`create/update of "<Resource>" already exists ...`, `delete of "<Resource>" already exists ...` |Remove the page from the file: the app has it.
+|`feature "<name>" can use "search" only once ...`, `feature "<name>" can use "details" only once ...` |Angular: put the second resource into a feature of its own, or give the `ngrx-page` another `pageName`.
+|`create-update needs a search page for "<Resource>" ...`, `delete needs a search page for "<Resource>" ...` |Add a `search` page with the same `resource` to the feature.
+|`feature "<name>" can have only one details page` |React: put the second resource into a feature of its own.
+|`a search page for "<Resource>" already exists`, `a details page for "<Resource>" already exists`, `a page named "<name>" already exists` |React: if it is the same page, remove it. Only for a different entity or page, use another `resource` or `pageName`.
+|`the name "<name>" is reserved` |Angular: rename the feature.
+|`<folder> exists but is not a feature` |Rename the feature, or remove the folder if it is not needed.
+|`(app): this is not an NgRx app`, `(app): this is not a React app` |Run the generator that fits the app, in its root folder.
+|`With --spec, give only the name: the flavor comes from app.flavor.` |Remove the flavor argument.
+|`--<option> belongs into the app section of the spec.` |Move the option into `app`.
+|`Please provide a file for --spec.` |Give the file: `--spec=onecx.yaml`.
+|===

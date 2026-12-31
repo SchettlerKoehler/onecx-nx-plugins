@@ -2,12 +2,38 @@ import { execFileSync, spawnSync } from 'child_process';
 import { readFileSync, rmSync, writeFileSync } from 'fs';
 import { join } from 'path';
 import {
-  createTestProject,
+  createTestProjectFromSpec,
   projectEnv,
   readResolvedTestProject,
 } from './test-project.utils';
 
 const projectName = 'react-project';
+
+const SPEC = `
+version: 1
+app:
+  flavor: react
+features:
+  - name: book
+    resource: Book
+    pages:
+      - type: search
+      - type: details
+        editMode: true
+        allowDelete: true
+      - type: page
+        pageName: Summary
+        pageTitle: Summary
+`;
+// added to the finished app by the generator itself
+const ADDITION = `
+version: 1
+features:
+  - name: car
+    pages:
+      - type: search
+      - type: details
+`;
 
 describe('react app', () => {
   let projectDirectory: string;
@@ -21,7 +47,18 @@ describe('react app', () => {
   }
 
   beforeAll(() => {
-    projectDirectory = createTestProject('react', projectName);
+    projectDirectory = createTestProjectFromSpec(projectName, SPEC);
+    writeFileSync(join(projectDirectory, 'more.yaml'), ADDITION);
+    execFileSync(
+      'npx',
+      [
+        'nx',
+        'generate',
+        '@onecx/react-generator:from-spec',
+        '--file=more.yaml',
+      ],
+      { cwd: projectDirectory, stdio: 'inherit', env: projectEnv() }
+    );
   }, 900_000);
 
   it('given a generated app, when Nx resolves it, then it has every target with its outputs', () => {
@@ -38,7 +75,7 @@ describe('react app', () => {
     expect(targets.test.outputs).toEqual(['{projectRoot}/reports/coverage']);
   }, 120_000);
 
-  it('given a generated app, when it is built and tested, then both pass', () => {
+  it('given an app with features from spec files, when it is built and tested, then both pass', () => {
     execFileSync('npm', ['run', 'test:ci'], {
       cwd: projectDirectory,
       stdio: 'inherit',

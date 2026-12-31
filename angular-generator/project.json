@@ -44,6 +44,11 @@
             "output": "./src"
           },
           {
+            "input": "./generator-utils/src/lib/spec",
+            "glob": "angular-spec.schema.json",
+            "output": "."
+          },
+          {
             "input": "./angular-generator",
             "glob": "generators.json",
             "output": "."

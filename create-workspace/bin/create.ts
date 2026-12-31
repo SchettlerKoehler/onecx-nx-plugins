@@ -1,3 +1,9 @@
+import {
+  encodeSpec,
+  parseSpec,
+  readSpecFile,
+  SpecApp,
+} from '@onecx/generator-utils/src/lib/spec';
 import { createWorkspace } from 'create-nx-workspace';
 import { execFileSync } from 'child_process';
 import { resolve } from 'path';
@@ -58,7 +64,65 @@ function parsePresetOptions(args: string[]): Record<string, string> {
   return options;
 }
 
+/** Reads `--spec=file` and `--spec file`. */
+function specArgument(args: string[]): string | undefined {
+  const index = args.findIndex((arg) => /^--spec(=|$)/.test(arg));
+  if (index < 0) return undefined;
+
+  const [, ...inline] = args[index].split('=');
+  const value = inline.length ? inline.join('=') : args[index + 1];
+  if (!value || value.startsWith('--')) {
+    throw new Error('Please provide a file for --spec.');
+  }
+  return value;
+}
+
+function assertName(name: string | undefined): asserts name is string {
+  if (!name || name.startsWith('--')) {
+    throw new Error('Please provide a name for the workspace.');
+  }
+}
+
+/** With a spec the name is the only argument besides the general options. */
+function assertSpecUsage(args: string[]): string {
+  const [name, second] = args;
+  assertName(name);
+  if (second && !second.startsWith('--')) {
+    throw new Error(
+      'With --spec, give only the name: the flavor comes from app.flavor.'
+    );
+  }
+  const option = FORWARDED_OPTIONS.find((key) =>
+    args.some((arg) => arg.split('=')[0] === `--${key}`)
+  );
+  if (option) {
+    throw new Error(`--${option} belongs into the app section of the spec.`);
+  }
+  return name;
+}
+
+/** The whole file is checked here, before any folder is created. */
+function readSpecArguments(args: string[], specPath: string) {
+  const name = assertSpecUsage(args);
+  const specFile = resolve(specPath);
+  const content = readSpecFile(specFile);
+  const app = parseSpec(content, specPath, { mode: 'new-app' }).app as SpecApp;
+  return {
+    flavor: app.flavor,
+    name,
+    presetOptions: { specContent: encodeSpec(content) },
+    inCurrentFolder: isCurrentFolderRequested(
+      name,
+      app.directory ? [...args, `--directory=${app.directory}`] : args
+    ),
+    specFile,
+  };
+}
+
 function readArguments(args: string[]) {
+  const specPath = specArgument(args);
+  if (specPath !== undefined) return readSpecArguments(args, specPath);
+
   const [flavor, name] = args;
   if (!flavor) {
     throw new Error('Please provide a flavor for the workspace.');
@@ -78,6 +142,7 @@ function readArguments(args: string[]) {
     name,
     presetOptions: parsePresetOptions(args.slice(2)),
     inCurrentFolder: isCurrentFolderRequested(name, args.slice(2)),
+    specFile: undefined,
   };
 }
 
@@ -85,7 +150,7 @@ function readArguments(args: string[]) {
 async function runPreset(
   request: ReturnType<typeof readArguments>
 ): Promise<string> {
-  const { flavor, name, presetOptions, inCurrentFolder } = request;
+  const { flavor, name, presetOptions, inCurrentFolder, specFile } = request;
   // This assumes the preset package and "create-workspace" are at the same version
   const presetVersion = require('../package.json').version;
 
@@ -108,7 +173,9 @@ async function runPreset(
   process.env['NX_SKIP_FORMAT'] = 'true';
   const generate = () => createWorkspace(preset, workspaceOptions);
 
-  if (inCurrentFolder) return createInCurrentFolder(name, generate);
+  if (inCurrentFolder) {
+    return createInCurrentFolder(name, generate, specFile);
+  }
   return (await generate()).directory;
 }
 
