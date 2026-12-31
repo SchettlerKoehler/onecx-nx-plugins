@@ -11,27 +11,15 @@ const {
 const needsAllTests = (mutant) =>
   isStatic(mutant) || (mutant.static === true && isUndetected(mutant));
 
-/**
- * Runs the static mutants for which `isRelevant` again, with all tests that load their file, and returns the report
- * with the new results. `mutatePlaces` runs Stryker without `--ignoreStatic` on a list of places.
- */
-function judgeStatic(report, isRelevant, mutatePlaces) {
-  const open = allMutants(report).filter(
-    (mutant) => needsAllTests(mutant) && isRelevant(mutant)
-  );
-  if (open.length === 0) {
-    return report;
-  }
+const key = (mutant) => identity(mutant.file, mutant);
+
+// The new results of the open mutants, by their identity.
+function judgedAgain(open, mutatePlaces) {
   const places = [...new Set(open.map((mutant) => place(mutant.file, mutant)))];
   const judged = new Map(
-    allMutants(mutatePlaces(places)).map((mutant) => [
-      identity(mutant.file, mutant),
-      mutant,
-    ])
+    allMutants(mutatePlaces(places)).map((mutant) => [key(mutant), mutant])
   );
-  const missing = open.find(
-    (mutant) => !judged.has(identity(mutant.file, mutant))
-  );
+  const missing = open.find((mutant) => !judged.has(key(mutant)));
   if (missing) {
     throw new Error(
       `Stryker did not judge the static mutant at ${place(
@@ -40,16 +28,30 @@ function judgeStatic(report, isRelevant, mutatePlaces) {
       )}`
     );
   }
-  const isOpen = new Set(open.map((mutant) => identity(mutant.file, mutant)));
-  const withResult = (file) => (mutant) => {
-    const key = identity(file, mutant);
-    return isOpen.has(key) ? judged.get(key) : mutant;
-  };
+  return new Map(open.map((mutant) => [key(mutant), judged.get(key(mutant))]));
+}
+
+function withResults(report, results) {
+  const withResult = (file) => (mutant) =>
+    results.get(identity(file, mutant)) ?? mutant;
   const files = Object.entries(report.files).map(([file, content]) => [
     file,
     { ...content, mutants: content.mutants.map(withResult(file)) },
   ]);
   return { ...report, files: Object.fromEntries(files) };
+}
+
+/**
+ * Runs the static mutants for which `isRelevant` again, with all tests that load their file, and returns the report
+ * with the new results. `mutatePlaces` runs Stryker without `--ignoreStatic` on a list of places.
+ */
+function judgeStatic(report, isRelevant, mutatePlaces) {
+  const open = allMutants(report).filter(
+    (mutant) => needsAllTests(mutant) && isRelevant(mutant)
+  );
+  return open.length === 0
+    ? report
+    : withResults(report, judgedAgain(open, mutatePlaces));
 }
 
 module.exports = { judgeStatic };

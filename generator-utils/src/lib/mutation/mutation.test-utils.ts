@@ -88,3 +88,42 @@ export const mutant = (status: string, line: number, extra: object = {}) => ({
   location: { start: { line, column: 1 }, end: { line, column: 7 } },
   ...extra,
 });
+
+const { parseLines } = tool<{ parseLines(diff: string): object }>(
+  'mutation-changes'
+);
+export const { check } = tool<{
+  check(options: object): { failed: boolean; text: string };
+}>('mutation-gate');
+
+export const FILE = 'src/a.ts';
+export const SOURCE = ['first()', 'second()', 'third()', 'fourth()'].join('\n');
+
+export const report = (...mutants: object[]) => ({
+  files: { [FILE]: { source: SOURCE, mutants } },
+});
+
+export const UNCHANGED_TESTS = {
+  sources: [{ file: FILE, before: FILE, testsChanged: false }],
+  unmatched: [],
+  notMutated: [],
+};
+export const CHANGED_TESTS = {
+  ...UNCHANGED_TESTS,
+  sources: [{ file: FILE, before: FILE, testsChanged: true }],
+};
+export const unexpected = () => {
+  throw new Error('this run must not happen');
+};
+
+export const options = (overrides: object) => ({
+  plan: UNCHANGED_TESTS,
+  entries: [],
+  // Line 2 is new, so lines 3 and 4 were lines 2 and 3.
+  linesOf: () => parseLines('@@ -1,0 +2 @@\n+second()\n'),
+  mutatePlaces: unexpected,
+  mutateBase: unexpected,
+  ...overrides,
+});
+export const checked = (...mutants: object[]) =>
+  check(options({ mutateFiles: () => report(...mutants) }));

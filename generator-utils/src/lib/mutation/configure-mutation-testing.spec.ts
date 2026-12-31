@@ -3,7 +3,10 @@ import { readJson, Tree } from '@nx/devkit';
 import { createTreeWithEmptyWorkspace } from '@nx/devkit/testing';
 import { execFileSync } from 'child_process';
 
-import { configureMutationTesting } from './configure-mutation-testing';
+import {
+  configureMutationTesting,
+  configureMutationTestingAndCi,
+} from './configure-mutation-testing';
 import { temporaryDirectory, write } from './mutation.test-utils';
 
 const read = (tree: Tree, path: string) => tree.read(path, 'utf8') as string;
@@ -51,38 +54,47 @@ describe('configureMutationTesting', () => {
     expect(read(tree, 'README.md')).toMatch(/^## Mutation testing/);
   });
 
-  it.each([
-    [
-      'react',
-      'vite.config.ts',
-      'src/mutation-anchor.test.ts',
-      [
-        'src/**/*.{ts,tsx}',
-        '!src/**/*{.test,.spec,.d}.{ts,tsx}',
-        '!src/main.tsx',
-        '!src/bootstrap.ts',
-        '!src/setupTests.ts',
-        '!src/api/generated/**',
-      ],
+  it('given a CI provider, when configured with the CI, then the pipeline runs the mutation tests', () => {
+    configureMutationTestingAndCi(tree, {
+      provider: 'github',
+      framework: 'react',
+    });
+
+    expect(tree.exists('.github/workflows/mutation-pr.yml')).toBe(true);
+  });
+
+  const REACT_APPLICATION = {
+    framework: 'react' as const,
+    vitestConfig: 'vite.config.ts',
+    anchorTest: 'src/mutation-anchor.test.ts',
+    mutate: [
+      'src/**/*.{ts,tsx}',
+      '!src/**/*{.test,.spec,.d}.{ts,tsx}',
+      '!src/main.tsx',
+      '!src/bootstrap.ts',
+      '!src/setupTests.ts',
+      '!src/api/generated/**',
     ],
-    [
-      'angular',
-      'vitest.config.mts',
-      'src/mutation-anchor.spec.ts',
-      [
-        'src/**/*.ts',
-        '!src/**/*{.spec,.harness,.test-*,-test-*,.d}.ts',
-        '!src/main.ts',
-        '!src/bootstrap.ts',
-        '!src/test-setup.ts',
-        '!src/environments/environment.prod.ts',
-        '!src/app/shared/generated/**',
-        '!src/app/testing/**',
-      ],
+  };
+  const ANGULAR_APPLICATION = {
+    framework: 'angular' as const,
+    vitestConfig: 'vitest.config.mts',
+    anchorTest: 'src/mutation-anchor.spec.ts',
+    mutate: [
+      'src/**/*.ts',
+      '!src/**/*{.spec,.harness,.test-*,-test-*,.d}.ts',
+      '!src/main.ts',
+      '!src/bootstrap.ts',
+      '!src/test-setup.ts',
+      '!src/environments/environment.prod.ts',
+      '!src/app/shared/generated/**',
+      '!src/app/testing/**',
     ],
-  ] as const)(
-    'given a %s application, when Stryker loads its configuration, then only hand-written sources are mutated',
-    (framework, vitestConfig, anchorTest, mutate) => {
+  };
+
+  it.each([REACT_APPLICATION, ANGULAR_APPLICATION])(
+    'given a $framework application, when Stryker loads its configuration, then only hand-written sources are mutated',
+    ({ framework, vitestConfig, anchorTest, mutate }) => {
       configureMutationTesting(tree, framework);
       const files = ['stryker.config.mjs', 'tools/mutation-scope.cjs'];
       const project = temporaryDirectory();

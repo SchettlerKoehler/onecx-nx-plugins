@@ -56,14 +56,15 @@ function run({ directory, covered }, targets, options = []) {
   if (status !== 0) {
     throw new Error(`Stryker failed for ${targets}, see its output above`);
   }
-  const report = readReport(directory, mutated, covered);
+  return onlyTargets(readReport(directory, mutated, covered), targets);
+}
+
+function onlyTargets(report, targets) {
   const files = targets.map((target) => target.split(':')[0]);
-  return {
-    ...report,
-    files: Object.fromEntries(
-      Object.entries(report.files).filter(([file]) => files.includes(file))
-    ),
-  };
+  const wanted = Object.entries(report.files).filter(([file]) =>
+    files.includes(file)
+  );
+  return { ...report, files: Object.fromEntries(wanted) };
 }
 
 // Stryker and specs that load styles need a real `node_modules` directory: Stryker does not follow a linked one.

@@ -23,6 +23,17 @@ const isStatic = (mutant) =>
   mutant.static === true &&
   mutant.coveredBy !== undefined;
 
+const staticNote = (ignored) =>
+  ignored > 0
+    ? [
+        `Static mutants on unchanged lines ignored: ${ignored}. The nightly run tests them.`,
+        '',
+      ]
+    : [];
+
+const markdown = (lines) =>
+  `${['## Mutation testing', '', ...lines].join('\n')}\n`;
+
 function mutationSummary(report) {
   const mutants = allMutants(report);
   const detected = mutants.filter(({ status }) =>
@@ -30,33 +41,14 @@ function mutationSummary(report) {
   ).length;
   const undetected = mutants.filter(isUndetected);
   const valid = detected + undetected.length;
-  const ignored = mutants.filter(isStatic).length;
-  const notes =
-    ignored > 0
-      ? [
-          `Static mutants on unchanged lines ignored: ${ignored}. The nightly run tests them.`,
-          '',
-        ]
-      : [];
+  const notes = staticNote(mutants.filter(isStatic).length);
   if (valid === 0) {
-    return `${[
-      '## Mutation testing',
-      '',
-      'No mutants to test.',
-      ...notes.slice(0, 1),
-    ].join('\n')}\n`;
+    return markdown(['No mutants to test.', ...notes.slice(0, 1)]);
   }
   const score = `Score: **${((100 * detected) / valid).toFixed(
     1
   )} %** (${detected} of ${valid} mutants detected)`;
-  return `${[
-    '## Mutation testing',
-    '',
-    score,
-    '',
-    ...notes,
-    ...undetected.map(describe),
-  ].join('\n')}\n`;
+  return markdown([score, '', ...notes, ...undetected.map(describe)]);
 }
 
 module.exports = {

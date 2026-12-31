@@ -6,6 +6,7 @@ import {
 } from '@nx/devkit';
 import { readFileSync } from 'fs';
 import { join } from 'path';
+import { CiOptions, configureCi } from '../ci/configure-ci';
 
 /**
  * The frameworks whose applications can be mutation tested: their tests run
@@ -57,4 +58,13 @@ export function configureMutationTesting(
   });
   ignoreTempDirectory(tree);
   addReadmeSection(tree);
+}
+
+/** Sets up mutation testing in a new application, then its CI, which runs it. */
+export function configureMutationTestingAndCi(
+  tree: Tree,
+  options: CiOptions
+): void {
+  configureMutationTesting(tree, options.framework);
+  configureCi(tree, options);
 }

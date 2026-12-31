@@ -74,54 +74,57 @@ const section = (title, lines) =>
 
 const files = (paths) => paths.map((path) => `- ${path}`);
 
+// The sections that fail the check, each with a title and one line per finding.
+const blocking = ({ aware = [], hidden = [], changed = [], weakened = [] }) => [
+  [
+    'Remove the names of Stryker from these files. They let a test detect the mutation run:',
+    files(aware),
+  ],
+  [
+    'No test notices these mutants on lines this pull request adds or changes:',
+    changed.map(listed),
+  ],
+  [
+    'The tests noticed these mutants before this pull request changed the tests, and do not any more:',
+    weakened.map(listed),
+  ],
+  [
+    'A Stryker comment or setting hides these mutants. Remove it:',
+    hidden.map(listed),
+  ],
+];
+
+const unusedEntry = ({ file, mutator, original, mutated }) =>
+  `- ${file} ${mutator}: \`${original}\` became \`${mutated}\``;
+
+const informing = ({ accepted = [], unused = [], unmatched, notMutated }) => [
+  ['Accepted in tools/mutation-accepted.json:', accepted.map(listed)],
+  [
+    'Entries of tools/mutation-accepted.json that match no undetected mutant. A person should remove them:',
+    unused.map(unusedEntry),
+  ],
+  [
+    'Changed test files without a source of that name, not checked:',
+    files(unmatched),
+  ],
+  ['Changed files this check cannot judge:', files(notMutated)],
+];
+
 /** The result of the check, as a flag and as Markdown. */
-function verdict({ unmatched, notMutated, aware = [], ...mutants }) {
-  const {
-    hidden = [],
-    changed = [],
-    weakened = [],
-    accepted = [],
-    unused = [],
-  } = mutants;
-  const failed =
-    aware.length + hidden.length + changed.length + weakened.length > 0;
-  const lines = [
-    `## Mutation check: ${failed ? 'failed' : 'passed'}`,
-    '',
-    ...section(
-      'Remove the names of Stryker from these files. They let a test detect the mutation run:',
-      files(aware)
-    ),
-    ...section(
-      'No test notices these mutants on lines this pull request adds or changes:',
-      changed.map(listed)
-    ),
-    ...section(
-      'The tests noticed these mutants before this pull request changed the tests, and do not any more:',
-      weakened.map(listed)
-    ),
-    ...section(
-      'A Stryker comment or setting hides these mutants. Remove it:',
-      hidden.map(listed)
-    ),
-    ...section(
-      'Accepted in tools/mutation-accepted.json:',
-      accepted.map(listed)
-    ),
-    ...section(
-      'Entries of tools/mutation-accepted.json that match no undetected mutant. A person should remove them:',
-      unused.map(
-        ({ file, mutator, original, mutated }) =>
-          `- ${file} ${mutator}: \`${original}\` became \`${mutated}\``
-      )
-    ),
-    ...section(
-      'Changed test files without a source of that name, not checked:',
-      files(unmatched)
-    ),
-    ...section('Changed files this check cannot judge:', files(notMutated)),
-  ];
-  return { failed, text: lines.join('\n') };
+function verdict(findings) {
+  const failing = blocking(findings);
+  const failed = failing.some(([, lines]) => lines.length > 0);
+  const sections = [...failing, ...informing(findings)].flatMap(
+    ([title, lines]) => section(title, lines)
+  );
+  return {
+    failed,
+    text: [
+      `## Mutation check: ${failed ? 'failed' : 'passed'}`,
+      '',
+      ...sections,
+    ].join('\n'),
+  };
 }
 
 module.exports = { newlyUndetected, sortMutants, verdict };

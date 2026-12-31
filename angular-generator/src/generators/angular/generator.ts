@@ -22,8 +22,7 @@ import processParams, { GeneratorParameter } from '../shared/parameters.utils';
 import {
   configurePreCommit,
   configureQualityChecks,
-  configureCi,
-  configureMutationTesting,
+  configureMutationTestingAndCi,
   parseCiProvider,
   applicationNames,
 } from '@onecx/generator-utils';
@@ -134,9 +133,7 @@ export async function angularGenerator(
   );
 
   addGeneratorDependencies(tree, options);
-  // before the CI, which adds the jobs that run the mutation tests
-  configureMutationTesting(tree, 'angular');
-  configureCi(tree, { provider: options.ci, framework: 'angular' });
+  configureMutationTestingAndCi(tree, { provider: options.ci, framework: 'angular' });
 
   pinEslint(tree);
 

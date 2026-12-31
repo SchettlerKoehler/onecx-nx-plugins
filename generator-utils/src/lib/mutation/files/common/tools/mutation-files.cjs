@@ -74,32 +74,43 @@ function existedBefore(changes, exists) {
 // The sources each changed test file tests. A test that existed in the merge base is also matched with the sources of
 // that time: they may have moved, or a new source may have a name that fits the test better.
 function changedTests(changes, exists, kinds) {
-  const { isSource, isTest } = kinds;
-  const existed = existedBefore(changes, exists);
+  const { isTest } = kinds;
   const moved = new Map(
     changes
       .filter(({ before }) => before)
       .map(({ before, after }) => [before, after])
   );
-  const nowAt = (source) => (moved.has(source) ? moved.get(source) : source);
+  const lookup = {
+    exists,
+    existed: existedBefore(changes, exists),
+    moved,
+    kinds,
+  };
   return changes
     .filter(({ before, after }) =>
       [before, after].some((file) => file && isTest(file))
     )
-    .map(({ before, after }) => {
-      const tests = [...new Set([before, after])].filter(
-        (file) => file && isTest(file)
-      );
-      const former =
-        before && isTest(before)
-          ? nowAt(testedSource(before, existed, kinds))
-          : undefined;
-      const sources = [
-        former,
-        ...tests.map((test) => testedSource(test, exists, kinds)),
-      ].filter((file) => file && isSource(file));
-      return { test: after ?? before, existed: Boolean(before), sources };
-    });
+    .map((change) => ({
+      test: change.after ?? change.before,
+      existed: Boolean(change.before),
+      sources: sourcesOfTest(change, lookup),
+    }));
+}
+
+function sourcesOfTest({ before, after }, { exists, existed, moved, kinds }) {
+  const { isSource, isTest } = kinds;
+  const nowAt = (source) => (moved.has(source) ? moved.get(source) : source);
+  const tests = [...new Set([before, after])].filter(
+    (file) => file && isTest(file)
+  );
+  const former =
+    before && isTest(before)
+      ? nowAt(testedSource(before, existed, kinds))
+      : undefined;
+  return [
+    former,
+    ...tests.map((test) => testedSource(test, exists, kinds)),
+  ].filter((file) => file && isSource(file));
 }
 
 /**
@@ -111,19 +122,9 @@ function mutationPlan(changes, exists, scope) {
   const kinds = classify(scope);
   const changed = changedSources(changes, kinds);
   const tests = changedTests(changes, exists, kinds);
-  const weakened = new Set(
-    tests.filter(({ existed }) => existed).flatMap(({ sources }) => sources)
-  );
-  const files = [
-    ...new Set([...changed.keys(), ...tests.flatMap(({ sources }) => sources)]),
-  ].sort();
   const paths = changes.map(({ before, after }) => after ?? before);
   return {
-    sources: files.map((file) => ({
-      file,
-      before: changed.has(file) ? changed.get(file) : file,
-      testsChanged: weakened.has(file),
-    })),
+    sources: plannedSources(changed, tests),
     unmatched: tests
       .filter(({ sources }) => sources.length === 0)
       .map(({ test }) => test),
@@ -132,6 +133,20 @@ function mutationPlan(changes, exists, scope) {
         file.startsWith('src/') && !kinds.isTest(file) && !kinds.isSource(file)
     ),
   };
+}
+
+function plannedSources(changed, tests) {
+  const weakened = new Set(
+    tests.filter(({ existed }) => existed).flatMap(({ sources }) => sources)
+  );
+  const files = [
+    ...new Set([...changed.keys(), ...tests.flatMap(({ sources }) => sources)]),
+  ].sort();
+  return files.map((file) => ({
+    file,
+    before: changed.has(file) ? changed.get(file) : file,
+    testsChanged: weakened.has(file),
+  }));
 }
 
 /** The changed files under `src/` that contain a name of Stryker. `read` returns the content of a file. */
