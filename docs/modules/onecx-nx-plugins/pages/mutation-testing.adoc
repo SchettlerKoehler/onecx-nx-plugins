@@ -35,6 +35,7 @@ It fails if:
 * a `// Stryker disable` comment or a setting hides a mutant.
 
 Mutants on other lines are listed and do not fail it, so existing gaps do not block a change.
+
 == Survivors in generated code
 
 The code that the generators write has such gaps: mutants that no test notices, although its coverage is 100%.
