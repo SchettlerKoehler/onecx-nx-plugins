@@ -36,7 +36,17 @@ function readReport(directory, mutated, covered) {
   return report;
 }
 
-// The targets are files, or places in files: `a.ts:1:0-2:5`. The report is about their files.
+function runStryker(directory, command, targets) {
+  const options = { cwd: directory, stdio: 'inherit' };
+  const { status, signal } = spawnSync(process.execPath, command, options);
+  if (status !== 0) {
+    const end = signal ? `signal ${signal}` : `exit code ${status}`;
+    throw new Error(
+      `Stryker failed for ${targets} (${end}), see its output above`
+    );
+  }
+}
+
 function run({ directory, covered }, targets, options = []) {
   rmSync(join(directory, REPORT), { force: true });
   const mutated = [...new Set([...targets, covered])];
@@ -49,13 +59,7 @@ function run({ directory, covered }, targets, options = []) {
     mutated.join(','),
     ...options,
   ];
-  const { status } = spawnSync(process.execPath, command, {
-    cwd: directory,
-    stdio: 'inherit',
-  });
-  if (status !== 0) {
-    throw new Error(`Stryker failed for ${targets}, see its output above`);
-  }
+  runStryker(directory, command, targets);
   return onlyTargets(readReport(directory, mutated, covered), targets);
 }
 

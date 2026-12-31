@@ -70,7 +70,15 @@ describe('running Stryker', () => {
   it('given a crash after the report, when running, then it fails', () => {
     stryker(`${writes(report('a.ts'))}; process.exit(1)`);
 
-    expect(() => mutateFiles('.', ['a.ts'])).toThrow('Stryker failed for a.ts');
+    expect(() => mutateFiles('.', ['a.ts'])).toThrow(
+      'Stryker failed for a.ts (exit code 1)'
+    );
+  });
+
+  it('given a killed run, when running, then the error names the signal', () => {
+    stryker("process.kill(process.pid, 'SIGKILL')");
+
+    expect(() => mutateFiles('.', ['a.ts'])).toThrow('(signal SIGKILL)');
   });
 
   it('given only the report of an earlier run, when running, then it fails', () => {
