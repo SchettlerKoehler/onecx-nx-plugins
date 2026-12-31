@@ -213,12 +213,9 @@ export class <%= resourceClassName %>DetailsEffects {
     () => {
       return this.actions$.pipe(
         tap((action) => {
-          const e = this.errorMessages.find(
-            (e) => e.action.type === action.type
-          );
-          if (e) {
-            this.messageService.error({ summaryKey: e.key });
-          }
+          this.errorMessages
+            .filter((e) => e.action.type === action.type)
+            .forEach((e) => this.messageService.error({ summaryKey: e.key }));
         })
       );
     },

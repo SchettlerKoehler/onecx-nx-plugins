@@ -1,0 +1,105 @@
+import { BreadcrumbService } from '@onecx/angular-accelerator';
+import { OpenngIcons } from '@openng/optimus-ui/api';
+import { mockWindowEvents } from '../../../testing/window-message.mock';
+import { baseDetailsViewModel, setupDetailsComponent } from './<%= resourceFileName %>-details.component-test-setup';
+<% if(editMode){ %>import { select<%= resourceClassName %>DetailsViewModel } from './<%= resourceFileName %>-details.selectors';
+<% } %>
+let context: Awaited<ReturnType<typeof setupDetailsComponent>>;
+let restoreWindowEvents: () => void;
+beforeAll(() => { restoreWindowEvents = mockWindowEvents(() => <%= mockApi %>.fn()); });
+afterAll(() => { restoreWindowEvents(); });
+beforeEach(async () => {
+  context = await setupDetailsComponent({
+    de: require('../../../../assets/i18n/de.json'),
+    en: require('../../../../assets/i18n/en.json'),
+  });
+});
+
+const action = (name: string, shown: object) => expect.objectContaining({
+  titleKey: `<%= resourceConstantName %>_DETAILS.GENERAL.${name}`,
+  show: 'always',
+  ...shown,
+});
+const labelled = (name: string, shown: object) =>
+  action(name, { labelKey: `<%= resourceConstantName %>_DETAILS.GENERAL.${name}`, ...shown });
+
+it('given the details page, when its actions are built, then each one is described', () => {
+<%_ if(editMode){ _%>
+  context.store.overrideSelector(select<%= resourceClassName %>DetailsViewModel, { ...baseDetailsViewModel, editMode: false });
+  context.store.refreshState();
+
+<%_ } _%>
+  const actions = context.component.headerActions();
+
+  expect(actions).toEqual([
+    labelled('BACK', { permission: '<%= resourceConstantName %>#BACK', disabled: !baseDetailsViewModel.backNavigationPossible<% if(editMode){ %>, showCondition: true<% } %> }),
+<%_ if(editMode){ _%>
+    labelled('EDIT', { icon: OpenngIcons.PENCIL, conditional: true, showCondition: true }),
+    labelled('CANCEL', { icon: OpenngIcons.TIMES, conditional: true, showCondition: false }),
+    labelled('SAVE', { icon: OpenngIcons.SAVE, conditional: true, showCondition: false }),
+<%_ } _%>
+<%_ if(allowDelete){ _%>
+    labelled('DELETE', { icon: OpenngIcons.TRASH<% if(editMode){ %>, conditional: true, showCondition: true<% } %> }),
+<%_ } _%>
+    action('MORE', { icon: OpenngIcons.ELLIPSIS_V }),
+  ]);
+});
+
+it('given the page, when it initializes, then the breadcrumb leads back to the search', () => {
+  const breadcrumbService = context.fixture.debugElement.injector.get(BreadcrumbService);
+  const setItems = <%= mockApi %>.spyOn(breadcrumbService, 'setItems');
+
+  context.component.ngOnInit();
+
+  expect(setItems).toHaveBeenCalledWith([{
+    titleKey: '<%= resourceConstantName %>_DETAILS.BREADCRUMB',
+    labelKey: '<%= resourceConstantName %>_DETAILS.BREADCRUMB',
+    routerLink: '/<%= resourceFileName %>',
+  }]);
+});
+<%_ if(editMode){ _%>
+
+function showDetails(editMode: boolean, id: string) {
+  context.store.overrideSelector(select<%= resourceClassName %>DetailsViewModel, {
+    ...baseDetailsViewModel,
+    editMode,
+    details: { id },
+  });
+  context.store.refreshState();
+  context.fixture.detectChanges();
+}
+
+it('given edit mode, when the page renders, then the form accepts input', () => {
+  const form = context.component.formGroup;
+
+  expect(form.enabled).toBe(true);
+});
+
+it('given edit mode, when the id is longer than allowed, then the form is invalid', () => {
+  const form = context.component.formGroup;
+
+  form.setValue({ id: 'x'.repeat(256) });
+
+  expect(form.valid).toBe(false);
+});
+
+it('given typed changes, when the details change while editing, then the changes are kept', () => {
+  const form = context.component.formGroup;
+  form.setValue({ id: 'typed' });
+
+  showDetails(true, 'loaded');
+
+  expect(form.value).toEqual({ id: 'typed' });
+});
+
+it('given typed changes, when editing ends, then the form shows the stored details unchanged', () => {
+  const form = context.component.formGroup;
+  form.setValue({ id: 'typed' });
+  form.markAsDirty();
+
+  showDetails(false, 'loaded');
+
+  expect(form.pristine).toBe(true);
+  expect(form.getRawValue()).toEqual({ id: 'loaded' });
+});
+<%_ } _%>
