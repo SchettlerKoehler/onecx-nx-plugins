@@ -4,6 +4,7 @@ import {
   Tree,
   updateJson,
 } from '@nx/devkit';
+import { readFileSync } from 'fs';
 import { join } from 'path';
 
 /**
@@ -11,7 +12,7 @@ import { join } from 'path';
  * with Vitest and `files/<framework>/tools/mutation-scope.cjs` tells what to
  * mutate.
  */
-export type MutationFramework = 'react';
+export type MutationFramework = 'angular' | 'react';
 
 const DEV_DEPENDENCIES = {
   '@stryker-mutator/core': '^10.2.0',
@@ -30,9 +31,16 @@ function ignoreTempDirectory(tree: Tree): void {
   }
 }
 
+function addReadmeSection(tree: Tree): void {
+  const section = readFileSync(join(__dirname, 'readme.md'), 'utf8');
+  const readme = tree.read('README.md', 'utf8') ?? '';
+  tree.write('README.md', `${readme.trimEnd()}\n\n${section}`.trimStart());
+}
+
 /**
  * Adds mutation testing with Stryker to a new application: the `test:mutation`
- * script and the tools that check the changes of a branch.
+ * script, the tools that check the changes of a branch and a section in the
+ * README.
  * Call it before `configureCi`, which then adds the CI jobs.
  */
 export function configureMutationTesting(
@@ -48,4 +56,5 @@ export function configureMutationTesting(
     return pkg;
   });
   ignoreTempDirectory(tree);
+  addReadmeSection(tree);
 }

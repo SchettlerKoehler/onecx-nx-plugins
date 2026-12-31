@@ -40,9 +40,9 @@ npx @onecx/create-workspace ngrx orders --ci=github
 npx @onecx/create-workspace react orders --ci=gitlab
 ```
 
-New React applications also get mutation testing with Stryker (`npm run test:mutation`),
+New applications also get mutation testing with Stryker (`npm run test:mutation`),
 and with `--ci` the jobs that run it, see the
-[mutation testing guide](docs/modules/onecx-nx-plugins/pages/react/mutation-testing.adoc).
+[mutation testing guide](docs/modules/onecx-nx-plugins/pages/mutation-testing.adoc).
 
 The shared implementation is in `generator-utils/src/lib/ci`. See the
 [CI guide](docs/modules/onecx-nx-plugins/pages/continuous-integration.adoc).
@@ -65,14 +65,15 @@ Angular and React generator repository tests and lint use Nx inference plugins.
 Test targets enable Node's VM modules for Nx's dynamic imports; run them through
 `nx test`.
 Nx 24 no longer exports `@nx/jest:jest` or `@nx/eslint:lint`. The plugins in
-`nx.json` infer their CLI targets from Jest and flat ESLint configurations,
+`nx.json` infer their CLI targets from test and flat ESLint configurations
+(Vitest in generated apps, Jest in this repository),
 so a missing executor entry in `project.json` does not remove the target.
 Use `nx show project <project> --json` to inspect its effective targets.
 Flat `eslint.config.mjs` files replace the migrated `.eslintrc.json` files;
 the root legacy configuration remains for the release tooling.
 Generated Angular apps retain ESLint 9 and its matching `@eslint/js` version,
 even when the bootstrap installs ESLint 10, to support their lint plugins.
-Angular app and Jest compilation use bundler resolution without isolated modules
+Angular app and test compilation use bundler resolution without isolated modules
 so OneCX's ambient const enums are inlined. Angular Stylelint accepts the
 `::ng-deep` selectors emitted by the search-page generator.
 

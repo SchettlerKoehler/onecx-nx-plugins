@@ -16,15 +16,6 @@ export function addBaseToPackageJson(
   });
 }
 
-export function addExtensionsToPackageJson(tree: Tree) {
-  updateJson(tree, 'package.json', (pkgJson) => {
-    pkgJson.jestSonar = {
-      reportPath: 'reports',
-    };
-    return pkgJson;
-  });
-}
-
 export function addScriptsToPackageJson(tree: Tree) {
   updateJson(tree, 'package.json', (pkgJson) => {
     pkgJson.scripts = { ...pkgJson.scripts };
@@ -40,7 +31,9 @@ export function addScriptsToPackageJson(tree: Tree) {
     pkgJson.scripts['lint:fix'] = 'nx lint --fix';
     pkgJson.scripts['sonar:scan'] = 'sonar-scanner';
     pkgJson.scripts['test'] = 'nx test';
-    pkgJson.scripts['test:ci'] = 'nx test --watch=false --coverage';
+    // Vitest does not type-check the specs, so tsc does it first.
+    pkgJson.scripts['test:ci'] =
+      'tsc -p tsconfig.spec.json --noEmit && nx test --watch=false --coverage';
     return pkgJson;
   });
 }

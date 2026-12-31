@@ -1,12 +1,17 @@
+ifdef::env-site[]
+include::partial$_attributes.adoc[]
+endif::[]
+:idprefix:
+:idseparator: -
+
 = Mutation Testing
 
-A new React application is set up for mutation testing with https://stryker-mutator.io[Stryker].
+New applications of all flavors (`angular`, `ngrx`, `standalone-ngrx` and `react`) are set up for mutation testing with https://stryker-mutator.io[Stryker].
 Stryker changes the sources in small ways ("mutants") and runs the tests against each change.
 A mutant that no test notices points at a missing or weak assertion, also when the coverage is 100%.
 
-Only the app generator sets this up, with every value of `ci`.
-The React feature and page generators do not change an existing application's setup.
-Angular applications do not get mutation testing yet.
+Only the app generators set this up, with every value of `ci`.
+The feature and page generators do not change an existing application's setup.
 
 == Commands
 
@@ -36,7 +41,7 @@ Add the missing assertions in the same change.
 
 == In CI
 
-See xref:../continuous-integration.adoc[Continuous Integration] for the jobs of `ci=github` and `ci=gitlab`.
+See xref:./continuous-integration.adoc[Continuous Integration] for the jobs of `ci=github` and `ci=gitlab`.
 No secrets are needed.
 With `ci=none` the script and the tools are there to run locally.
 
@@ -46,7 +51,14 @@ Split a change that needs longer.
 
 == What is mutated
 
-`tools/mutation-scope.cjs` lists it: every `.ts` and `.tsx` file under `src`, except tests, type declarations, the generated API client, `src/main.tsx`, `src/bootstrap.ts` and `src/setupTests.ts`.
+`tools/mutation-scope.cjs` lists it:
+
+[cols="1,3",options="header"]
+|===
+|Application |Mutated
+|Angular |Every `.ts` file under `src`, except specs, test support (harnesses, `*.test-*.ts`, `*-test-*.ts`, `src/app/testing`, `src/test-setup.ts`), type declarations, the generated API client, `src/main.ts`, `src/bootstrap.ts` and `src/environments/environment.prod.ts`. Templates are not mutated.
+|React |Every `.ts` and `.tsx` file under `src`, except tests, type declarations, the generated API client, `src/main.tsx`, `src/bootstrap.ts` and `src/setupTests.ts`.
+|===
 
 `src/mutation-anchor.ts` and its test must stay.
 The gate needs one tested source that it can always mutate, else Stryker has no coverage data for changes that no test loads.

@@ -4,7 +4,7 @@ import { AppModule } from './app.module';
 
 describe('AppModule', () => {
   it('given the application, when it bootstraps, then the root component is started', () => {
-    const appRef = { bootstrap: jest.fn() };
+    const appRef = { bootstrap: vi.fn() };
 
     new AppModule().ngDoBootstrap(appRef as unknown as ApplicationRef);
 

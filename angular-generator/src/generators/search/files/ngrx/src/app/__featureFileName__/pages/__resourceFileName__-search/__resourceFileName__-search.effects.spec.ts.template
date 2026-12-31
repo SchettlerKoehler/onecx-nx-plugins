@@ -15,44 +15,44 @@ describe('syncParamsToUrl$', () => {
     context.store.refreshState();
   });
 
-  it('given changed criteria, when searching, then the URL is updated', (done) => {
-    const navigateSpy = jest.spyOn(context.router, 'navigate');
+  it('given changed criteria, when searching, then the URL is updated', () => new Promise<void>((done) => {
+    const navigateSpy = <%= mockApi %>.spyOn(context.router, 'navigate');
     context.route.queryParams = of({ different: 'yes' });
     context.effects.syncParamsToUrl$.pipe(take(1)).subscribe(() => {
       expect(navigateSpy).toHaveBeenCalled();
       done();
     });
     context.actions$.next(<%= resourcePropertyName %>SearchActions.searchButtonClicked({ searchCriteria: mockCriteria }));
-  });
+  }));
 
-  it('given unchanged criteria, when searching, then the URL is kept', (done) => {
-    const navigateSpy = jest.spyOn(context.router, 'navigate');
+  it('given unchanged criteria, when searching, then the URL is kept', () => new Promise<void>((done) => {
+    const navigateSpy = <%= mockApi %>.spyOn(context.router, 'navigate');
     context.route.queryParams = of(mockCriteria);
     context.effects.syncParamsToUrl$.pipe(take(1)).subscribe(() => {
       expect(navigateSpy).not.toHaveBeenCalled();
       done();
     });
     context.actions$.next(<%= resourcePropertyName %>SearchActions.searchButtonClicked({ searchCriteria: mockCriteria }));
-  });
+  }));
 
-  it('given other query params, when the search is reset, then the URL is updated', (done) => {
-    const navigateSpy = jest.spyOn(context.router, 'navigate');
+  it('given other query params, when the search is reset, then the URL is updated', () => new Promise<void>((done) => {
+    const navigateSpy = <%= mockApi %>.spyOn(context.router, 'navigate');
     context.route.queryParams = of({ something: 'else' });
     context.effects.syncParamsToUrl$.pipe(take(1)).subscribe(() => {
       expect(navigateSpy).toHaveBeenCalled();
       done();
     });
     context.actions$.next(<%= resourcePropertyName %>SearchActions.resetButtonClicked());
-  });
+  }));
 });
 
-it('given the search effects, when loading results fails, then an error message is shown', (done) => {
+it('given the search effects, when loading results fails, then an error message is shown', () => new Promise<void>((done) => {
   context.effects.displayError$.pipe(take(1)).subscribe(() => {
     expect(context.message.error).toHaveBeenCalled();
     done();
   });
   context.actions$.next(<%= resourcePropertyName %>SearchActions.<%= resourcePropertyName %>SearchResultsLoadingFailed({ error: 'Test error' }));
-});
+}));
 
 it('given the search effects, when an action without an error message happens, then no message is shown', () => {
   context.effects.displayError$.subscribe();

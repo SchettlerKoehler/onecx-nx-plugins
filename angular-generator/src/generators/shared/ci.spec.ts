@@ -48,6 +48,11 @@ describe.each(['angular', 'ngrx', 'standalone-ngrx'])(
       expect(tree.read('README.md', 'utf8') ?? '').not.toContain(
         'Continuous integration'
       );
+      expect(missingScripts(tree, ['test:mutation'])).toEqual([]);
+      expect(read(tree, 'tools/mutation-scope.cjs')).toContain(
+        "VITEST_CONFIG: 'vitest.config.mts'"
+      );
+      expect(tree.exists('src/mutation-anchor.spec.ts')).toBe(true);
     });
 
     it('given github, when generated, then what the shared workflows need exists', async () => {
@@ -57,10 +62,16 @@ describe.each(['angular', 'ngrx', 'standalone-ngrx'])(
       expect(missingScripts(tree, ['lint', 'build', 'test:ci'])).toEqual([]);
       expect(tree.exists('Dockerfile')).toBe(true);
       expect(tree.exists('helm/Chart.yaml')).toBe(true);
-      expect(read(tree, 'jest.config.ts.org')).toContain(
-        "outputName: 'sonarqube_report.xml'"
+      expect(ciFiles(tree)).toEqual(
+        expect.arrayContaining([
+          '.github/workflows/mutation-pr.yml',
+          '.github/workflows/mutation-nightly.yml',
+        ])
       );
-      expect(read(tree, 'jest.config.ts.org')).toContain("'lcov'");
+      expect(read(tree, 'vitest.config.mts')).toContain(
+        "outputFile: 'reports/sonarqube_report.xml'"
+      );
+      expect(read(tree, 'vitest.config.mts')).toContain("'lcov'");
     });
 
     it('given gitlab, when generated, then the pipeline finds its scripts and reports', async () => {
@@ -71,10 +82,12 @@ describe.each(['angular', 'ngrx', 'standalone-ngrx'])(
       expect(
         parse(pipeline, { logLevel: 'error' }).test.artifacts.reports.junit
       ).toBe('reports/junit.xml');
-      expect(scripts).toEqual(['lint', 'test:ci', 'build']);
+      expect(scripts).toEqual(['lint', 'test:ci', 'build', 'test:mutation']);
       expect(missingScripts(tree, scripts)).toEqual([]);
-      expect(read(tree, 'jest.config.ts.org')).toContain("'jest-junit'");
-      expect(read(tree, 'jest.config.ts.org')).toContain("'cobertura'");
+      expect(read(tree, 'vitest.config.mts')).toContain(
+        "['junit', { outputFile: 'reports/junit.xml' }]"
+      );
+      expect(read(tree, 'vitest.config.mts')).toContain("'cobertura'");
       expect(read(tree, '.gitignore.org')).not.toContain('.gitlab');
     });
 

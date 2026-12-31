@@ -70,10 +70,7 @@ describe('configureCi', () => {
     expect(build.jobs.build.with).toEqual({ cacheNodeModules: true });
   });
 
-  it.each([
-    ['github', 'react', 'vitest-sonar-reporter'],
-    ['gitlab', 'angular', 'jest-junit'],
-  ] as const)(
+  it.each([['github', 'react', 'vitest-sonar-reporter']] as const)(
     'given %s for %s, when configured, then %s is a dev dependency',
     (provider, framework, dependency) => {
       configureCi(tree, { provider, framework });
@@ -83,6 +80,14 @@ describe('configureCi', () => {
       );
     }
   );
+
+  it('given gitlab for angular, when configured, then no reporter package is added', () => {
+    const before = readJson(tree, 'package.json').devDependencies;
+
+    configureCi(tree, { provider: 'gitlab', framework: 'angular' });
+
+    expect(readJson(tree, 'package.json').devDependencies).toEqual(before);
+  });
 
   it.each(['.gitignore', '.gitignore.org'])(
     'given %s hides GitLab files, when gitlab is configured, then the pipeline is tracked',

@@ -122,12 +122,12 @@ describe('BookSearchEffects', () => {
   let actions$: ReplaySubject<Action>
   let effects: BookSearchEffects
   let store: MockStore<Store>
-  let router: jest.Mocked<Router>
+  let router: Mocked<Router>
   let route: ActivatedRoute
-  let bookService: jest.Mocked<BookAPIService>
-  let portalDialogService: jest.Mocked<PortalDialogService>
-  let messageService: jest.Mocked<PortalMessageService>
-  let exportDataService: jest.Mocked<ExportDataService>
+  let bookService: Mocked<BookAPIService>
+  let portalDialogService: Mocked<PortalDialogService>
+  let messageService: Mocked<PortalMessageService>
+  let exportDataService: Mocked<ExportDataService>
 
   const mockCriteria: BookSearchCriteria = { bookTitle: 'test' }
 

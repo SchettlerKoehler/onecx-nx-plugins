@@ -14,6 +14,7 @@ import {
   assertNgRxProject,
   isStandaloneApp,
 } from '../shared/preconditions';
+import { detectMockApi } from '../shared/test-runner';
 import { PageGeneratorSchema } from './schema';
 import { FeatureModuleStep } from './steps/feature-module.step';
 import { FeatureReducerStep } from './steps/feature-reducer.step';
@@ -64,6 +65,7 @@ export async function componentGenerator(
     `${directory}/`,
     {
       ...options,
+      mockApi: detectMockApi(tree),
       featureFileName: names(options.featureName).fileName,
       featurePropertyName: names(options.featureName).propertyName,
       featureClassName: names(options.featureName).className,

@@ -25,16 +25,16 @@ const cases = [
     } as Partial<<%= resourceClassName %>SearchViewModel>,
   },
 ];
-it.each(cases)('given $state, when export is clicked, then the results are exported without columns', ({ viewModel }, done) => {
+it.each(cases)('given $state, when export is clicked, then the results are exported without columns', ({ viewModel }) => new Promise<void>((done) => {
     context.store.overrideSelector(select<%= resourceClassName %>SearchViewModel, viewModel as <%= resourceClassName %>SearchViewModel);
     context.effects.exportData$.pipe(take(1)).subscribe(() => {
       expect(context.exportData.exportCsv).toHaveBeenCalledWith([], viewModel.results, 'export_<%= resourcePropertyName %>.csv');
       done();
     });
     context.actions$.next(<%= resourcePropertyName %>SearchActions.exportButtonClicked());
-});
+}));
 
-it('given displayed columns, when export is clicked, then they are exported with the results', (done) => {
+it('given displayed columns, when export is clicked, then they are exported with the results', () => new Promise<void>((done) => {
   const mockColumns: DataTableColumn[] = [{
     columnType: ColumnType.STRING, id: 'changeMe', nameKey: '<%= resourceConstantName %>_SEARCH.RESULTS.CHANGE_ME',
   }];
@@ -49,9 +49,9 @@ it('given displayed columns, when export is clicked, then they are exported with
     done();
   });
   context.actions$.next(<%= resourcePropertyName %>SearchActions.exportButtonClicked());
-});
+}));
 
-it('given no results, when export is clicked, then an empty export is requested', (done) => {
+it('given no results, when export is clicked, then an empty export is requested', () => new Promise<void>((done) => {
   const mockColumns: DataTableColumn[] = [{
     columnType: ColumnType.STRING, id: 'changeMe', nameKey: '<%= resourceConstantName %>_SEARCH.RESULTS.CHANGE_ME',
   }];
@@ -62,4 +62,4 @@ it('given no results, when export is clicked, then an empty export is requested'
     done();
   });
   context.actions$.next(<%= resourcePropertyName %>SearchActions.exportButtonClicked());
-});
+}));

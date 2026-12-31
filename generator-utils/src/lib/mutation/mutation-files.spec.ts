@@ -1,4 +1,4 @@
-import { reactScope, tool } from './mutation.test-utils';
+import { scopeOf, tool } from './mutation.test-utils';
 
 interface Change {
   before?: string;
@@ -36,7 +36,7 @@ const SOURCES = [
 
 const modified = (file: string) => ({ before: file, after: file });
 const plan = (...changes: Change[]) =>
-  mutationPlan(changes, (file) => SOURCES.includes(file), reactScope());
+  mutationPlan(changes, (file) => SOURCES.includes(file), scopeOf('react'));
 const mutated = (...files: string[]) =>
   plan(...files.map(modified)).sources.map(({ file }) => file);
 
@@ -157,6 +157,61 @@ describe('mutationPlan of a React application', () => {
     });
 
     expect(result.sources[0].before).toBeUndefined();
+  });
+});
+
+describe('mutationPlan of an Angular application', () => {
+  const page = 'src/app/book/pages/book-search/book-search';
+  const sources = [
+    `${page}.component.ts`,
+    `${page}.effects.ts`,
+    `${page}.reducers.ts`,
+    'src/app/app.module.ts',
+    'src/app/testing/window-message.mock.ts',
+    'src/app/shared/generated/api.ts',
+    'src/main.ts',
+    'src/bootstrap.ts',
+    'src/test-setup.ts',
+    'src/environments/environment.prod.ts',
+  ];
+  const angularPlan = (...files: string[]) =>
+    mutationPlan(
+      files.map(modified),
+      (file) => sources.includes(file),
+      scopeOf('angular')
+    );
+
+  it.each([
+    [`${page}.component.spec.ts`, `${page}.component.ts`],
+    [`${page}.component-header.spec.ts`, `${page}.component.ts`],
+    [`${page}.effects-export.spec.ts`, `${page}.effects.ts`],
+    [`${page}.effects-test-setup.ts`, `${page}.effects.ts`],
+    [`${page}.component-test-providers.ts`, `${page}.component.ts`],
+    [`${page}.harness.ts`, `${page}.component.ts`],
+    [`${page}.reducers.spec.ts`, `${page}.reducers.ts`],
+    ['src/app/app.module.spec.ts', 'src/app/app.module.ts'],
+  ])(
+    'given only the test code %s changes, when planning, then %s is mutated and compared',
+    (test, source) => {
+      const result = angularPlan(test);
+
+      expect(result.sources).toEqual([
+        { file: source, before: source, testsChanged: true },
+      ]);
+    }
+  );
+
+  it('given start files, generated code and test support, when planning, then nothing is mutated', () => {
+    const result = angularPlan(
+      'src/app/testing/window-message.mock.ts',
+      'src/app/shared/generated/api.ts',
+      'src/main.ts',
+      'src/bootstrap.ts',
+      'src/test-setup.ts',
+      'src/environments/environment.prod.ts'
+    );
+
+    expect(result.sources).toEqual([]);
   });
 });
 

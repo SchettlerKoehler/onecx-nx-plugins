@@ -156,19 +156,18 @@ Run these commands from the app root, in this order, after your last change:
 
 The gate changes your new code in small ways and expects a test to fail for each change. Each such change is a mutant. The CI job `mutation-check`, if the repository has one, runs the same gate.
 
-Run these steps only if the task asks for a mutation check, or the task says or shows that the CI job `mutation-check` failed.
+Run these steps only if the task asks for a mutation check, or the task says or shows that the CI job `mutation-check` failed. Run every command of these steps from the app root.
 
-1. Run `git status --porcelain`. If it prints a line, run `git add -A`, then follow "Guardrail before committing", then run `git commit -m "test: add tests for mutants"`. The gate reads only committed changes.
+1. Run `git status --porcelain`. If it prints a line, follow "Completion"; if it tells you to stop, stop. Then run `git add -A`, follow "Guardrail before committing", and run `git commit -m "test: add tests for mutants"`. The gate reads only committed changes. Each time this step sends you to "Completion", count its passes from 1 again.
 2. Run `git fetch origin`. If it fails, stop. Report the command and its error.
-3. If the task names the branch to merge into, the command is `node tools/mutation.cjs gate origin/<that branch>`. Else the command is `node tools/mutation.cjs gate "origin/$(git remote show origin | sed -n 's/.*HEAD branch: //p')"`. Run it with this appended: ` > /tmp/mutation-gate.log 2>&1; echo "exit code $?" >> /tmp/mutation-gate.log`. It can take more than one hour. Do not stop it. Wait until the last line of `/tmp/mutation-gate.log` starts with `exit code`.
+3. `<branch>` is the branch to merge into. If the task does not name it, run `git remote show origin | sed -n 's/.*HEAD branch: //p'` and use the printed name. Then run `rm -f /tmp/mutation-gate.log; nohup sh -c 'node tools/mutation.cjs gate origin/<branch> > /tmp/mutation-gate.log 2>&1; echo "exit code $?" >> /tmp/mutation-gate.log' > /dev/null 2>&1 &`. Every 5 minutes, run `tail -n 1 /tmp/mutation-gate.log`. It can take more than one hour. Go on to step 4 when it prints a line that starts with `exit code`. If it has not printed such a line after 3 hours, stop. Report the command and the end of the file.
 4. If that last line is `exit code 0`, you are done.
 5. If `/tmp/mutation-gate.log` contains `It could not run`, or does not contain `## Mutation check: failed`, stop. Report the command and the end of the file.
 6. Fix only what `/tmp/mutation-gate.log` lists under these headings, between the line `## Mutation check: failed` and the line `## Mutation testing` (or the end of the file if that line is missing):
    - `No test notices these mutants` and `The tests noticed these mutants before`: each line starts with `- `, then a word such as `Survived` or `NoCoverage`, then `<file>:<line>`, and ends with the old code, the word `became` and the new code. Add or change a test so that it passes with the old code and would fail with the new code.
    - `A Stryker comment or setting hides these mutants`: if a `Stryker disable` comment is in the listed file, remove it. Else stop and report the line.
    - `Remove the names of Stryker from these files`: remove the text `__stryker`, `stryMutAct_`, `stryCov_` or `stryNS_` from each listed file.
-7. Follow "Completion". If it tells you to stop, stop.
-8. Start again at step 1. If the same mutant is still listed after 3 rounds, stop. Report its line.
+7. Start again at step 1. Do at most 3 rounds of steps 1 to 7. If the gate fails in round 3, stop. Report the lines listed under the headings of step 6. Do not report the task as complete.
 
 - Never write a `// Stryker disable` comment. Never edit `stryker.config.mjs`, a file in `tools/` or a CI file. Never delete or skip a test.
 

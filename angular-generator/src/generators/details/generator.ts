@@ -15,6 +15,7 @@ import {
   assertNgRxProject,
   isStandaloneApp,
 } from '../shared/preconditions';
+import { detectMockApi } from '../shared/test-runner';
 import type { DetailsGeneratorSchema } from './schema';
 import { PARAMETERS } from './parameters';
 
@@ -69,6 +70,7 @@ function generateDetailsFiles(
   const resource = names(options.resource);
   generateFiles(tree, joinPathFragments(__dirname, './files/ngrx'), './', {
     ...options,
+    mockApi: detectMockApi(tree),
     featureFileName: feature.fileName,
     featurePropertyName: feature.propertyName,
     featureClassName: feature.className,

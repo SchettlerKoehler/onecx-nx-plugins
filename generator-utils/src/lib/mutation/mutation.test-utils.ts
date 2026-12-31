@@ -9,9 +9,9 @@ const TOOLS = './files/common/tools';
 export const tool = <T>(name: string): T =>
   jest.requireActual<T>(`${TOOLS}/${name}.cjs`);
 
-/** The scope that the React application gets. */
-export const reactScope = () =>
-  jest.requireActual('./files/react/tools/mutation-scope.cjs');
+/** The scope that the application of a framework gets. */
+export const scopeOf = (framework: 'angular' | 'react') =>
+  jest.requireActual(`./files/${framework}/tools/mutation-scope.cjs`);
 
 /**
  * Makes a temporary directory the current one, without the `GIT_*` variables of

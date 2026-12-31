@@ -5,18 +5,25 @@ const SAFE_NAME = /^[\w./-]+$/;
 // The names in mutated code. With them, a test could fail because a mutant is active, whatever the mutant does.
 const STRYKER_NAME = /__stryker|stry(MutAct|Cov|NS)_/i;
 
+// Matches the end of a test file, with the ending and the extension.
+function testPattern({ TEST_ENDINGS, EXTENSIONS }) {
+  const endings = TEST_ENDINGS.map((ending) =>
+    ending.replaceAll('.', '\\.').replaceAll('*', '[\\w-]+')
+  );
+  return new RegExp(`(${endings.join('|')})\\.(${EXTENSIONS.join('|')})$`);
+}
+
 /** Tells sources from tests, as the scope defines them. */
 function classify(scope) {
-  const extensions = scope.EXTENSIONS.join('|');
-  const named = (suffixes) =>
-    new RegExp(`\\.(${suffixes.join('|')})\\.(${extensions})$`);
-  const test = named(scope.TEST_SUFFIXES);
-  const notMutated = named([...scope.TEST_SUFFIXES, 'd']);
-  const source = new RegExp(`^src/.+\\.(${extensions})$`);
+  const test = testPattern(scope);
+  const source = new RegExp(`^src/.+\\.(${scope.EXTENSIONS.join('|')})$`);
   const isExcluded = (file) =>
-    notMutated.test(file) ||
+    test.test(file) ||
+    /\.d\.ts$/.test(file) ||
     scope.NOT_MUTATED_FILES.includes(file) ||
-    file.startsWith(scope.GENERATED);
+    scope.NOT_MUTATED_DIRECTORIES.some((directory) =>
+      file.startsWith(directory)
+    );
   return {
     scope,
     test,

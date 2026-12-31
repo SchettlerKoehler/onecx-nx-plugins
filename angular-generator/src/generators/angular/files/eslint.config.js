@@ -10,6 +10,7 @@ module.exports = [
       'helm',
       'nginx',
       'reports',
+      '.stryker-tmp',
       'node_modules',
       '.nx',
       '.angular',

@@ -55,7 +55,7 @@ The generator adds these files:
 React applications also get the `lcov` and Sonar test reports in `reports/`.
 Sonar does not index the React `*.test.ts` and `*.test.tsx` files, because the shared workflow only treats `*.spec.ts` files as tests.
 
-React applications also get mutation testing (see xref:./react/mutation-testing.adoc[Mutation Testing]):
+New applications also get mutation testing (see xref:./mutation-testing.adoc[Mutation Testing]):
 
 [cols="1,3",options="header"]
 |===
@@ -83,7 +83,7 @@ The workflows pass them with `secrets: inherit`, which GitHub supports only with
 |`release` |Creates a GitLab release for a version tag.
 |===
 
-React applications also get these jobs:
+Mutation testing adds these jobs:
 
 [cols="1,3",options="header"]
 |===

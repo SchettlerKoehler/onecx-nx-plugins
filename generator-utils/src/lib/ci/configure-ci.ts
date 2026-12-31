@@ -9,13 +9,11 @@ export interface CiOptions {
 }
 
 /**
- * The test reporters that the CI reads. The test configuration templates of
- * the app generators use them when `ci` asks for them.
+ * The test reporter that the React configuration template uses for the GitHub
+ * CI. Angular apps always declare it, and GitLab needs none: Vitest writes the
+ * JUnit and Cobertura reports itself.
  */
-const REPORTERS = {
-  github: { react: { 'vitest-sonar-reporter': '^3.0.0' }, angular: {} },
-  gitlab: { react: {}, angular: { 'jest-junit': '^17.0.0' } },
-};
+const GITHUB_REACT_REPORTERS = { 'vitest-sonar-reporter': '^3.0.0' };
 
 /** The ignore files of the templates hide `.gitlab*`, which hides the pipeline. */
 function trackGitlabFiles(tree: Tree): void {
@@ -56,7 +54,9 @@ export function configureCi(tree: Tree, options: CiOptions): void {
       dot: '.',
     });
   }
-  addDependenciesToPackageJson(tree, {}, REPORTERS[provider][framework]);
+  if (provider === 'github' && framework === 'react') {
+    addDependenciesToPackageJson(tree, {}, GITHUB_REACT_REPORTERS);
+  }
   if (provider === 'gitlab') trackGitlabFiles(tree);
   addReadmeSection(tree, provider, 'README.md');
   if (mutationTesting) addReadmeSection(tree, provider, 'MUTATION.md');

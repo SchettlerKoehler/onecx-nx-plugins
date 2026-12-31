@@ -20,4 +20,4 @@ app to packages that are already installed. If that install fails, run `npm inst
 
 The app generator adds Stryker, `npm run test:mutation` and a changed-line gate
 (`tools/mutation.cjs`), see
-[Mutation Testing](../docs/modules/onecx-nx-plugins/pages/react/mutation-testing.adoc).
+[Mutation Testing](../docs/modules/onecx-nx-plugins/pages/mutation-testing.adoc).

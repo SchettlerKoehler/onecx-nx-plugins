@@ -6,8 +6,10 @@ const hookNames = [
   'createElementFromPrimeNg',
 ];
 
-function loadPolyfills() {
-  jest.isolateModules(() => require('./polyfills'));
+// A new module registry makes the import run the file again.
+async function loadPolyfills() {
+  vi.resetModules();
+  await import('./polyfills');
 }
 
 describe('OneCX element hooks', () => {
@@ -15,8 +17,8 @@ describe('OneCX element hooks', () => {
 
   it.each(hookNames)(
     'given no shell, when %s is called, then the element is created',
-    (name) => {
-      loadPolyfills();
+    async (name) => {
+      await loadPolyfills();
 
       const element = doc[name]?.({}, 'section');
 
@@ -26,11 +28,11 @@ describe('OneCX element hooks', () => {
 
   it.each(hookNames)(
     'given a shell provides %s, when the polyfills load, then the shell hook stays',
-    (name) => {
+    async (name) => {
       const shellHook: ElementHook = () => document.createElement('aside');
       doc[name] = shellHook;
 
-      loadPolyfills();
+      await loadPolyfills();
 
       expect(doc[name]).toBe(shellHook);
     }

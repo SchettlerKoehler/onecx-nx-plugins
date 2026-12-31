@@ -23,9 +23,9 @@ import {
   configurePreCommit,
   configureQualityChecks,
   configureCi,
+  configureMutationTesting,
   parseCiProvider,
   applicationNames,
-  safeReplace,
 } from '@onecx/generator-utils';
 import { GeneratorProcessor } from '../shared/generator.utils';
 import { AngularGeneratorSchema } from './schema';
@@ -35,7 +35,6 @@ import { addNgRxBaseFiles } from './ngrx-base-files';
 import { finishApp } from './finish-app';
 import {
   addBaseToPackageJson,
-  addExtensionsToPackageJson,
   addScriptsToPackageJson,
   pinEslint,
 } from './package-json';
@@ -85,7 +84,8 @@ export async function angularGenerator(
     tags: ``,
     routing: false,
     linter: 'eslint',
-    unitTestRunner: UnitTestRunner.Jest,
+    // The files of this generator set up Vitest, with the versions it pins.
+    unitTestRunner: UnitTestRunner.None,
     zoneless: false,
     e2eTestRunner: E2eTestRunner.None,
   });
@@ -127,7 +127,6 @@ export async function angularGenerator(
 
   addBaseToPackageJson(tree, options);
   addScriptsToPackageJson(tree);
-  addExtensionsToPackageJson(tree);
   configureQualityChecks(tree, 'angular');
   configurePreCommit(
     tree,
@@ -135,13 +134,14 @@ export async function angularGenerator(
   );
 
   addGeneratorDependencies(tree, options);
+  // before the CI, which adds the jobs that run the mutation tests
+  configureMutationTesting(tree, 'angular');
   configureCi(tree, { provider: options.ci, framework: 'angular' });
 
   pinEslint(tree);
 
   adaptTsConfig(tree, options);
   adaptProjectConfiguration(tree, options);
-  adaptJestConfig(tree);
   adaptAngularPrefixConfig(tree);
 
   await formatFiles(tree);
@@ -193,28 +193,13 @@ function adaptProjectConfiguration(
           serveStaticTargetName: 'serve-static',
         },
       },
-      { plugin: '@nx/jest/plugin', options: { targetName: 'test' } },
+      { plugin: '@nx/vitest', options: { testTargetName: 'test' } },
       { plugin: '@nx/eslint/plugin', options: { targetName: 'lint' } },
     ];
-    delete json.targetDefaults?.['@nx/jest:jest'];
     delete json.targetDefaults?.['@nx/eslint:lint'];
-    // The generated tests are CommonJS (jest-preset-angular/setup-env/zone), but an
-    // inherited NODE_OPTIONS with --experimental-vm-modules (e.g. exported by a CI
-    // pipeline or an outer Nx workspace that runs ESM-jest projects) makes jest-resolve
-    // treat @angular/core's .mjs entry as ESM and refuse require(), failing every
-    // suite with "Must use import to load ES Module". Clearing NODE_OPTIONS for the
-    // test target makes the run immune to that inherited flag.
-    const test = json.targetDefaults?.test;
-    json.targetDefaults = {
-      ...json.targetDefaults,
-      test: {
-        ...test,
-        options: {
-          ...test?.options,
-          env: { ...test?.options?.env, NODE_OPTIONS: '' },
-        },
-      },
-    };
+    // Later `nx generate` runs of @nx/angular use the same runner as this app.
+    json.generators['@nx/angular:application'].unitTestRunner =
+      'vitest-analog';
     return json;
   });
 
@@ -263,25 +248,6 @@ function adaptProjectConfiguration(
     options: { buildTarget: `${applicationName}:build-i18n` },
   };
   updateProjectConfiguration(tree, applicationName, config);
-}
-
-function adaptJestConfig(tree: Tree) {
-  const filePath = 'jest.config.ts';
-  if (tree.exists('jest.config.cts')) {
-    tree.rename('jest.config.cts', filePath);
-  }
-  safeReplace(
-    'Adapt transformIgnorePatterns in Jest Config',
-    filePath,
-    /transformIgnorePatterns: .+?,/,
-    `transformIgnorePatterns: ['node_modules/(?!@ngrx|(?!deck.gl)|d3-scale|(?!.*\\\\.mjs$))'],
-    moduleNameMapper: {
-    // Runtime counterpart of the \`src\`/\`src/*\` tsconfig paths for \`src/\`-rooted
-    // imports (tsconfig paths only guide TypeScript, jest resolves the modules).
-    '^src/(.*)$$': '<rootDir>/src/$$1',
-  },`,
-    tree
-  );
 }
 
 function adaptAngularPrefixConfig(tree: Tree) {

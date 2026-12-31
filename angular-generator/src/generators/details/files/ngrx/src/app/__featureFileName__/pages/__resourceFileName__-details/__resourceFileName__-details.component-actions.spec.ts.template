@@ -7,7 +7,7 @@ import { <%= resourcePropertyName %>DetailsActions } from './<%= resourceFileNam
 
 let context: Awaited<ReturnType<typeof setupDetailsComponent>>;
 let restoreWindowEvents: () => void;
-beforeAll(() => { restoreWindowEvents = mockWindowEvents(() => jest.fn()); });
+beforeAll(() => { restoreWindowEvents = mockWindowEvents(() => <%= mockApi %>.fn()); });
 afterAll(() => { restoreWindowEvents(); });
 beforeEach(async () => {
   context = await setupDetailsComponent({
@@ -39,9 +39,9 @@ it('given a read-only page, when it renders, then it has <%= allowDelete ? 'thre
 <% } %>
 
 it('given the details page, when back is clicked, then back navigation is requested', async () => {
-  const historyBack = jest.spyOn(window.history, 'back');
+  const historyBack = <%= mockApi %>.spyOn(window.history, 'back');
   try {
-    const doneFn = jest.fn();
+    const doneFn = <%= mockApi %>.fn();
     const pageHeader = await context.details.getHeader();
     const backAction = await pageHeader.getInlineActionButtonByLabel('Back');
     context.store.scannedActions$
@@ -57,7 +57,7 @@ it('given the details page, when back is clicked, then back navigation is reques
 <% if(editMode) { %>
 it('given view mode, when edit is clicked, then editing is requested', async () => {
   const { store, details } = context;
-  jest.spyOn(store, 'dispatch');
+  <%= mockApi %>.spyOn(store, 'dispatch');
   store.overrideSelector(select<%= resourceClassName%>DetailsViewModel, { ...baseDetailsViewModel, editMode: false });
   store.refreshState();
   const pageHeader = await details.getHeader();
@@ -70,7 +70,7 @@ it('given view mode, when edit is clicked, then editing is requested', async () 
 
 it('given edit mode, when cancel is clicked, then cancelling is requested', async () => {
   const { store, details } = context;
-  jest.spyOn(store, 'dispatch');
+  <%= mockApi %>.spyOn(store, 'dispatch');
   const pageHeader = await details.getHeader();
   const cancelAction = await pageHeader.getInlineActionButtonByLabel('Cancel');
   await cancelAction?.click();
@@ -81,7 +81,7 @@ it('given edit mode, when cancel is clicked, then cancelling is requested', asyn
 
 it('given edit mode, when save is clicked, then saving the form values is requested', async () => {
   const { store, component, details } = context;
-  jest.spyOn(store, 'dispatch');
+  <%= mockApi %>.spyOn(store, 'dispatch');
   component.formGroup.setValue({ id: '123' });
   const pageHeader = await details.getHeader();
   const saveAction = await pageHeader.getInlineActionButtonByLabel('Save');
@@ -106,7 +106,7 @@ it('given details, when edit mode ends, then the form is pristine and disabled',
 
 it('given the details page, when the more button is clicked, then nothing is dispatched', async () => {
   const { store, details } = context;
-  jest.spyOn(store, 'dispatch');
+  <%= mockApi %>.spyOn(store, 'dispatch');
   const pageHeader = await details.getHeader();
   const moreAction = await pageHeader.getInlineActionButtonByIcon(OpenngIcons.ELLIPSIS_V);
   await moreAction?.click();
@@ -116,7 +116,7 @@ it('given the details page, when the more button is clicked, then nothing is dis
 <% if(allowDelete) { %>
 it('given the details page, when delete is clicked, then deletion is requested', async () => {
   const { store, details } = context;
-  jest.spyOn(store, 'dispatch');
+  <%= mockApi %>.spyOn(store, 'dispatch');
 <%_ if(editMode) { _%>
   store.overrideSelector(select<%= resourceClassName %>DetailsViewModel, { ...baseDetailsViewModel, editMode: false });
   store.refreshState();
