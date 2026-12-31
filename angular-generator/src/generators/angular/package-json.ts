@@ -31,7 +31,9 @@ export function addScriptsToPackageJson(tree: Tree) {
     pkgJson.scripts['lint:fix'] = 'nx lint --fix';
     pkgJson.scripts['sonar:scan'] = 'sonar-scanner';
     pkgJson.scripts['test'] = 'nx test';
-    pkgJson.scripts['test:ci'] = 'nx test --watch=false --coverage';
+    // Vitest does not type-check the specs, so tsc does it first.
+    pkgJson.scripts['test:ci'] =
+      'tsc -p tsconfig.spec.json --noEmit && nx test --watch=false --coverage';
     return pkgJson;
   });
 }

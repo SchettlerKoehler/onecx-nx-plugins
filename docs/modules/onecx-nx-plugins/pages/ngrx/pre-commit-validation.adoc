@@ -20,7 +20,7 @@ Generating a repository does not download the hook.
 |`prettier` |Check formatting without modifying files.
 |`format` |Write formatting changes.
 |`build` |Build the application.
-|`test:ci` |Run the tests (Vitest; Jest in older Angular apps) without watching, with coverage.
+|`test:ci` |Run the tests (Vitest; Jest in older Angular apps) without watching, with coverage. New Angular apps type-check the specs with `tsc` first.
 |`sonar:scan` |Run SonarScanner manually; server configuration and credentials must be supplied.
 |===
 

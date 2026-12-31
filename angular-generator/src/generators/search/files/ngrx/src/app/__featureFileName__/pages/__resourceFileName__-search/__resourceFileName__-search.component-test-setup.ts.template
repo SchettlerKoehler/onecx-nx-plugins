@@ -21,7 +21,7 @@ import { searchTestProviders } from './<%= resourceFileName %>-search.component-
     generateLegend = <%= mockApi %>.fn();
     toBase64Image = <%= mockApi %>.fn();
   }
-  return Object.assign(MockChart, { default: MockChart });
+  <% if (mockApi === 'jest') { %>return Object.assign(MockChart, { default: MockChart });<% } else { %>return { default: MockChart };<% } %>
 });
 
 export const base<%= resourceClassName %>SearchViewModel: <%= resourceClassName %>SearchViewModel = {

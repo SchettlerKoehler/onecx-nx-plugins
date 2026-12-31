@@ -42,7 +42,7 @@ Run these commands from the app root, in this order, after your last change and 
 1. `npm run apigen`
 2. `npm run lint`
 3. `npm run prettier`
-4. `npm run test:ci`
+4. `npm run test:ci` (it first type-checks the app code and the specs with `tsc`, then runs the tests)
 5. `npm run build`
 
 - A command passes only when it exits with code 0. The task is complete only when all five commands pass.

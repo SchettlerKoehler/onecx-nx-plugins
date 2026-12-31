@@ -19,5 +19,9 @@ describe('TypeScript setup of the generated specs', () => {
     expect(readJson(tree, 'tsconfig.app.json').exclude).toContain(
       'src/test-setup.ts'
     );
+    // Vitest does not type-check, so the CI script has to.
+    expect(readJson(tree, 'package.json').scripts['test:ci']).toBe(
+      'tsc -p tsconfig.spec.json --noEmit && nx test --watch=false --coverage'
+    );
   }, 300000);
 });

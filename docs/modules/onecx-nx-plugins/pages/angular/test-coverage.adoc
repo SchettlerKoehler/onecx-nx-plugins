@@ -6,6 +6,7 @@ A generated Angular app is delivered with 100 % test coverage of statements, bra
 
 New Angular apps run their tests with https://vitest.dev[Vitest] and https://analogjs.org[AnalogJS], configured in `vitest.config.mts`.
 Apps generated before keep Jest.
+Vitest does not type-check the specs, so `npm run test:ci` of a new app first runs `tsc -p tsconfig.spec.json --noEmit`.
 The `search`, `details`, `create-update`, `delete` and `ngrx-page` generators look for a `jest.config.*` file in the app: with one they write Jest specs, without one Vitest specs.
 
 The `package.json` of a new app overrides `vitest` with the range of the direct dependency.
