@@ -129,3 +129,23 @@ describe('<%= resourcePropertyName %>DetailsReducer update outcome', () => {
   });
 });
 <%_ } _%>
+
+describe('<%= resourcePropertyName %>DetailsReducer new page', () => {
+  it('given a new page, when nothing happened yet, then it is loading and holds no details', () => {
+    expect(initialState).toEqual({
+      details: undefined,
+      detailsLoadingIndicator: true,
+      detailsLoaded: false,
+<%_ if(editMode){ _%>
+      editMode: false,
+      isSubmitting: false,
+<%_ } _%>
+    });
+  });
+
+  it('given the page actions, when one is created, then its type names the page', () => {
+    const action = <%= resourcePropertyName %>DetailsActions.navigateBackButtonClicked();
+
+    expect(action.type).toBe('[<%= resourceClassName %>Details] Navigate back button clicked');
+  });
+});

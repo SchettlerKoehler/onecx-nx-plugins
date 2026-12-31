@@ -1,4 +1,5 @@
 import {
+  ColumnType,
   DiagramType,
   GroupByCountDiagramComponentState,
   InteractiveDataViewComponentState,
@@ -142,5 +143,30 @@ describe('<%= resourcePropertyName %>SearchReducer route criteria', () => {
     const nextState = reducers.<%= resourcePropertyName %>SearchReducer(reducers.initialState, action)
 
     expect(nextState.searchLoadingIndicator).toBe(false)
+  })
+})
+
+describe('<%= resourcePropertyName %>SearchReducer new search', () => {
+  it('given a new search, when nothing happened yet, then the chart is hidden', () => {
+    expect(reducers.initialState.chartVisible).toBe(false)
+  })
+
+  it('given a new search, when nothing happened yet, then the first result column is offered in every group', () => {
+    const group = '<%= resourceConstantName %>_SEARCH.PREDEFINED_GROUP'
+
+    expect(reducers.initialState.columns[0]).toEqual({
+      columnType: ColumnType.STRING,
+      id: 'changeMe',
+      nameKey: '<%= resourceConstantName %>_SEARCH.RESULTS.CHANGE_ME',
+      filterable: true,
+      sortable: true,
+      predefinedGroupKeys: [`${group}.DEFAULT`, `${group}.EXTENDED`, `${group}.FULL`]
+    })
+  })
+
+  it('given the search actions, when one is created, then its type names the search', () => {
+    const action = <%= resourcePropertyName %>SearchActions.resetButtonClicked()
+
+    expect(action.type).toBe('[<%= resourceClassName %>Search] Reset button clicked')
   })
 })
