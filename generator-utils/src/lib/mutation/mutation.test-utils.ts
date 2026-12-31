@@ -15,14 +15,15 @@ export const scopeOf = (framework: 'angular' | 'react') =>
 
 /**
  * Makes a temporary directory the current one, without the `GIT_*` variables of
- * a surrounding git hook. Returns it and the function that undoes all of it.
+ * a surrounding git hook and the `GITHUB_*` variables of a surrounding CI job.
+ * Returns it and the function that undoes all of it.
  */
 export function temporaryDirectory() {
   const directory = mkdtempSync(join(tmpdir(), 'mutation-'));
   const former = process.cwd();
   const environment = process.env;
   process.env = Object.fromEntries(
-    Object.entries(environment).filter(([name]) => !name.startsWith('GIT_'))
+    Object.entries(environment).filter(([name]) => !/^(GIT|GITHUB)_/.test(name))
   );
   process.chdir(directory);
   return {
