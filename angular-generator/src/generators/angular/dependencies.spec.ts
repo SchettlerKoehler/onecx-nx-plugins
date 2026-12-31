@@ -60,7 +60,9 @@ describe('known vulnerabilities of the generated application', () => {
     expect(manifest.overrides).toMatchObject({
       'websocket-driver@<0.8.3': '^0.8.3',
       'minimatch@^11.0.0': '11.0.30',
-      'jest-config': { glob: '^14.0.9' },
+      'jest-config': { glob: '^15.0.14' },
+      '@openapitools/openapi-generator-cli': { glob: '^15.0.14' },
+      '@isaacs/nonrecursive-glob-match': '^1.1.11',
       '@module-federation/dts-plugin': { ws: '^8.23.3' },
       '@rspack/dev-server': { 'webpack-dev-server': '^5.2.6' },
     });
