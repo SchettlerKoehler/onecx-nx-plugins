@@ -1,0 +1,7 @@
+/**
+ * Keep this file and its test. Mutation testing needs one tested source that it can always mutate:
+ * without it, a run over sources that no test loads gives no usable report.
+ */
+export function mutationAnchor(): boolean {
+  return true
+}

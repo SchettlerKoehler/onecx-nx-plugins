@@ -24,6 +24,7 @@
 ** xref:documentation:onecx-nx-plugins:angular/test-coverage.adoc[Test Coverage]
 ** xref:documentation:onecx-nx-plugins:ngrx/pre-commit-validation.adoc[Pre-Commit Validation]
 ** xref:documentation:onecx-nx-plugins:continuous-integration.adoc[Continuous Integration]
+** xref:documentation:onecx-nx-plugins:mutation-testing.adoc[Mutation Testing]
 
 ** React Generators
 *** xref:documentation:onecx-nx-plugins:react/create-feature.adoc[Create React Feature Module]

@@ -152,6 +152,27 @@ Run these commands from the app root, in this order, after your last change:
 
 ---
 
+## Mutation testing
+
+The gate changes your new code in small ways and expects a test to fail for each change. Each such change is a mutant. The CI job `mutation-check`, if the repository has one, runs the same gate.
+
+Run these steps only if the task asks for a mutation check, or the task says or shows that the CI job `mutation-check` failed. Run every command of these steps from the app root.
+
+1. Run `git status --porcelain`. If it prints nothing, go on to step 2. If it prints a line, follow "Completion"; if it tells you to stop, stop. Then run `git add -A`, follow "Guardrail before committing", and run `git commit -m "test: add tests for mutants"`. If `git commit` fails, stop. Report the command and its output. The gate reads only committed changes. Each time this step sends you to "Completion", count its passes from 1 again.
+2. Run `git fetch origin`. If it fails, stop. Report the command and its error.
+3. `<branch>` is the branch to merge into. If the task does not name it, run `git remote show origin | sed -n 's/.*HEAD branch: //p'` and use the printed name. Then run `rm -f /tmp/mutation-gate-$(basename "$PWD").log; nohup sh -c 'node tools/mutation.cjs gate origin/<branch> > /tmp/mutation-gate-$(basename "$PWD").log 2>&1; echo "exit code $?" >> /tmp/mutation-gate-$(basename "$PWD").log' > /dev/null 2>&1 &`. The gate can take more than one hour. Run `sleep 300; tail -n 1 /tmp/mutation-gate-$(basename "$PWD").log` and give this command at least 6 minutes of time limit. If it prints `cannot open`, stop. Report the command and its output. If the printed line does not start with `exit code`, run the same command again. If you have run it 36 times and the printed line still does not start with `exit code`, stop. Report the command and its output.
+4. Run `grep -c '^exit code 0$' /tmp/mutation-gate-$(basename "$PWD").log`. If it prints `1`, you are done. If it prints `0`, go on to step 5. `grep -c` exits with code 1 when it prints `0`. This is not a failure: use the printed number.
+5. Run `grep -c 'It could not run' /tmp/mutation-gate-$(basename "$PWD").log; grep -c '## Mutation check: failed' /tmp/mutation-gate-$(basename "$PWD").log`. It prints two numbers. `grep -c` exits with code 1 when it prints `0`. This is not a failure: use the printed number. If the first number is not `0`, or the second number is `0`, stop. Run `tail -n 30 /tmp/mutation-gate-$(basename "$PWD").log` and report its output.
+6. Run `sed -n '/^## Mutation check: failed$/,/^## Mutation testing$/p' /tmp/mutation-gate-$(basename "$PWD").log`. Fix only what it prints under these headings:
+   - `No test notices these mutants` and `The tests noticed these mutants before`: each line has this form: - Survived: src/app/x.ts:12 ConditionalExpression: `old code` became `new code`. The word after `- ` can also be `NoCoverage` or another status. `src/app/x.ts:12` is the file and line. The code between the first pair of backticks is the old code, and the code after `became` is the new code. Add or change a test so that it passes with the old code and would fail with the new code.
+   - `A Stryker comment or setting hides these mutants`: if a `Stryker disable` comment is in the listed file, remove it. Else stop and report the line.
+   - `Remove the names of Stryker from these files`: remove the text `__stryker`, `stryMutAct_`, `stryCov_` or `stryNS_` from each listed file.
+7. Start again at step 1. Do at most 3 rounds of steps 1 to 7. If the gate fails in round 3, stop. Report the lines listed under the headings of step 6. Do not report the task as complete.
+
+- Never write a `// Stryker disable` comment. Never edit `stryker.config.mjs`, a file in `tools/` or a CI file. Never delete or skip a test.
+
+---
+
 ## Testing — Vitest
 
 - Use `vi.fn()` for function mocks, `vi.spyOn()` for collaborator methods, and `vi.stubGlobal()` for global mocks.

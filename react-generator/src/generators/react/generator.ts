@@ -18,7 +18,7 @@ import { StateManagementStep } from './steps/state-management.step';
 import {
   configurePreCommit,
   configureQualityChecks,
-  configureCi,
+  configureMutationTestingAndCi,
   parseCiProvider,
   applicationNames,
 } from '@onecx/generator-utils';
@@ -143,7 +143,7 @@ export async function reactGenerator(
   );
 
   addPostGenerationTools(tree);
-  configureCi(tree, { provider: options.ci, framework: 'react' });
+  configureMutationTestingAndCi(tree, { provider: options.ci, framework: 'react' });
   addSecurityOverrides(tree, NX_VERSION);
 
   // npm 10 crashes without a lockfile if a peer pulls another vitest version

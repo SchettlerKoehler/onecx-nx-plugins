@@ -22,7 +22,7 @@ import processParams, { GeneratorParameter } from '../shared/parameters.utils';
 import {
   configurePreCommit,
   configureQualityChecks,
-  configureCi,
+  configureMutationTestingAndCi,
   parseCiProvider,
   applicationNames,
 } from '@onecx/generator-utils';
@@ -133,7 +133,7 @@ export async function angularGenerator(
   );
 
   addGeneratorDependencies(tree, options);
-  configureCi(tree, { provider: options.ci, framework: 'angular' });
+  configureMutationTestingAndCi(tree, { provider: options.ci, framework: 'angular' });
 
   pinEslint(tree);
 

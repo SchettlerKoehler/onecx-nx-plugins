@@ -23,9 +23,9 @@ function trackGitlabFiles(tree: Tree): void {
   }
 }
 
-function addReadmeSection(tree: Tree, provider: 'github' | 'gitlab'): void {
+function addReadmeSection(tree: Tree, ...path: string[]): void {
   const section = readFileSync(
-    join(__dirname, 'files', 'readme', provider, 'README.md'),
+    join(__dirname, 'files', 'readme', ...path),
     'utf8'
   );
   const readme = tree.read('README.md', 'utf8') ?? '';
@@ -35,19 +35,29 @@ function addReadmeSection(tree: Tree, provider: 'github' | 'gitlab'): void {
 /**
  * Adds the pipeline of the chosen provider to a new application and tells in
  * the README what the repository needs for it. `none` changes nothing.
+ * An application with mutation testing also gets the jobs that run it.
  * Call it after the application files and `package.json` are written.
  */
 export function configureCi(tree: Tree, options: CiOptions): void {
   const { provider, framework } = options;
   if (provider === 'none') return;
 
-  generateFiles(tree, join(__dirname, 'files', provider), '.', {
-    framework,
-    dot: '.',
-  });
+  const mutationTesting = tree.exists('stryker.config.mjs');
+  const directories =
+    mutationTesting && provider === 'github'
+      ? [provider, 'github-mutation']
+      : [provider];
+  for (const directory of directories) {
+    generateFiles(tree, join(__dirname, 'files', directory), '.', {
+      framework,
+      mutationTesting,
+      dot: '.',
+    });
+  }
   if (provider === 'github' && framework === 'react') {
     addDependenciesToPackageJson(tree, {}, GITHUB_REACT_REPORTERS);
   }
   if (provider === 'gitlab') trackGitlabFiles(tree);
-  addReadmeSection(tree, provider);
+  addReadmeSection(tree, provider, 'README.md');
+  if (mutationTesting) addReadmeSection(tree, provider, 'MUTATION.md');
 }

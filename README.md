@@ -40,6 +40,10 @@ npx @onecx/create-workspace ngrx orders --ci=github
 npx @onecx/create-workspace react orders --ci=gitlab
 ```
 
+New applications also get mutation testing with Stryker (`npm run test:mutation`),
+and with `--ci` the jobs that run it, see the
+[mutation testing guide](docs/modules/onecx-nx-plugins/pages/mutation-testing.adoc).
+
 The shared implementation is in `generator-utils/src/lib/ci`. See the
 [CI guide](docs/modules/onecx-nx-plugins/pages/continuous-integration.adoc).
 

@@ -66,3 +66,9 @@ Generated Angular workspaces do not include a custom `.babelrc`; Angular's build
 and i18n extraction tools manage their own transforms. For workspaces generated
 with the old `latest`, `react`, and `stage-0` presets, remove that legacy `.babelrc`
 before running `nx run extract-i18n`.
+
+## Mutation testing of a generated app
+
+The app generator adds Stryker, `npm run test:mutation` and a changed-line gate
+(`tools/mutation.cjs`), see
+[Mutation Testing](../docs/modules/onecx-nx-plugins/pages/mutation-testing.adoc).

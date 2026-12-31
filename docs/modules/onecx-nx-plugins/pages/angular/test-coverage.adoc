@@ -48,3 +48,5 @@ Each exclusion is listed in `vitest.config.mts` together with its reason.
 |`src/test-setup.ts`, `src/app/testing/**`, `*.harness.ts`, `*component-test-*.ts`, `*effects-test-*.ts`, `*.test-setup.ts`
 |Test support code that only the specs run.
 |===
+
+Coverage does not show whether the tests assert what the code does, see xref:../mutation-testing.adoc[Mutation Testing].

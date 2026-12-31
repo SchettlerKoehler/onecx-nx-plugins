@@ -70,9 +70,7 @@ describe('configureCi', () => {
     expect(build.jobs.build.with).toEqual({ cacheNodeModules: true });
   });
 
-  it.each([
-    ['github', 'react', 'vitest-sonar-reporter'],
-  ] as const)(
+  it.each([['github', 'react', 'vitest-sonar-reporter']] as const)(
     'given %s for %s, when configured, then %s is a dev dependency',
     (provider, framework, dependency) => {
       configureCi(tree, { provider, framework });
@@ -99,6 +97,76 @@ describe('configureCi', () => {
       configureCi(tree, { provider: 'gitlab', framework: 'angular' });
 
       expect(read(tree, file)).toBe('dist\nnode_modules\n');
+    }
+  );
+
+  describe('given an application with mutation testing', () => {
+    beforeEach(() => {
+      tree.write('stryker.config.mjs', 'export default {}\n');
+    });
+
+    const job = (path: string, name: string) =>
+      parse(read(tree, path), { logLevel: 'error' })[name];
+
+    it('when github is configured, then pull requests are checked and every night reports, without secrets', () => {
+      configureCi(tree, { provider: 'github', framework: 'react' });
+
+      const pr = '.github/workflows/mutation-pr.yml';
+      const nightly = '.github/workflows/mutation-nightly.yml';
+      expect(job(pr, 'jobs').mutation.name).toBe('mutation-check');
+      expect(job(pr, 'permissions')).toEqual({ contents: 'read' });
+      expect(job(nightly, 'on')).toHaveProperty('schedule');
+      expect(read(tree, pr) + read(tree, nightly)).not.toContain('secrets.');
+      expect(read(tree, 'README.md')).toContain('`mutation-check`');
+    });
+
+    it('when gitlab is configured, then a schedule publishes nothing and runs only the mutation tests', () => {
+      configureCi(tree, { provider: 'gitlab', framework: 'react' });
+
+      const pipeline = parse(read(tree, '.gitlab-ci.yml'), {
+        logLevel: 'error',
+      });
+      expect(pipeline.workflow.rules[0]).toEqual({
+        if: '$CI_PIPELINE_SOURCE == "schedule"',
+        variables: { PUBLISH: 'false' },
+      });
+      const jobs = Object.keys(pipeline).filter(
+        (name) =>
+          !name.startsWith('.') &&
+          !['workflow', 'stages', 'variables'].includes(name)
+      );
+      const scheduled = jobs.filter(
+        (name) =>
+          !JSON.stringify(pipeline[name].rules).includes('not-scheduled')
+      );
+      expect(scheduled).toEqual([
+        'release',
+        'mutation-check',
+        'mutation-scheduled',
+      ]);
+      expect(pipeline.release.rules).toEqual([
+        { if: '$CI_COMMIT_TAG && $CI_PIPELINE_SOURCE != "schedule"' },
+      ]);
+      expect(pipeline['mutation-check'].rules).toEqual([
+        { if: '$CI_PIPELINE_SOURCE == "merge_request_event"' },
+      ]);
+      expect(pipeline['mutation-scheduled'].rules).toEqual([
+        { if: '$CI_PIPELINE_SOURCE == "schedule"' },
+      ]);
+      expect(read(tree, 'README.md')).toContain('Pipeline schedules');
+    });
+  });
+
+  it.each(['github', 'gitlab'] as const)(
+    'given no mutation testing, when %s is configured, then there are no mutation jobs',
+    (provider) => {
+      configureCi(tree, { provider, framework: 'angular' });
+
+      expect(tree.exists('.github/workflows/mutation-pr.yml')).toBe(false);
+      expect(read(tree, 'README.md')).not.toContain('Mutation testing');
+      expect(tree.read('.gitlab-ci.yml', 'utf8') ?? '').not.toContain(
+        'mutation'
+      );
     }
   );
 });
