@@ -40,14 +40,12 @@ export const <%= resourceClassName %>SearchHeaderSection: FC<<%= resourceClassNa
     subheader={t(`${SEARCH_PREFIX}.SUB_HEADER`)}
     actions={[
       {
-        id: 'export-all',
         label: t(`${SEARCH_PREFIX}.HEADER_ACTIONS.EXPORT_ALL`),
         icon: 'pi pi-download',
         show: 'asOverflow',
         onClick: onExportAll,
       },
       {
-        id: 'toggle-chart',
         label: chartVisible
           ? t(`${SEARCH_PREFIX}.HEADER_ACTIONS.HIDE_CHART`)
           : t(`${SEARCH_PREFIX}.HEADER_ACTIONS.SHOW_CHART`),

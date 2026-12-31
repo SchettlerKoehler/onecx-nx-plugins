@@ -1,12 +1,10 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router';
 import { Message } from 'primereact/message';
 import { ProgressSpinner } from 'primereact/progressspinner';
 import { Toast } from 'primereact/toast';
 import { useRef } from 'react';
 import { useAppHref } from '@onecx/react-webcomponents';
-import { apiBasePath, apiClient } from '../../../api/client';
-import { <%= serviceName %> } from '../../../api/generated';
 
 import { use<%= resourceClassName %>Details } from './<%= resourceFileName %>-details.hook';
 <%_ if(editMode){ _%>
@@ -50,11 +48,6 @@ export const <%= resourceClassName %>DetailsPage = () => {
   } = use<%= resourceClassName %>DetailsStore();
   <%_ } _%>
 
-  const <%= resourcePropertyName %>Service = useMemo(
-    () => new <%= serviceName %>(undefined, apiBasePath, apiClient),
-    []
-  );
-
   const {
     details,
     loading,
@@ -68,7 +61,7 @@ export const <%= resourceClassName %>DetailsPage = () => {
     deleteDetails,
     <%_ } _%>
     fetchDetails,
-  } = use<%= resourceClassName %>Details(<%= resourcePropertyName %>Service);
+  } = use<%= resourceClassName %>Details();
 
   useEffect(() => {
     if (id) {
@@ -81,8 +74,7 @@ export const <%= resourceClassName %>DetailsPage = () => {
   useEffect(
     () => () =>
       use<%= resourceClassName %>DetailsStore.setState(
-        use<%= resourceClassName %>DetailsStore.getInitialState(),
-        true
+        use<%= resourceClassName %>DetailsStore.getInitialState()
       ),
     [id]
   );
@@ -139,7 +131,6 @@ export const <%= resourceClassName %>DetailsPage = () => {
     if (success) {
       notify('success', 'Success', '<%= resourceClassName %> updated successfully');
       setEditMode(false);
-      setHasUnsavedChanges(false);
     } else {
       notify('error', 'Error', 'Failed to update <%= resourceClassName %>');
     }
@@ -159,7 +150,6 @@ export const <%= resourceClassName %>DetailsPage = () => {
   const confirmDelete = async () => {
     const success = await deleteDetails();
     if (success) {
-      notify('success', 'Success', '<%= resourceClassName %> deleted successfully');
       navigate(`${href}/<%= featureFileName %>`);
     } else {
       notify('error', 'Error', 'Failed to delete <%= resourceClassName %>');
@@ -172,68 +162,51 @@ export const <%= resourceClassName %>DetailsPage = () => {
   };
   <%_ } _%>
 
-  const headerActions = useMemo<<%= resourceClassName %>DetailsHeaderAction[]>(() => {
-    const actions: <%= resourceClassName %>DetailsHeaderAction[] = [
-      {
-        labelKey: 'Back',
-        actionCallback: handleBack,
-      },
-      <%_ if(editMode){ _%>
-      {
-        labelKey: 'Edit',
-        icon: 'pi pi-pencil',
-        actionCallback: handleEdit,
-      },
-      {
-        labelKey: 'Cancel',
-        icon: 'pi pi-times',
-        disabled: isSubmitting,
-        actionCallback: handleCancel,
-      },
-      {
-        labelKey: 'Save',
-        icon: 'pi pi-save',
-        disabled: isSubmitting,
-        actionCallback: handleSave,
-      },
-      <%_ } _%>
-      <%_ if(allowDelete){ _%>
-      {
-        labelKey: 'Delete',
-        icon: 'pi pi-trash',
-        disabled: isDeleting,
-        actionCallback: handleDelete,
-      },
-      <%_ } _%>
-    ];
-    return actions;
-  }, [
-    handleBack,
+  const headerActions: <%= resourceClassName %>DetailsHeaderAction[] = [
+    {
+      labelKey: 'Back',
+      actionCallback: handleBack,
+    },
     <%_ if(editMode){ _%>
-    isSubmitting,
-    handleEdit,
-    handleCancel,
-    handleSave,
+    ...(editMode
+      ? [
+          {
+            labelKey: 'Cancel',
+            icon: 'pi pi-times',
+            disabled: isSubmitting,
+            actionCallback: handleCancel,
+          },
+          {
+            labelKey: 'Save',
+            icon: 'pi pi-save',
+            disabled: isSubmitting,
+            actionCallback: handleSave,
+          },
+        ]
+      : [
+          {
+            labelKey: 'Edit',
+            icon: 'pi pi-pencil',
+            actionCallback: handleEdit,
+          },
+          <%_ if(allowDelete){ _%>
+          {
+            labelKey: 'Delete',
+            icon: 'pi pi-trash',
+            disabled: isDeleting,
+            actionCallback: handleDelete,
+          },
+          <%_ } _%>
+        ]),
+    <%_ } else if(allowDelete){ _%>
+    {
+      labelKey: 'Delete',
+      icon: 'pi pi-trash',
+      disabled: isDeleting,
+      actionCallback: handleDelete,
+    },
     <%_ } _%>
-    <%_ if(allowDelete){ _%>
-    isDeleting,
-    handleDelete,
-    <%_ } _%>
-  ]);
-
-  const visibleActions = useMemo(() => {
-    return headerActions.filter((action) => {
-      <%_ if(editMode){ _%>
-      if (action.labelKey === 'Edit' && editMode) return false;
-      if (action.labelKey === 'Cancel' && !editMode) return false;
-      if (action.labelKey === 'Save' && !editMode) return false;
-      <%_ } _%>
-      <%_ if(editMode && allowDelete){ _%>
-      if (action.labelKey === 'Delete' && editMode) return false;
-      <%_ } _%>
-      return true;
-    });
-  }, [headerActions<% if (editMode) { %>, editMode<% } %>]);
+  ];
 
   if (loading) {
     return (
@@ -278,7 +251,7 @@ export const <%= resourceClassName %>DetailsPage = () => {
         breadcrumbCurrentLabel="Details"
         infoLabel="ID:"
         infoValue={details.id}
-        actions={visibleActions}
+        actions={headerActions}
         onBack={handleBack}
       />
 

@@ -21,4 +21,11 @@ describe('<%= pageClassName %>Page', () => {
 
     expect(screen.getByText('<%= pageTitle %>')).toBeTruthy();
   });
+
+  it('given a feature page, when rendered, then its content and header are described', () => {
+    render(<<%= pageClassName %>Page />);
+
+    expect(screen.getByRole('main', { name: '<%= pageConstantName %>.ARIA_LABEL' })).toBeInTheDocument();
+    expect(screen.getByText('<%= pageConstantName %>.SUB_HEADER')).toBeInTheDocument();
+  });
 });

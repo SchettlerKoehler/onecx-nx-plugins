@@ -62,6 +62,9 @@ export type InteractiveDataViewProps<T extends object> = {
   deletePermission?: PermissionInput;
 };
 
+/** The default of the change callbacks: nothing listens. */
+const ignoreChange = () => undefined;
+
 export function InteractiveDataView<T extends object>({
   actionColumnBody,
   actionColumnHeader,
@@ -79,15 +82,15 @@ export function InteractiveDataView<T extends object>({
   layout = 'table',
   onComponentStateChange,
   onDeleteItem,
-  onColumnGroupChange,
+  onColumnGroupChange = ignoreChange,
   onColumnSettingsClick,
   onEditItem,
-  onLayoutChange,
+  onLayoutChange = ignoreChange,
   onViewItem,
   rows = 10,
   rowsPerPageOptions = [10, 25, 50],
   settingsButtonAriaLabel,
-  supportedViewLayouts = ['table'],
+  supportedViewLayouts,
   toolbarContentEnd,
   toolbarContentStart,
   viewLabel = 'View',
@@ -100,13 +103,15 @@ export function InteractiveDataView<T extends object>({
   const view = hasPermission(viewPermission) ? onViewItem : undefined;
   const edit = hasPermission(editPermission) ? onEditItem : undefined;
   const remove = hasPermission(deletePermission) ? onDeleteItem : undefined;
-  const showColumnTools =
-    !!columnGroupLabel ||
-    !!columnGroupOptions?.length ||
-    supportedViewLayouts.length > 1 ||
-    !!settingsButtonAriaLabel ||
-    !!toolbarContentStart ||
-    !!toolbarContentEnd;
+  const hasLayoutChoice = (supportedViewLayouts?.length ?? 0) > 1;
+  const showColumnTools = [
+    columnGroupLabel,
+    columnGroupOptions?.length,
+    hasLayoutChoice,
+    settingsButtonAriaLabel,
+    toolbarContentStart,
+    toolbarContentEnd,
+  ].some(Boolean);
 
   useEffect(() => {
     componentStateChangeRef.current = onComponentStateChange;
@@ -127,9 +132,9 @@ export function InteractiveDataView<T extends object>({
             <div className="flex flex-wrap justify-content-start align-items-center gap-2">
               {toolbarContentStart}
 
-              {supportedViewLayouts.length > 1 ? (
+              {hasLayoutChoice ? (
                 <div className="flex flex-wrap justify-content-start align-items-center gap-2">
-                  {supportedViewLayouts.map((layoutOption) => (
+                  {supportedViewLayouts?.map((layoutOption) => (
                     <Button
                       key={layoutOption}
                       type="button"
@@ -137,7 +142,7 @@ export function InteractiveDataView<T extends object>({
                       severity={layoutOption === layout ? undefined : 'secondary'}
                       outlined={layoutOption !== layout}
                       className="p-button-sm"
-                      onClick={() => onLayoutChange?.(layoutOption)}
+                      onClick={() => onLayoutChange(layoutOption)}
                     />
                   ))}
                 </div>
@@ -159,7 +164,7 @@ export function InteractiveDataView<T extends object>({
                     options={columnGroupOptions}
                     optionLabel="label"
                     optionValue="value"
-                    onChange={(event) => onColumnGroupChange?.(event.value as string)}
+                    onChange={(event) => onColumnGroupChange(event.value as string)}
                     className="w-full md:w-12rem"
                   />
                 </div>

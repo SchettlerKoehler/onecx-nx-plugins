@@ -1,0 +1,22 @@
+import { render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
+import { describe, expect, it, vi } from 'vitest';
+
+import { AppRoutes } from './router';
+
+vi.mock('@onecx/react-webcomponents', () => ({
+  useAppHref: () => ({ href: '/app' }),
+}));
+vi.mock('<%= module %>', () => ({ default: () => <p>routed page</p> }));
+
+describe('AppRoutes <%= path %>', () => {
+  it('given the application, when <%= url %> is opened, then its page is shown', () => {
+    render(
+      <MemoryRouter initialEntries={['/app/<%= url %>']}>
+        <AppRoutes />
+      </MemoryRouter>
+    );
+
+    expect(screen.getByText('routed page')).toBeInTheDocument();
+  });
+});

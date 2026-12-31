@@ -168,7 +168,9 @@ export async function detailsGenerator(
     // Without edit and delete there is no dialog and no state to keep
     const base = `${resourceNames.fileName}-details`;
     const components = `src/components/${featureNames.fileName}/${featureNames.fileName}-detail`;
-    tree.delete(`src/pages/${featureNames.fileName}/${base}/${base}.store.ts`);
+    const page = `src/pages/${featureNames.fileName}/${base}`;
+    tree.delete(`${page}/${base}.store.ts`);
+    tree.delete(`${page}/${base}.store.test.ts`);
     tree.delete(`${components}/${base}-dialogs.tsx`);
     tree.delete(`${components}/${base}-dialogs.test.tsx`);
   }

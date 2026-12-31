@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { type ComponentProps } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -161,5 +161,78 @@ describe('InteractiveDataView', () => {
       layout: 'grid',
       selectedColumnGroup: undefined,
     });
+  });
+
+  it('given no layout, when rendered, then the table layout is reported', () => {
+    const onComponentStateChange = vi.fn();
+
+    render(table({ onComponentStateChange }));
+
+    expect(onComponentStateChange).toHaveBeenCalledWith({
+      layout: 'table',
+      selectedColumnGroup: undefined,
+    });
+  });
+
+  it('given no page sizes, when the page size is opened, then 10, 25 and 50 rows are offered', () => {
+    const { container } = render(table());
+
+    fireEvent.click(container.querySelector('.p-paginator .p-dropdown') as HTMLElement);
+
+    const list = screen.getByRole('listbox', { hidden: true });
+    const sizes = within(list).getAllByRole('option', { hidden: true }).map((option) => option.textContent);
+    expect(sizes).toEqual(['10', '25', '50']);
+  });
+
+  it('given no tools and one layout, when rendered, then there is no toolbar', () => {
+    const { container } = render(table({ supportedViewLayouts: ['table'] }));
+
+    expect(container.querySelector('#interactiveDataViewHeader')).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['a settings button', { settingsButtonAriaLabel: 'Settings' }],
+    ['own content at its start', { toolbarContentStart: 'start' }],
+    ['own content at its end', { toolbarContentEnd: 'end' }],
+    ['a column group label', { columnGroupLabel: 'Columns' }],
+    ['column group options', { columnGroupOptions: [{ label: 'Extended', value: 'extended' }] }],
+    ['two layouts', { supportedViewLayouts: ['table', 'grid'] as const }],
+  ])('given only %s, when rendered, then there is a toolbar', (_tool, props) => {
+    const { container } = render(table(props as Props));
+
+    expect(container.querySelector('#interactiveDataViewHeader')).toBeInTheDocument();
+  });
+
+  it.each([
+    ['only a label', { columnGroupLabel: 'Columns' }],
+    ['a label without options', { columnGroupLabel: 'Columns', columnGroupOptions: [] }],
+    ['only options', { columnGroupOptions: [{ label: 'Extended', value: 'extended' }] }],
+  ])('given %s for column groups, when rendered, then no group can be chosen', (_case, props) => {
+    render(table(props));
+
+    expect(document.getElementById('interactive-data-view-column-group')).not.toBeInTheDocument();
+  });
+
+  it('given two layouts, when rendered, then the current one stands out', () => {
+    render(table({ supportedViewLayouts: ['table', 'grid'] }));
+
+    const current = screen.getByRole('button', { name: 'table' });
+    const other = screen.getByRole('button', { name: 'grid' });
+
+    expect(current).not.toHaveClass('p-button-outlined');
+    expect(current).not.toHaveClass('p-button-secondary');
+    expect(other).toHaveClass('p-button-outlined', 'p-button-secondary');
+  });
+
+  it('given another state listener, when the layout changes, then the new one is told', () => {
+    const former = vi.fn();
+    const latest = vi.fn();
+    const { rerender } = render(table({ onComponentStateChange: former }));
+    rerender(table({ onComponentStateChange: latest }));
+
+    rerender(table({ onComponentStateChange: latest, layout: 'grid' }));
+
+    expect(latest).toHaveBeenCalledWith({ layout: 'grid', selectedColumnGroup: undefined });
+    expect(former).toHaveBeenCalledTimes(1);
   });
 });

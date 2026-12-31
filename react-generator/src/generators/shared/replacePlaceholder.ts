@@ -2,6 +2,7 @@ import { Tree } from '@nx/devkit';
 import { tsquery } from '@phenomnomnominal/tsquery';
 import { Node, ScriptKind } from 'typescript';
 import { GeneratorStepError } from './generator.utils';
+import { addRouteTest } from './route-test';
 
 const featurePlaceholderRegex =
   /<div>\s*[^<]*feature - add pages using search generator or other generators\s*<\/div>/;
@@ -127,8 +128,10 @@ export function addRoute(tree: Tree, routerPath: string, route: Route): void {
     return;
   }
 
-  tree.write(
-    routerPath,
-    isRegistered(routes, route) ? content : appendRoute(content, routes, route)
-  );
+  if (isRegistered(routes, route)) {
+    tree.write(routerPath, content);
+    return;
+  }
+  tree.write(routerPath, appendRoute(content, routes, route));
+  addRouteTest(tree, content, route);
 }

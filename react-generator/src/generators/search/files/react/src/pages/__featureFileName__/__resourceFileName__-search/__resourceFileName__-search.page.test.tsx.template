@@ -40,6 +40,9 @@ const choose = (name: string) => {
   fireEvent.click(screen.getByText(name));
 };
 
+const key = '<%= resourceConstantName %>_SEARCH';
+const icon = (name: string) => screen.getByText(name).closest('a')?.querySelector('.p-menuitem-icon');
+
 describe('<%= resourceClassName %>SearchPage', () => {
   beforeEach(() => {
     request.mockReset();
@@ -138,5 +141,76 @@ describe('<%= resourceClassName %>SearchPage', () => {
     renderPage();
 
     expect(await screen.findByRole('button', { name: 'More actions' })).toBeInTheDocument();
+  });
+
+  it('given results, when the page opens, then its header names the search and links home', async () => {
+    const { container } = renderPage();
+    await screen.findByText('T-1001');
+
+    expect(screen.getAllByLabelText(`${key}.ARIA_LABEL`)).toHaveLength(2);
+    expect(screen.getByText(`${key}.SUB_HEADER`)).toBeInTheDocument();
+    expect(screen.getByText(`${key}.BREADCRUMB`)).toBeInTheDocument();
+    expect(container.querySelector('a[href="/"] .pi-home')).toBeInTheDocument();
+  });
+
+  it('given the criteria, when the page opens, then the field is described', async () => {
+    renderPage();
+    await screen.findByText('T-1001');
+
+    expect(screen.getByText(`${key}.CRITERIA.CHANGE_ME.LABEL`)).toBeInTheDocument();
+    expect(screen.getByPlaceholderText(`${key}.CRITERIA.CHANGE_ME.PLACEHOLDER`)).toBeInTheDocument();
+  });
+
+  it('given results, when the page opens, then the table has sortable columns and its tools', async () => {
+    renderPage();
+    await screen.findByText('T-1001');
+
+    expect(screen.getByText(`${key}.RESULTS.ID`).closest('th')).toHaveClass('p-sortable-column');
+    expect(screen.getByLabelText(`${key}.RESULTS.NAME`)).toBeInTheDocument();
+    expect(screen.getByText(`${key}.RESULTS.COLUMN_GROUP`)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: `${key}.RESULTS.COLUMN_SETTINGS` })).toBeInTheDocument();
+    expect(screen.getByText('Default', { selector: 'span' })).toBeInTheDocument();
+  });
+
+  it('given no results, when the page opens, then it says so', async () => {
+    request.mockResolvedValue({ data: { stream: [] } });
+
+    renderPage();
+
+    expect(await screen.findByText(`${key}.EMPTY_RESULTS`)).toBeInTheDocument();
+  });
+
+  it('given the header actions, when the menu opens, then each has its icon', async () => {
+    renderPage();
+    await screen.findByText('T-1001');
+
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
+
+    expect(icon(`${key}.HEADER_ACTIONS.EXPORT_ALL`)).toHaveClass('pi-download');
+    expect(icon(`${key}.HEADER_ACTIONS.SHOW_CHART`)).toHaveClass('pi-eye');
+  });
+
+  it('given shown results, when a new search is pending, then the progress is small', async () => {
+    renderPage();
+    await screen.findByText('T-1001');
+    request.mockReturnValue(new Promise(() => undefined));
+    typeCriterion('beta');
+
+    search();
+
+    expect(await screen.findByRole('progressbar')).toHaveStyle({ width: '2rem', height: '2rem' });
+  });
+
+  it('given searched results, when resetting, then the initial results are shown again', async () => {
+    renderPage();
+    await screen.findByText('T-1001');
+    request.mockResolvedValue({ data: { stream: [{ id: 'T-2002', modificationCount: 0 }] } });
+    typeCriterion('beta');
+    search();
+    await screen.findByText('T-2002');
+
+    fireEvent.click(screen.getByRole('button', { name: `${key}.CRITERIA.ACTIONS.RESET` }));
+
+    expect(await screen.findByText('T-1001')).toBeInTheDocument();
   });
 });
