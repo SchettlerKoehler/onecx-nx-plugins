@@ -10,10 +10,11 @@ interface RoutedPage {
  * rewritten by hand gets none: the test relies on the shape of the generated one.
  */
 export function addRouteTest(tree: Tree, router: string, page: RoutedPage) {
-  const module = /from\s+['"](\.\/[^'"]+)['"]/.exec(page.importLine)?.[1];
+  // the first quoted text of the import line
+  const [, module] = page.importLine.split(/['"]/);
   const isGenerated =
     router.includes('export const AppRoutes') && router.includes('useAppHref');
-  if (!module || !isGenerated) return;
+  if (!isGenerated) return;
 
   generateFiles(tree, joinPathFragments(__dirname, './route-test'), '.', {
     module,
