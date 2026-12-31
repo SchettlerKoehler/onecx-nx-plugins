@@ -441,7 +441,8 @@ describe('react app', () => {
     const contradictions = Object.keys(pkg.overrides).filter(
       (name) => direct[name] && direct[name] !== pkg.overrides[name]
     );
-    expect(contradictions).toEqual([]);
+    // an object: it overrides what this dependency asks for, not its version
+    expect(contradictions).toEqual(['@openapitools/openapi-generator-cli']);
   });
 
   // the plugin depends on an older Nx, which would otherwise be installed too

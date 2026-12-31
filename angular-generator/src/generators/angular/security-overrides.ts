@@ -7,13 +7,17 @@ import { Tree, updateJson } from '@nx/devkit';
  * without it.
  */
 const SECURITY_OVERRIDES = {
-  // per dependent: glob 14 breaks dependents written for glob 8 or older, and a
+  // per dependent: glob 15 breaks dependents written for glob 8 or older, and a
   // version range in the key makes npm 10 reject the lockfile in `npm ci`
-  'archiver-utils': { glob: '^14.0.9' },
-  'jest-config': { glob: '^14.0.9' },
-  'jest-runtime': { glob: '^14.0.9' },
-  '@jest/reporters': { glob: '^14.0.9' },
-  'test-exclude': { glob: '^14.0.9' },
+  'archiver-utils': { glob: '^15.0.14' },
+  'jest-config': { glob: '^15.0.14' },
+  'jest-runtime': { glob: '^15.0.14' },
+  '@jest/reporters': { glob: '^15.0.14' },
+  'test-exclude': { glob: '^15.0.14' },
+  // pins glob 14.0.9, which is vulnerable
+  '@openapitools/openapi-generator-cli': { glob: '^15.0.14' },
+  // nx pins 1.1.0, which is vulnerable
+  '@isaacs/nonrecursive-glob-match': '^1.1.11',
   'http-proxy-middleware@>=4.0.0 <4.2.2': '^4.2.2',
   'minimatch@>=7.0.0 <11.0.0': '^11.0.30',
   // Nx packages declare exactly 11.0.8, which is vulnerable; this replaces it.
