@@ -36,9 +36,7 @@ export class <%= resourceClassName%>CreateUpdateComponent
     DialogButtonClicked<<%= resourceClassName%>CreateUpdateComponent>,
     OnInit {
 
-  vm = input<<%= resourceClassName%>CreateUpdateViewModel>({
-    itemToEdit: undefined
-  })
+  vm = input<<%= resourceClassName%>CreateUpdateViewModel>({})
 
   public formGroup: FormGroup;
   public formStatus: Signal<FormControlStatus>;

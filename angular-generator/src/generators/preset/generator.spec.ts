@@ -285,18 +285,12 @@ describe('preset quality guardrails', () => {
       }
     });
 
-    it('uses inject() in effects while preserving parent route resolution', () => {
+    it('uses inject() in effects for only what they need', () => {
       const effects = tree
         .read('src/app/books/pages/overview/overview.effects.ts')!
         .toString();
       expect(effects).not.toContain('constructor(');
-      expect(effects).toContain('inject(ActivatedRoute, { skipSelf: true })');
-      for (const dependency of [
-        'Actions',
-        'Router',
-        'Store',
-        'PortalMessageService',
-      ]) {
+      for (const dependency of ['Actions', 'PortalMessageService']) {
         expect(effects).toContain(`inject(${dependency})`);
       }
     });

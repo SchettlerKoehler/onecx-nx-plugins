@@ -57,6 +57,10 @@ export const MUTATION_APPS: Record<string, MutationApp> = {
       ...pages('bus'),
       ...pages('van', '--editMode=true'),
       ...pages('cab', '--allowDelete=true'),
+      // a search added after the details page
+      angular('feature', 'bike'),
+      angular('details', 'bike'),
+      angular('search', 'bike'),
     ],
   },
   'react-crud': {

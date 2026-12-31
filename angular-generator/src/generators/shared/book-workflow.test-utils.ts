@@ -10,6 +10,7 @@ export const bookOptions = {
   resource: 'Book',
   customizeNamingForAPI: false,
   serviceName: 'BookAPIService',
+  createRequestName: 'CreateBookRequest',
   updateRequestName: 'UpdateBookRequest',
   updateResponseName: 'UpdateBookResponse',
 };

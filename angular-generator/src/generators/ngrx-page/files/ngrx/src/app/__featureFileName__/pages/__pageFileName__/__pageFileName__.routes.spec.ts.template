@@ -1,0 +1,12 @@
+import { routes } from '../../<%= featureFileName %>.routes';
+import { <%= pageClassName %>Component } from './<%= pageFileName %>.component';
+
+describe('<%= pageClassName %> route', () => {
+  it('given the feature routes, when the page path is visited, then the page is shown', () => {
+    expect(routes).toContainEqual({
+      path: '<%= pagePropertyName %>',
+      component: <%= pageClassName %>Component,
+      pathMatch: 'full',
+    });
+  });
+});
