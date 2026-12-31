@@ -100,6 +100,7 @@ describe('PageHeader', () => {
     fireEvent.click(screen.getByText('Export'));
 
     expect(actionCallback).toHaveBeenCalledTimes(1);
+    expect(actionCallback).toHaveBeenCalledWith();
   });
 
   it('given an overflow action without callback, when it is chosen, then nothing happens', () => {
@@ -107,10 +108,13 @@ describe('PageHeader', () => {
       <PageHeader header="Books" actions={[{ label: 'Export', show: 'asOverflow' }]} />
     );
     openOverflow();
+    const onError = vi.fn();
+    window.addEventListener('error', onError);
 
     fireEvent.click(screen.getByText('Export'));
 
-    expect(screen.getByRole('heading', { name: 'Books' })).toBeInTheDocument();
+    window.removeEventListener('error', onError);
+    expect(onError).not.toHaveBeenCalled();
   });
 
   it('given no options, when rendered, then it is an idle card with a figure', () => {
@@ -148,6 +152,15 @@ describe('PageHeader', () => {
     fireEvent.click(screen.getByText('Export'));
 
     expect(onClick).toHaveBeenCalledTimes(1);
+    expect(onClick).toHaveBeenCalledWith();
+  });
+
+  it('given only overflow actions, when rendered, then the toolbar holds just the menu button', () => {
+    render(<PageHeader header="Books" actions={[{ label: 'Export', show: 'asOverflow' }]} />);
+
+    const button = screen.getByRole('button', { name: 'More actions' });
+
+    expect(button.parentElement?.children).toHaveLength(1);
   });
 
   it('given a titled action, when it is hovered, then its title shows above it', async () => {

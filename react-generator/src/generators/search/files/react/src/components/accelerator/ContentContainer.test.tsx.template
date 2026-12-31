@@ -65,4 +65,11 @@ describe('ContentContainer', () => {
     expect(box()).toHaveClass('own', 'gap-1');
     expect(box()).not.toHaveClass('gap-3');
   });
+
+  it('given classes on several lines, when rendered, then each one is recognised', () => {
+    render(<ContentContainer className={'own\n\tgap-1\nflex-row'}>body</ContentContainer>);
+
+    expect(box()).not.toHaveClass('gap-3');
+    expect(box()).not.toHaveClass('flex-column');
+  });
 });

@@ -188,6 +188,10 @@ describe('<%= resourceClassName %>SearchPage', () => {
 
     expect(icon(`${key}.HEADER_ACTIONS.EXPORT_ALL`)).toHaveClass('pi-download');
     expect(icon(`${key}.HEADER_ACTIONS.SHOW_CHART`)).toHaveClass('pi-eye');
+    expect(screen.getAllByRole('menuitem', { hidden: true }).map((item) => item.id)).toEqual([
+      'export-all',
+      'toggle-chart',
+    ]);
   });
 
   it('given shown results, when a new search is pending, then the progress is small', async () => {

@@ -30,7 +30,7 @@ export const ContentContainer: FC<ContentContainerProps> = ({
   layout = 'horizontal',
   styleClass,
 }) => {
-  const customClasses = [styleClass, className].join(' ').split(' ');
+  const customClasses = [styleClass, className].join(' ').split(/\s/);
   const hasGapClass = customClasses.some((name) => name.startsWith('gap-'));
   const hasDirectionClass = customClasses.some((name) =>
     DIRECTION_CLASSNAMES.includes(name)
