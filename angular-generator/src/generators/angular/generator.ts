@@ -195,13 +195,8 @@ function adaptProjectConfiguration(
     ];
     delete json.targetDefaults?.['@nx/eslint:lint'];
     // Later `nx generate` runs of @nx/angular use the same runner as this app.
-    json.generators = {
-      ...json.generators,
-      '@nx/angular:application': {
-        ...json.generators?.['@nx/angular:application'],
-        unitTestRunner: 'vitest-analog',
-      },
-    };
+    json.generators['@nx/angular:application'].unitTestRunner =
+      'vitest-analog';
     return json;
   });
 

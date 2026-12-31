@@ -14,7 +14,7 @@ function adaptAppTsConfig(tree: Tree, options: AngularGeneratorSchema): void {
       ])
     );
     // The test setup uses the Vitest globals, which the application build does not know.
-    json.exclude = [...(json.exclude ?? []), 'src/test-setup.ts'];
+    json.exclude = [...json.exclude, 'src/test-setup.ts'];
     json.compilerOptions = {
       ...json.compilerOptions,
       useDefineForClassFields: false,
@@ -31,10 +31,7 @@ function adaptAppTsConfig(tree: Tree, options: AngularGeneratorSchema): void {
 // TypeScript; the bundler resolves the actual imports, hence both sides.
 function adaptBaseTsConfig(tree: Tree): void {
   updateJson(tree, 'tsconfig.json', (json) => {
-    json.references = [
-      ...(json.references ?? []),
-      { path: './tsconfig.spec.json' },
-    ];
+    json.references = [...json.references, { path: './tsconfig.spec.json' }];
     const { compilerOptions } = json;
     compilerOptions.moduleResolution = 'bundler';
     // OneCX exposes ambient const enums that must be inlined in builds and tests.
