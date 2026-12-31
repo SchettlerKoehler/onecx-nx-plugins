@@ -12,6 +12,10 @@ const PATCHED_VERSIONS = {
   'brace-expansion@^5': '^5.0.12',
   // new majors, ESM only: Node loads them with require(), as Vite 7's Node range allows
   'css-select': { 'css-what': '^8.1.0', domutils: '^4.1.0' },
+  // nx pins 1.1.0, which is vulnerable
+  '@isaacs/nonrecursive-glob-match': '^1.1.11',
+  // pins glob 14.0.9, which is vulnerable
+  '@openapitools/openapi-generator-cli': { glob: '^15.0.14' },
   // pins ws 8.23.1, which is vulnerable
   '@module-federation/dts-plugin': { ws: '^8.23.3' },
   svgo: { 'css-what': '^8.1.0' },
@@ -39,7 +43,10 @@ const NX_PACKAGES = [
   'web',
 ];
 
-/** npm rejects an override that differs from the app's own dependency. */
+/**
+ * npm rejects a version override that differs from the app's own dependency; an
+ * object only overrides what that dependency itself asks for.
+ */
 export function addSecurityOverrides(tree: Tree, nxVersion: string): void {
   updateJson(tree, 'package.json', (pkgJson) => {
     const direct = { ...pkgJson.dependencies, ...pkgJson.devDependencies };
@@ -54,7 +61,7 @@ export function addSecurityOverrides(tree: Tree, nxVersion: string): void {
       ...Object.fromEntries(
         Object.entries(patched).map(([name, version]) => [
           name,
-          direct[name] ?? version,
+          typeof version === 'string' ? direct[name] ?? version : version,
         ])
       ),
     };
