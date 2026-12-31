@@ -5,14 +5,19 @@ import { GeneratorStep } from '../../shared/generator.utils';
 import { DeleteGeneratorSchema } from '../schema';
 import { ensureSpecImport } from '../../shared/spec-import';
 import { ensureSpecVariables } from '../../shared/spec-variables';
+import { detectMockApi, MockApi } from '../../shared/test-runner';
 
 const SPEC_EXTENSIONS_MARKER =
   '// <<SPEC-EXTENSIONS-MARKER-!!!-DO-NOT-REMOVE-!!!>>';
 
-function deleteTestSnippet(resourceClassName: string, propertyName: string) {
+function deleteTestSnippet(
+  mockApi: MockApi,
+  resourceClassName: string,
+  propertyName: string
+) {
   return `
       it('given a result row, when it is deleted, then deleting that row is requested', () => {
-        jest.spyOn(store, 'dispatch');
+        ${mockApi}.spyOn(store, 'dispatch');
         const row = { id: '1' } as Parameters<typeof component.delete>[0];
         component.delete(row);
         expect(store.dispatch).toHaveBeenCalledWith(
@@ -58,7 +63,11 @@ export class SearchTestsStep implements GeneratorStep<DeleteGeneratorSchema> {
       filePath,
       [SPEC_EXTENSIONS_MARKER],
       [
-        deleteTestSnippet(resourceClassName, resourcePropertyName) +
+        deleteTestSnippet(
+          detectMockApi(tree),
+          resourceClassName,
+          resourcePropertyName
+        ) +
           '  ' +
           SPEC_EXTENSIONS_MARKER,
       ],

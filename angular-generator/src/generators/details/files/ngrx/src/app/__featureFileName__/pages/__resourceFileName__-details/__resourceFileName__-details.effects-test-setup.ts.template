@@ -4,15 +4,16 @@ import { provideMockActions } from '@ngrx/effects/testing';
 import { provideMockStore, MockStore } from '@ngrx/store/testing';
 import { PortalDialogService } from '@onecx/angular-accelerator';
 import { PortalMessageService } from '@onecx/angular-integration-interface';
-import { jest } from '@jest/globals';
+<% if (mockApi === 'jest') { %>import { jest } from '@jest/globals';<% } else { %>import { vi } from 'vitest';<% } %>
 import { of, ReplaySubject } from 'rxjs';
 import type { Action } from '@ngrx/store';
 import { <%= serviceName %> } from 'src/app/shared/generated';
 import { <%= resourceClassName %>DetailsEffects } from './<%= resourceFileName %>-details.effects';
 import { initialState } from './<%= resourceFileName %>-details.reducers';
 
-jest.mock('@onecx/ngrx-accelerator', () => {
-  const actual = jest.requireActual<typeof import('@onecx/ngrx-accelerator')>('@onecx/ngrx-accelerator');
+<% if (mockApi === 'jest') { %>jest.mock('@onecx/ngrx-accelerator', () => {
+  const actual = jest.requireActual<typeof import('@onecx/ngrx-accelerator')>('@onecx/ngrx-accelerator');<% } else { %>vi.mock('@onecx/ngrx-accelerator', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@onecx/ngrx-accelerator')>();<% } %>
   return {
     ...actual,
     filterForNavigatedTo: () => (source: unknown) => source,
@@ -23,11 +24,11 @@ jest.mock('@onecx/ngrx-accelerator', () => {
 function createMocks() {
   return {
     actions$: new ReplaySubject<Action>(1),
-    service: { get<%= resource %>ById: jest.fn(), update<%= resource %>ById: jest.fn(), delete<%= resource %>ById: jest.fn() },
-    router: { navigate: jest.fn().mockResolvedValue(true as never), parseUrl: jest.fn(), events: of() },
+    service: { get<%= resource %>ById: <%= mockApi %>.fn(), update<%= resource %>ById: <%= mockApi %>.fn(), delete<%= resource %>ById: <%= mockApi %>.fn() },
+    router: { navigate: <%= mockApi %>.fn().mockResolvedValue(true as never), parseUrl: <%= mockApi %>.fn(), events: of() },
     route: { queryParams: of({}), snapshot: { queryParams: {} } },
-    dialog: { openDialog: jest.fn() },
-    message: { success: jest.fn(), error: jest.fn() },
+    dialog: { openDialog: <%= mockApi %>.fn() },
+    message: { success: <%= mockApi %>.fn(), error: <%= mockApi %>.fn() },
   };
 }
 
@@ -46,7 +47,7 @@ function providers(mocks: ReturnType<typeof createMocks>) {
 }
 
 export async function setup<%= resourceClassName %>DetailsEffects() {
-  jest.resetAllMocks();
+  <%= mockApi %>.resetAllMocks();
   const mocks = createMocks();
   await TestBed.configureTestingModule({ providers: providers(mocks) }).compileComponents();
   return {

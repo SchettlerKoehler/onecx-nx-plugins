@@ -16,15 +16,6 @@ export function addBaseToPackageJson(
   });
 }
 
-export function addExtensionsToPackageJson(tree: Tree) {
-  updateJson(tree, 'package.json', (pkgJson) => {
-    pkgJson.jestSonar = {
-      reportPath: 'reports',
-    };
-    return pkgJson;
-  });
-}
-
 export function addScriptsToPackageJson(tree: Tree) {
   updateJson(tree, 'package.json', (pkgJson) => {
     pkgJson.scripts = { ...pkgJson.scripts };

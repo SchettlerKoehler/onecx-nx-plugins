@@ -5,6 +5,7 @@ import { safeReplace } from '@onecx/generator-utils';
 import { CreateUpdateGeneratorSchema } from '../schema';
 import { ensureSpecImport } from '../../shared/spec-import';
 import { ensureSpecVariables } from '../../shared/spec-variables';
+import { detectMockApi } from '../../shared/test-runner';
 
 function ensureSearchTestSetupImport(
   tree: Tree,
@@ -67,9 +68,10 @@ export class SearchTestsStep
 
     ensureSearchTestImports(tree, filePath, options);
 
+    const mockApi = detectMockApi(tree);
     const snippet = `
       it('given a result row, when its edit button is clicked, then editing that row is requested', async () => {
-        jest.spyOn(store, 'dispatch');
+        ${mockApi}.spyOn(store, 'dispatch');
 
         store.overrideSelector(select${resourceClassName}SearchViewModel, {
           ...base${resourceClassName}SearchViewModel,
@@ -107,7 +109,7 @@ export class SearchTestsStep
       });
 
       it('given the search page, when create is clicked, then creation is requested', async () => {
-        jest.spyOn(store, 'dispatch');
+        ${mockApi}.spyOn(store, 'dispatch');
 
         const header = await ${resourcePropertyName}Search.getHeader();
         const createButton = await (await header.getPageHeader()).getInlineActionButtonByLabel('Create')

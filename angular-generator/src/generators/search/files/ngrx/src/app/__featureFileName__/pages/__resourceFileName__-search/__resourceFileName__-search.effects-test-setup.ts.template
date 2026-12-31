@@ -5,14 +5,15 @@ import { MockStore, provideMockStore } from '@ngrx/store/testing';
 import type { Action, Store } from '@ngrx/store';
 import { PortalDialogService, ExportDataService } from '@onecx/angular-accelerator';
 import { PortalMessageService } from '@onecx/angular-integration-interface';
-import { jest } from '@jest/globals';
+<% if (mockApi === 'jest') { %>import { jest } from '@jest/globals';<% } else { %>import { vi, type Mocked } from 'vitest';<% } %><% const mockType = mockApi === 'jest' ? 'jest.Mocked' : 'Mocked'; %>
 import { of, ReplaySubject } from 'rxjs';
 import { <%= serviceName %> } from 'src/app/shared/generated';
 import { <%= resourceClassName %>SearchEffects } from './<%= resourceFileName %>-search.effects';
 import { initialState } from './<%= resourceFileName %>-search.reducers';
 
-jest.mock('@onecx/ngrx-accelerator', () => {
-  const actual = jest.requireActual<typeof import('@onecx/ngrx-accelerator')>('@onecx/ngrx-accelerator');
+<% if (mockApi === 'jest') { %>jest.mock('@onecx/ngrx-accelerator', () => {
+  const actual = jest.requireActual<typeof import('@onecx/ngrx-accelerator')>('@onecx/ngrx-accelerator');<% } else { %>vi.mock('@onecx/ngrx-accelerator', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@onecx/ngrx-accelerator')>();<% } %>
   return {
     ...actual,
     filterForNavigatedTo: () => (source: unknown) => source,
@@ -24,18 +25,18 @@ function createMocks() {
   return {
     actions$: new ReplaySubject<Action>(1),
     service: {
-      create<%= apiModelPascal %>: jest.fn(),
-      update<%= apiModelPascal %>ById: jest.fn(),
-      delete<%= apiModelPascal %>ById: jest.fn(),
-      search<%= apiModelPascal %>Items: jest.fn(),
-    } as unknown as jest.Mocked<<%= serviceName %>>,
+      create<%= apiModelPascal %>: <%= mockApi %>.fn(),
+      update<%= apiModelPascal %>ById: <%= mockApi %>.fn(),
+      delete<%= apiModelPascal %>ById: <%= mockApi %>.fn(),
+      search<%= apiModelPascal %>Items: <%= mockApi %>.fn(),
+    } as unknown as <%= mockType %><<%= serviceName %>>,
     router: {
-      navigate: jest.fn(), parseUrl: jest.fn(), events: of(),
-    } as unknown as jest.Mocked<Router>,
+      navigate: <%= mockApi %>.fn(), parseUrl: <%= mockApi %>.fn(), events: of(),
+    } as unknown as <%= mockType %><Router>,
     route: { queryParams: of({}), snapshot: { queryParams: {} } } as unknown as ActivatedRoute,
-    dialog: { openDialog: jest.fn() } as unknown as jest.Mocked<PortalDialogService>,
-    message: { success: jest.fn(), error: jest.fn() } as unknown as jest.Mocked<PortalMessageService>,
-    exportData: { exportCsv: jest.fn() } as unknown as jest.Mocked<ExportDataService>,
+    dialog: { openDialog: <%= mockApi %>.fn() } as unknown as <%= mockType %><PortalDialogService>,
+    message: { success: <%= mockApi %>.fn(), error: <%= mockApi %>.fn() } as unknown as <%= mockType %><PortalMessageService>,
+    exportData: { exportCsv: <%= mockApi %>.fn() } as unknown as <%= mockType %><ExportDataService>,
   };
 }
 
@@ -59,7 +60,7 @@ export async function setup<%= resourceClassName %>SearchEffects() {
   await TestBed.configureTestingModule({ providers: providers(mocks) }).compileComponents();
   const store = TestBed.inject(MockStore) as MockStore<Store>;
   const effects = TestBed.inject(<%= resourceClassName %>SearchEffects);
-  jest.resetAllMocks();
+  <%= mockApi %>.resetAllMocks();
   mocks.router.parseUrl.mockImplementation((url: string) => ({
     toString: () => (url ? url.split('?')[0].split('#')[0] : '/search'),
     queryParams: {},

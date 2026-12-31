@@ -2,16 +2,6 @@ import { Tree, updateJson } from '@nx/devkit';
 import { applicationNames } from '@onecx/generator-utils';
 import { AngularGeneratorSchema } from './schema';
 
-function adaptSpecTsConfig(tree: Tree): void {
-  updateJson(tree, 'tsconfig.spec.json', (json) => {
-    json.compilerOptions.moduleResolution = 'bundler';
-    // Class fields as in the app build. The target stays below es2017, so that
-    // zone.js (fakeAsync, waitForAsync, whenStable) can follow async/await.
-    json.compilerOptions.useDefineForClassFields = false;
-    return json;
-  });
-}
-
 function adaptAppTsConfig(tree: Tree, options: AngularGeneratorSchema): void {
   const { remoteModuleFileName } = applicationNames(options);
   updateJson(tree, 'tsconfig.app.json', (json) => {
@@ -23,6 +13,8 @@ function adaptAppTsConfig(tree: Tree, options: AngularGeneratorSchema): void {
         'src/polyfills.ts',
       ])
     );
+    // The test setup uses the Vitest globals, which the application build does not know.
+    json.exclude = [...(json.exclude ?? []), 'src/test-setup.ts'];
     json.compilerOptions = {
       ...json.compilerOptions,
       useDefineForClassFields: false,
@@ -39,6 +31,10 @@ function adaptAppTsConfig(tree: Tree, options: AngularGeneratorSchema): void {
 // TypeScript; the bundler resolves the actual imports, hence both sides.
 function adaptBaseTsConfig(tree: Tree): void {
   updateJson(tree, 'tsconfig.json', (json) => {
+    json.references = [
+      ...(json.references ?? []),
+      { path: './tsconfig.spec.json' },
+    ];
     const { compilerOptions } = json;
     compilerOptions.moduleResolution = 'bundler';
     // OneCX exposes ambient const enums that must be inlined in builds and tests.
@@ -57,7 +53,6 @@ export function adaptTsConfig(
   tree: Tree,
   options: AngularGeneratorSchema
 ): void {
-  adaptSpecTsConfig(tree);
   adaptAppTsConfig(tree, options);
   adaptBaseTsConfig(tree);
 }

@@ -1,18 +1,18 @@
 import { bootstrapModule } from '@onecx/angular-webcomponents';
 
-jest.mock('@onecx/angular-webcomponents', () => ({
-  ...jest.requireActual('@onecx/angular-webcomponents'),
-  bootstrapModule: jest.fn(),
+vi.mock('@onecx/angular-webcomponents', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@onecx/angular-webcomponents')>()),
+  bootstrapModule: vi.fn(),
 }));
 
 describe('remote bootstrap', () => {
-  it('given the remote, when it is loaded, then the remote module is bootstrapped as microfrontend', () => {
+  it('given the remote, when it is loaded, then the remote module is bootstrapped as microfrontend', async () => {
     // Rspack sets the public path before any module of the remote runs.
     Object.assign(globalThis, { __webpack_public_path__: 'http://localhost/app/' });
 
-    require('./bootstrap');
+    await import('./bootstrap');
 
-    const remote = require('./app/<%= remoteModuleFileName %>.remote.module');
+    const remote = await import('./app/<%= remoteModuleFileName %>.remote.module');
     expect(bootstrapModule).toHaveBeenCalledWith(
       remote.<%= remoteModuleName %>,
       'microfrontend',

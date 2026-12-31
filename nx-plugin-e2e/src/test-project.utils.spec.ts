@@ -80,8 +80,7 @@ describe('createTestProject', () => {
           {
             cwd: dirname(project),
             stdio: 'inherit',
-            // projectEnv() copies process.env minus NODE_OPTIONS (the generated app's
-            // CommonJS jest suite must not inherit --experimental-vm-modules).
+            // projectEnv() copies process.env without NODE_OPTIONS.
             env: expect.objectContaining(
               useWorkingDir
                 ? { WORKING_DIR: baseDirectory }

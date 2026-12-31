@@ -55,11 +55,15 @@ Run these commands from the app root, in this order, after your last change and 
 
 ## Testing
 
-- Use Jest and derive scenarios from documented behavior, public contracts, and callers. If intended behavior is unclear, ask; a test exposing a bug must fail until it is fixed.
+- Use Vitest. Never use Jest or write `jest.` in a file. Use `vi.fn()`, `vi.spyOn()` and `vi.mock()`.
+- In a `*.spec.ts` file and in `src/test-setup.ts`, do not import `vi`, `describe`, `it` or `expect`: they are globals. In any other file under `src` that calls `vi.`, add `import { vi } from 'vitest';`. Do not add this import to a file that does not call `vi.`.
+- Never declare a `done` parameter on a function passed to `it`, `beforeEach`, `afterEach`, `beforeAll` or `afterAll`. For asynchronous code, write `async () => { ... }`, or `() => new Promise<void>((done) => { ... done(); })`.
+- Name every test file `*.spec.ts` and put it under `src`. Other test files do not run.
+- Derive scenarios from documented behavior, public contracts, and callers. If intended behavior is unclear, ask; a test exposing a bug must fail until it is fixed.
 - Test observable behavior through public APIs: results, emitted values, rendered output, and contractually relevant collaborator calls. Avoid private or protected access (including `as any` and bracket access) and assertions about internal steps.
 - Mock collaborators and external modules, not the unit under test. Do not spy on or replace its methods. Prefer Angular test harnesses for component, directive, and pipe tests.
 - Name tests as scenarios (`given <state>, when <action>, then <outcome>`), group them logically, and use arrange, act, assert with one scenario and no loops or conditionals in each test body.
-- Cover success, error, edge, and boundary scenarios. Statement, branch, function, and line coverage stay at 100%: `npm run test:ci` fails below that. Never lower `coverageThreshold`, never add a coverage exclusion in `jest.config.ts`, and never add an `istanbul ignore` comment. After `npm run test:ci` in the Completion steps, report the four coverage values it prints. Coverage must follow meaningful scenarios, not tests written solely for a line or branch; remove unreachable code rather than accessing it privately.
+- Cover success, error, edge, and boundary scenarios. Statement, branch, function, and line coverage stay at 100%: `npm run test:ci` fails below that. Never lower `coverage.thresholds`, never add a coverage exclusion in `vitest.config.mts`, and never add a `v8 ignore`, `c8 ignore` or `istanbul ignore` comment. After `npm run test:ci` in the Completion steps, report the four coverage values it prints. Coverage must follow meaningful scenarios, not tests written solely for a line or branch; remove unreachable code rather than accessing it privately.
 
 ## Clean code
 

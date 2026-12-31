@@ -8,7 +8,7 @@ import { select<%= resourceClassName %>DetailsViewModel } from './<%= resourceFi
 
 let context: Awaited<ReturnType<typeof setupDetailsComponent>>;
 let restoreWindowEvents: () => void;
-beforeAll(() => { restoreWindowEvents = mockWindowEvents(() => jest.fn()); });
+beforeAll(() => { restoreWindowEvents = mockWindowEvents(() => <%= mockApi %>.fn()); });
 afterAll(() => { restoreWindowEvents(); });
 beforeEach(async () => {
   context = await setupDetailsComponent({
@@ -23,7 +23,7 @@ it('given the component setup, when it is created, then it exists', () => {
 
 it('given the page, when it initializes, then its breadcrumbs are shown', async () => {
   const { breadcrumbService, component, fixture, details } = context;
-  jest.spyOn(breadcrumbService, 'setItems');
+  <%= mockApi %>.spyOn(breadcrumbService, 'setItems');
   component.ngOnInit();
   fixture.detectChanges();
   expect(breadcrumbService.setItems).toHaveBeenCalledTimes(1);

@@ -8,6 +8,7 @@ import {
   isAlreadyGenerated,
   searchPageFile,
 } from '../../shared/already-generated';
+import { detectMockApi } from '../../shared/test-runner';
 
 export class SearchEffectsSpecStep
   implements GeneratorStep<SearchGeneratorSchema>
@@ -27,12 +28,14 @@ export class SearchEffectsSpecStep
     const propertyName = names(options.resource).propertyName;
     const filePath = `src/app/${featureFileName}/pages/${resourceFileName}-search/${resourceFileName}-search.effects.spec.ts`;
 
+    const mockApi = detectMockApi(tree);
+
     const specToAppend = `
       describe('navigateToOrderDetailsPage$', () => {
 
-        it('given a result id, when details are clicked, then the details page is opened', (done) => {
+        it('given a result id, when details are clicked, then the details page is opened', () => new Promise<void>((done) => {
           const testId = 'test-123';
-          const navigateSpy = jest.spyOn(router, 'navigate');
+          const navigateSpy = ${mockApi}.spyOn(router, 'navigate');
 
           effects.navigateToOrderDetailsPage$.pipe(take(1)).subscribe(() => {
             expect(navigateSpy).toHaveBeenCalledWith(['/search', 'details', testId]);
@@ -40,14 +43,14 @@ export class SearchEffectsSpecStep
           });
 
           actions$.next(${propertyName}SearchActions.detailsButtonClicked({ id: testId }));
-        });
+        }));
 
-        it('given a URL with query and fragment, when details are opened, then both are cleared', (done) => {
+        it('given a URL with query and fragment, when details are opened, then both are cleared', () => new Promise<void>((done) => {
           const testId = 'test-456';
           const mockUrlTree = router.parseUrl('/search');
           mockUrlTree.queryParams = { a: 1 };
           mockUrlTree.fragment = 'frag';
-          jest.mocked(router.parseUrl).mockReturnValue(mockUrlTree);
+          ${mockApi}.mocked(router.parseUrl).mockReturnValue(mockUrlTree);
 
           const emissions: Array<{ queryParams: unknown, fragment: unknown }> = [];
           emissions.push({ queryParams: { ...mockUrlTree.queryParams }, fragment: mockUrlTree.fragment });
@@ -63,7 +66,7 @@ export class SearchEffectsSpecStep
           });
 
           actions$.next(${propertyName}SearchActions.detailsButtonClicked({ id: testId }));
-        });
+        }));
       });
     `;
 

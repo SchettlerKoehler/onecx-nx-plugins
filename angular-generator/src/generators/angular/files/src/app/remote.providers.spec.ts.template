@@ -10,9 +10,9 @@ import { initializeRouter } from '@onecx/angular-webcomponents';
 import { Configuration } from 'src/app/shared/generated';
 import { provideRemoteApplication } from './remote.providers';
 
-jest.mock('@onecx/angular-webcomponents', () => ({
-  ...jest.requireActual('@onecx/angular-webcomponents'),
-  initializeRouter: jest.fn(() => () => Promise.resolve()),
+vi.mock('@onecx/angular-webcomponents', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@onecx/angular-webcomponents')>()),
+  initializeRouter: vi.fn(() => () => Promise.resolve()),
 }));
 
 function startRemoteApplication() {

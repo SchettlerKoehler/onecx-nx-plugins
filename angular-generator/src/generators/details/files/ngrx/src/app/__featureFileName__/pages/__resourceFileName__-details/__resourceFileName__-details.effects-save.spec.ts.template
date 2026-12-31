@@ -8,7 +8,7 @@ beforeEach(async () => { context = await setup<%= resourceClassName %>DetailsEff
 
 it('given loaded details, when the update succeeds, then success is dispatched and shown', async () => {
   const mockDetails = { id: '123' } as <%= resource %>;
-  const selectSpy = jest.spyOn(context.store, 'select').mockReturnValueOnce(of(mockDetails));
+  const selectSpy = <%= mockApi %>.spyOn(context.store, 'select').mockReturnValueOnce(of(mockDetails));
   context.service.update<%= resource %>ById.mockReturnValueOnce(of({}));
   context.actions$.next(<%= resourcePropertyName %>DetailsActions.saveButtonClicked({ details: mockDetails }));
   const action = await firstValueFrom(context.effects.saveButtonClicked$);
@@ -20,7 +20,7 @@ it('given loaded details, when the update succeeds, then success is dispatched a
 
 it('given no loaded details, when save is clicked, then the update is cancelled', async () => {
   const mockDetails = { id: '123' } as <%= resource %>;
-  const selectSpy = jest.spyOn(context.store, 'select').mockReturnValueOnce(of(undefined));
+  const selectSpy = <%= mockApi %>.spyOn(context.store, 'select').mockReturnValueOnce(of(undefined));
   context.service.update<%= resource %>ById.mockReturnValueOnce(of({}));
   context.actions$.next(<%= resourcePropertyName %>DetailsActions.saveButtonClicked({ details: mockDetails }));
   const action = await firstValueFrom(context.effects.saveButtonClicked$);
@@ -33,7 +33,7 @@ it('given no loaded details, when save is clicked, then the update is cancelled'
 it('given loaded details, when the update fails, then failure is dispatched and shown', async () => {
   const mockError = 'update<%= resourceClassName %> failed';
   const mockDetails = { id: '123' } as <%= resource %>;
-  const selectSpy = jest.spyOn(context.store, 'select').mockReturnValueOnce(of(mockDetails));
+  const selectSpy = <%= mockApi %>.spyOn(context.store, 'select').mockReturnValueOnce(of(mockDetails));
   context.service.update<%= resource %>ById.mockReturnValueOnce(throwError(() => mockError));
   context.actions$.next(<%= resourcePropertyName %>DetailsActions.saveButtonClicked({ details: mockDetails }));
   const action = await firstValueFrom(context.effects.saveButtonClicked$);

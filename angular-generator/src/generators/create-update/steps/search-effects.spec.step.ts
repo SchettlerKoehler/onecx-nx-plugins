@@ -4,9 +4,11 @@ import { safeReplace } from '@onecx/generator-utils';
 import { fillPlaceholders } from '../../shared/fill-placeholders';
 import { GeneratorStep } from '../../shared/generator.utils';
 import { writeSearchEffectSuites } from '../../shared/search-effects-spec';
+import { detectMockApi, MockApi } from '../../shared/test-runner';
 import { CreateUpdateGeneratorSchema } from '../schema';
 
 interface SearchEffectsSpecContext {
+  mockApi: MockApi;
   featureName: string;
   resource: string;
   resourceClassName: string;
@@ -23,7 +25,7 @@ interface LegacyImportsContext extends SearchEffectsSpecContext {
 
 const createUpdateSpecs = `
       describe('refreshSearchAfterCreateUpdate$', () => {
-        it('given a failing search, when results refresh after saving, then a loading failure is dispatched', (done) => {
+        it('given a failing search, when results refresh after saving, then a loading failure is dispatched', () => new Promise<void>((done) => {
           const mockError = 'Refresh search failed';
 
           store.overrideSelector({{resourcePropertyName}}SearchSelectors.selectCriteria, {});
@@ -35,7 +37,7 @@ const createUpdateSpecs = `
           });
 
           actions$.next({{resourcePropertyName}}SearchActions.create{{resourceClassName}}Succeeded());
-        });
+        }));
       });
 
       describe('editButtonClicked$', () => {
@@ -45,7 +47,7 @@ const createUpdateSpecs = `
           store.refreshState();
         });
 
-        it('given a confirmed edit, when the update succeeds, then success is dispatched and shown', (done) => {
+        it('given a confirmed edit, when the update succeeds, then success is dispatched and shown', () => new Promise<void>((done) => {
           const dialog = { button: 'primary', result: { ...item } };
 
           portalDialogService.openDialog.mockReturnValue(of(dialog) as never);
@@ -59,9 +61,9 @@ const createUpdateSpecs = `
           });
 
           actions$.next({{resourcePropertyName}}SearchActions.edit{{resourceClassName}}ButtonClicked({ id: 'test-123' }));
-        });
+        }));
 
-        it('given an edit dialog, when it is cancelled, then the update is cancelled without a service call', (done) => {
+        it('given an edit dialog, when it is cancelled, then the update is cancelled without a service call', () => new Promise<void>((done) => {
 
           portalDialogService.openDialog.mockReturnValue(of({ button: 'secondary', result: null }) as never);
 
@@ -73,9 +75,9 @@ const createUpdateSpecs = `
           });
 
           actions$.next({{resourcePropertyName}}SearchActions.edit{{resourceClassName}}ButtonClicked({ id: 'test-123' }));
-        });
+        }));
 
-        it('given a confirmed edit, when the update call fails, then failure is dispatched and shown', (done) => {
+        it('given a confirmed edit, when the update call fails, then failure is dispatched and shown', () => new Promise<void>((done) => {
           const dialog = { button: 'primary', result: { ...item } };
           portalDialogService.openDialog.mockReturnValue(of(dialog) as never);
           {{resourcePropertyName}}Service.update{{resourceClassName}}ById.mockReturnValue(throwError(() => 'Update failed'));
@@ -88,9 +90,9 @@ const createUpdateSpecs = `
           });
 
           actions$.next({{resourcePropertyName}}SearchActions.edit{{resourceClassName}}ButtonClicked({ id: 'test-123' }));
-        });
+        }));
 
-        it('given a confirmed edit dialog, when it returns no result, then an update failure is dispatched', (done) => {
+        it('given a confirmed edit dialog, when it returns no result, then an update failure is dispatched', () => new Promise<void>((done) => {
           portalDialogService.openDialog.mockReturnValue(of({ button: 'primary', result: undefined }) as never);
 
           effects.editButtonClicked$.pipe(take(1)).subscribe((action) => {
@@ -101,11 +103,11 @@ const createUpdateSpecs = `
           });
 
           actions$.next({{resourcePropertyName}}SearchActions.edit{{resourceClassName}}ButtonClicked({ id: 'test-123' }));
-        });
+        }));
       });
 
       describe('createButtonClicked$', () => {
-        it('given a confirmed create dialog, when creation succeeds, then success is dispatched and shown', (done) => {
+        it('given a confirmed create dialog, when creation succeeds, then success is dispatched and shown', () => new Promise<void>((done) => {
           const dialog = { button: 'primary', result: { name: 'New' } };
           portalDialogService.openDialog.mockReturnValue(of(dialog) as never);
           {{resourcePropertyName}}Service.create{{resourceClassName}}.mockReturnValue(of({}) as never);
@@ -117,9 +119,9 @@ const createUpdateSpecs = `
           });
 
           actions$.next({{resourcePropertyName}}SearchActions.create{{resourceClassName}}ButtonClicked());
-        });
+        }));
 
-        it('given a create dialog, when it is cancelled, then creation is cancelled without a service call', (done) => {
+        it('given a create dialog, when it is cancelled, then creation is cancelled without a service call', () => new Promise<void>((done) => {
           portalDialogService.openDialog.mockReturnValue(of({ button: 'secondary', result: { name: 'x' } }) as never);
 
           effects.createButtonClicked$.pipe(take(1)).subscribe((action) => {
@@ -129,9 +131,9 @@ const createUpdateSpecs = `
           });
 
           actions$.next({{resourcePropertyName}}SearchActions.create{{resourceClassName}}ButtonClicked());
-        });
+        }));
 
-        it('given a confirmed create dialog, when it returns no result, then a creation failure is dispatched', (done) => {
+        it('given a confirmed create dialog, when it returns no result, then a creation failure is dispatched', () => new Promise<void>((done) => {
           portalDialogService.openDialog.mockReturnValue(of({ button: 'primary', result: undefined }) as never);
 
           effects.createButtonClicked$.pipe(take(1)).subscribe((action) => {
@@ -141,9 +143,9 @@ const createUpdateSpecs = `
           });
 
           actions$.next({{resourcePropertyName}}SearchActions.create{{resourceClassName}}ButtonClicked());
-        });
+        }));
 
-        it('given a confirmed create dialog, when the create call fails, then failure is dispatched and shown', (done) => {
+        it('given a confirmed create dialog, when the create call fails, then failure is dispatched and shown', () => new Promise<void>((done) => {
           const dialog = { button: 'primary', result: { name: 'New' } };
           portalDialogService.openDialog.mockReturnValue(of(dialog) as never);
           {{resourcePropertyName}}Service.create{{resourceClassName}}.mockReturnValue(throwError(() => 'API Error'));
@@ -155,7 +157,7 @@ const createUpdateSpecs = `
           });
 
           actions$.next({{resourcePropertyName}}SearchActions.create{{resourceClassName}}ButtonClicked());
-        });
+        }));
       });
     `;
 
@@ -163,7 +165,7 @@ export class SearchEffectsSpecStep
   implements GeneratorStep<CreateUpdateGeneratorSchema>
 {
   process(tree: Tree, options: CreateUpdateGeneratorSchema): void {
-    const context = getContext(options);
+    const context = getContext(tree, options);
     const content = tree.read(context.filePath, 'utf8') ?? '';
     const splitSpecs = tree.exists(context.setupPath);
     if (!splitSpecs && content.includes(`describe('createButtonClicked$'`)) {
@@ -181,12 +183,14 @@ export class SearchEffectsSpecStep
 }
 
 function getContext(
+  tree: Tree,
   options: CreateUpdateGeneratorSchema
 ): SearchEffectsSpecContext {
   const featureFileName = names(options.featureName).fileName;
   const resourceFileName = names(options.resource).fileName;
   const searchPath = `src/app/${featureFileName}/pages/${resourceFileName}-search/${resourceFileName}-search`;
   return {
+    mockApi: detectMockApi(tree),
     featureName: options.featureName,
     resource: options.resource,
     resourceClassName: names(options.resource).className,
@@ -207,7 +211,7 @@ function updateLegacyImports(
     safeReplace('Add PortalDialogService import', filePath, [/^/], [`import { PortalDialogService } from '@onecx/angular-accelerator';\n`], tree);
   }
   if (content.includes('providers: [') && !content.includes('PortalDialogService')) {
-    safeReplace('Add PortalDialogService provider', filePath, ['providers: ['], [`providers: [\n        { provide: PortalDialogService, useValue: { openDialog: jest.fn() } },`], tree);
+    safeReplace('Add PortalDialogService provider', filePath, ['providers: ['], [`providers: [\n        { provide: PortalDialogService, useValue: { openDialog: ${context.mockApi}.fn() } },`], tree);
   }
   if (!content.includes(` ${updateResponseName}`)) {
     safeReplace(`Add import of ${updateResponseName} to effects spec`, filePath, [`} from 'src/app/shared/generated'`], [`, ${updateResponseName} } from 'src/app/shared/generated'`], tree);

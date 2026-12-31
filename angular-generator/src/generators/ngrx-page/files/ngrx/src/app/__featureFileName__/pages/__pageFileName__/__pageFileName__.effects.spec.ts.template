@@ -11,7 +11,7 @@ import { <%= pageClassName %>Effects } from './<%= pageFileName %>.effects';
 
 function setupEffects() {
   const actions$ = new Subject<Action>();
-  const messages = { success: jest.fn(), error: jest.fn() };
+  const messages = { success: <%= mockApi %>.fn(), error: <%= mockApi %>.fn() };
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),

@@ -23,7 +23,7 @@ beforeEach(async () => {
   );
 });
 
-it('given a failing service, when searching, then a loading failure is dispatched', (done) => {
+it('given a failing service, when searching, then a loading failure is dispatched', () => new Promise<void>((done) => {
   const mockError = 'Search failed';
   context.service.search<%= apiModelPascal %>Items.mockReturnValueOnce(throwError(() => mockError));
   context.effects.performSearch(mockCriteria).pipe(take(1)).subscribe((action) => {
@@ -31,11 +31,11 @@ it('given a failing service, when searching, then a loading failure is dispatche
     expect(action).toEqual(<%= resourcePropertyName %>SearchActions.<%= resourcePropertyName %>SearchResultsLoadingFailed({ error: mockError }));
     done();
   });
-});
+}));
 
-it('given date criteria, when searching, then the service receives ISO strings', (done) => {
+it('given date criteria, when searching, then the service receives ISO strings', () => new Promise<void>((done) => {
   const criteriaWithDate = { ...mockCriteria, startDate: new Date('2023-01-01'), endDate: new Date('2023-12-31') };
-  const searchSpy = jest.spyOn(context.service, 'search<%= apiModelPascal %>Items');
+  const searchSpy = <%= mockApi %>.spyOn(context.service, 'search<%= apiModelPascal %>Items');
   context.effects.performSearch(criteriaWithDate).pipe(take(1)).subscribe(() => {
     expect(searchSpy).toHaveBeenCalledWith(expect.objectContaining({
       startDate: '2023-01-01T00:00:00.000Z',
@@ -43,9 +43,9 @@ it('given date criteria, when searching, then the service receives ISO strings',
     }));
     done();
   });
-});
+}));
 
-it('given criteria in the store, when navigation completes, then the service is searched with them', (done) => {
+it('given criteria in the store, when navigation completes, then the service is searched with them', () => new Promise<void>((done) => {
   const criteriaFromStore = { changeMe: 'fromStore' };
   context.store.overrideSelector(<%= resourcePropertyName %>SearchSelectors.selectCriteria, criteriaFromStore);
   context.store.refreshState();
@@ -55,4 +55,4 @@ it('given criteria in the store, when navigation completes, then the service is 
     done();
   });
   context.actions$.next({ type: routerNavigatedAction.type });
-});
+}));
