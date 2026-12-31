@@ -12,6 +12,25 @@ const react = (generator: string, ...args: string[]) => [
   ...args,
 ];
 
+const angular = (generator: string, ...args: string[]) => [
+  `@onecx/angular-generator:${generator}`,
+  ...args,
+];
+
+/** The feature and pages of one resource; `details` holds the options of the details page. */
+const pages = (feature: string, ...details: string[]) => [
+  angular('feature', feature),
+  angular('search', feature),
+  angular('details', feature, ...details),
+];
+
+const crud = (feature: string) => [
+  ...pages(feature, '--editMode=true', '--allowDelete=true'),
+  angular('create-update', feature),
+  angular('delete', feature),
+  angular('ngrx-page', feature, '--pageName=Summary', '--pageTitle=Summary'),
+];
+
 const page = (feature: string) =>
   react('react-page', feature, '--pageName=Summary', '--pageTitle=Summary');
 
@@ -20,6 +39,26 @@ const page = (feature: string) =>
  * an entry of the matrix in `.github/workflows/mutation-apps.yml`.
  */
 export const MUTATION_APPS: Record<string, MutationApp> = {
+  angular: { flavor: 'angular', options: [], generators: [] },
+  'angular-ngrx': {
+    flavor: 'ngrx',
+    options: [],
+    generators: crud('book'),
+  },
+  'angular-standalone': {
+    flavor: 'standalone-ngrx',
+    options: [],
+    generators: crud('car'),
+  },
+  'angular-variants': {
+    flavor: 'ngrx',
+    options: [],
+    generators: [
+      ...pages('bus'),
+      ...pages('van', '--editMode=true'),
+      ...pages('cab', '--allowDelete=true'),
+    ],
+  },
   'react-crud': {
     flavor: 'react',
     options: [],
