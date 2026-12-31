@@ -48,6 +48,11 @@ jobs:
         run: npm ci
         working-directory: repo
 
+      # the generators need the upstream pre-commit hook; a placeholder is enough here
+      - name: Stage pre-commit fixture
+        run: node -e "require('./tools/scripts/stage-pre-commit-fixture.js')()"
+        working-directory: repo
+
       - name: Cache openapi-generator jar
         uses: actions/cache@v6
         with:
