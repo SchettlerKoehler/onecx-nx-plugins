@@ -45,7 +45,7 @@ describe('search effect test extensions', () => {
       );
     expect(files).toHaveLength(6);
     const content = files.map(({ path }) => tree.read(path, 'utf8') ?? '');
-    expect(content.join('\n').match(/\bit\('/g)).toHaveLength(20);
+    expect(content.join('\n').match(/\bit\('/g)).toHaveLength(21);
     for (const source of content) {
       expect(
         ts.transpileModule(source, { reportDiagnostics: true }).diagnostics
@@ -78,7 +78,7 @@ describe('search effects', () => {
     (step) => step.process(tree, options)
   );
   const source = tree.read(path, 'utf8') ?? '';
-  expect(source.match(/\bit\('/g)).toHaveLength(20);
+  expect(source.match(/\bit\('/g)).toHaveLength(21);
   expect(source).toContain("describe('navigateToOrderDetailsPage$'");
   expect(source).toContain("describe('createButtonClicked$'");
   expect(source).toContain("describe('deleteButtonClicked$'");

@@ -54,7 +54,7 @@ const deleteEffects = `
         }),
         mergeMap((itemToDelete) => this.confirmDelete(itemToDelete)),
         switchMap(([dialogResult, itemToDelete]) => {
-          if (dialogResult.button == 'secondary') {
+          if (!dialogResult || dialogResult.button == 'secondary') {
             return of({{resourcePropertyName}}SearchActions.delete{{resourceClassName}}Cancelled());
           }
           if (!itemToDelete) {

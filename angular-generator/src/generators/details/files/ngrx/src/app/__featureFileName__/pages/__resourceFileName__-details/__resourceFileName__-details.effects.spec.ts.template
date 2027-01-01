@@ -48,3 +48,13 @@ it('given the details effects, when an action without an error message happens, 
 
   expect(context.message.error).not.toHaveBeenCalled();
 });
+
+it('given two messages for one action, when it happens, then only the first is shown', () => {
+  const failed = <%= resourcePropertyName %>DetailsActions.<%= resourcePropertyName %>DetailsLoadingFailed({ error: 'Test error' });
+  context.effects.errorMessages.push({ action: failed, key: 'SECOND' });
+  context.effects.displayError$.subscribe();
+
+  context.actions$.next(failed);
+
+  expect(context.message.error.mock.calls).toEqual([[{ summaryKey: '<%= resourceConstantName %>_DETAILS.ERROR_MESSAGES.DETAILS_LOADING_FAILED' }]]);
+});

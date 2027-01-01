@@ -85,6 +85,16 @@ const deleteSpecs = `
           actions$.next({{resourcePropertyName}}SearchActions.delete{{resourceClassName}}ButtonClicked({ id: 'test-123' }))
         }))
 
+        it('given a confirmation dialog, when a navigation closes it, then deletion is cancelled without a service call', async () => {
+          portalDialogService.openDialog.mockReturnValue(of(undefined) as never)
+
+          const emitted = new Promise((resolve, reject) => effects.deleteButtonClicked$.pipe(take(1)).subscribe({ next: resolve, error: reject }))
+          actions$.next({{resourcePropertyName}}SearchActions.delete{{resourceClassName}}ButtonClicked({ id: 'test-123' }))
+
+          expect(await emitted).toEqual({{resourcePropertyName}}SearchActions.delete{{resourceClassName}}Cancelled())
+          expect({{resourcePropertyName}}Service.delete{{resourceClassName}}ById).not.toHaveBeenCalled()
+        })
+
         it('given a confirmed deletion, when the API call fails, then failure is dispatched and shown', () => new Promise<void>((done) => {
           portalDialogService.openDialog.mockReturnValue(of({ button: 'primary', result: null }) as never)
           {{resourcePropertyName}}Service.delete{{resourceClassName}}ById.mockReturnValue(throwError(() => 'Delete failed'))

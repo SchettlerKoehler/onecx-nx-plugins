@@ -215,6 +215,7 @@ export class <%= resourceClassName %>DetailsEffects {
         tap((action) => {
           this.errorMessages
             .filter((e) => e.action.type === action.type)
+            .slice(0, 1) // only the first message of an action is shown
             .forEach((e) => this.messageService.error({ summaryKey: e.key }));
         })
       );

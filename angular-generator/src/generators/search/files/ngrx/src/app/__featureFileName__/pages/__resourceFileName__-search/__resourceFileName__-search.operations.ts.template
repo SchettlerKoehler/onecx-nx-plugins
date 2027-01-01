@@ -45,6 +45,7 @@ export function displaySearchErrors(actions$: Actions, messages: { action: Actio
     tap((action) => {
       messages
         .filter((entry) => entry.action.type === action.type)
+        .slice(0, 1) // only the first message of an action is shown
         .forEach((entry) => service.error({ summaryKey: entry.key }));
     })
   );

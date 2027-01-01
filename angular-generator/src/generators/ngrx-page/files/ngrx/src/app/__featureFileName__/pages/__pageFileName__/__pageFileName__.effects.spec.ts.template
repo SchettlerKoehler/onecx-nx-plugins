@@ -43,6 +43,17 @@ describe('<%= pageClassName %>Effects', () => {
     expect(messages.success).toHaveBeenCalledWith({ summaryKey: 'SUCCESS_KEY' });
   });
 
+  it('given two messages for one action, when it happens, then only the first of each kind is shown', () => {
+    const { actions$, messages, effects } = setupEffects();
+    effects.errorMessages.push({ action, key: 'FIRST_ERROR' }, { action, key: 'SECOND_ERROR' });
+    effects.successMessages.push({ action, key: 'FIRST_SUCCESS' }, { action, key: 'SECOND_SUCCESS' });
+
+    actions$.next(action);
+
+    expect(messages.error.mock.calls).toEqual([[{ summaryKey: 'FIRST_ERROR' }]]);
+    expect(messages.success.mock.calls).toEqual([[{ summaryKey: 'FIRST_SUCCESS' }]]);
+  });
+
   it('given new effects, when nothing is registered, then there are no messages', () => {
     const { effects } = setupEffects();
 
