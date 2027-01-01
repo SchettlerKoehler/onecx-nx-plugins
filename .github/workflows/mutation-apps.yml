@@ -5,6 +5,7 @@ on:
     paths:
       - '.github/workflows/mutation-apps.yml'
       - 'generator-utils/src/**'
+      - 'angular-generator/src/**'
       - 'react-generator/src/**'
       - 'create-workspace/bin/**'
       - 'nx-plugin-e2e/mutation/**'
@@ -33,7 +34,14 @@ jobs:
       fail-fast: false
       matrix:
         # the names in nx-plugin-e2e/mutation/mutation-apps.ts
-        app: [react-crud, react-edit, react-read]
+        app:
+          - angular
+          - angular-ngrx
+          - angular-standalone
+          - angular-variants
+          - react-crud
+          - react-edit
+          - react-read
     steps:
       - uses: actions/checkout@v7
         with:
@@ -53,16 +61,24 @@ jobs:
         run: node -e "require('./tools/scripts/stage-pre-commit-fixture.js')()"
         working-directory: repo
 
+      - name: Choose the openapi-generator config
+        run: |
+          family=react
+          if [[ "$APP" == angular* ]]; then family=angular; fi
+          echo "OPENAPI_CONFIG=$family-generator/src/generators/$family/files/openapitools.json" >> "$GITHUB_ENV"
+        env:
+          APP: ${{ matrix.app }}
+
       - name: Cache openapi-generator jar
         uses: actions/cache@v6
         with:
           path: ~/.openapi-generator-cli/versions
-          key: openapi-generator-${{ hashFiles('repo/react-generator/src/generators/react/files/openapitools.json') }}
+          key: openapi-generator-${{ hashFiles(format('repo/{0}', env.OPENAPI_CONFIG)) }}
 
       - name: Fetch openapi-generator jar
         uses: ./repo/.github/actions/openapi-generator-jar
         with:
-          config: repo/react-generator/src/generators/react/files/openapitools.json
+          config: repo/${{ env.OPENAPI_CONFIG }}
 
       - name: Generate the app and run its mutation gate
         run: npx jest --config nx-plugin-e2e/jest.mutation.config.ts --runInBand

@@ -1,3 +1,4 @@
+import { UrlSegment, UrlSegmentGroup } from '@angular/router';
 import { routes } from '../app-routing.module';
 import { <%= featureClassName %>Module } from './<%= featureFileName %>.module';
 import { select<%= featureClassName %>Feature } from './<%= featureFileName %>.selectors';
@@ -20,5 +21,17 @@ describe('<%= featureClassName %>Module', () => {
     const selected = select<%= featureClassName %>Feature({ <%= featurePropertyName %>: slice });
 
     expect(selected).toBe(slice);
+  });
+
+  it('given the application routes, when an unknown address is opened, then the feature does not claim it', () => {
+    const address = [new UrlSegment('unknown-address', {})];
+
+    const microfrontend = { data: { mfeInfo: { baseHref: '/' } } };
+
+    const claimed = routes.filter((route) =>
+      route.matcher?.(address, new UrlSegmentGroup(address, {}), { ...route, ...microfrontend })
+    );
+
+    expect(claimed).toEqual([]);
   });
 });

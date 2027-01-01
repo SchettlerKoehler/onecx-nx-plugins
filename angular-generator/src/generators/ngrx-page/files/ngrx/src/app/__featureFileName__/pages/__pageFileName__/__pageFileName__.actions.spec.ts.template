@@ -1,0 +1,7 @@
+describe('<%= pageClassName %>Actions', () => {
+  it('given the page actions, when one is created, then its type names the page', async () => {
+    const { <%= pageClassName %>Actions } = await import('./<%= pageFileName %>.actions');
+
+    expect(<%= pageClassName %>Actions.sampleAction().type).toBe('[<%= pageClassName %>] sample action');
+  });
+});

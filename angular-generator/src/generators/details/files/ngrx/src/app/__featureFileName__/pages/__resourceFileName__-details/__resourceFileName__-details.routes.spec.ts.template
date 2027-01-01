@@ -1,0 +1,10 @@
+import { routes } from '../../<%= featureFileName %>.routes';
+import { <%= resourceClassName %>DetailsComponent } from './<%= resourceFileName %>-details.component';
+
+describe('<%= resourceClassName %>Details route', () => {
+  it('given the feature routes, when the URL names an id, then its details page is shown', () => {
+    const route = { path: 'details/:id', component: <%= resourceClassName %>DetailsComponent, pathMatch: 'full' };
+
+    expect(routes).toContainEqual(route);
+  });
+});

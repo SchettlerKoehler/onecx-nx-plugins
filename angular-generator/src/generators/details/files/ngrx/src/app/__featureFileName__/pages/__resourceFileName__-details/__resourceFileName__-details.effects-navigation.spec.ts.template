@@ -1,7 +1,6 @@
 import { firstValueFrom, of } from 'rxjs';
 import { routerNavigatedAction } from '@ngrx/router-store';
 import type { RouterNavigatedPayload, SerializedRouterStateSnapshot } from '@ngrx/router-store';
-import { selectBackNavigationPossible } from 'src/app/shared/selectors/onecx.selectors';
 import { <%= resourcePropertyName %>DetailsActions } from './<%= resourceFileName %>-details.actions';
 import { setup<%= resourceClassName %>DetailsEffects } from './<%= resourceFileName %>-details.effects-test-setup';
 
@@ -9,19 +8,21 @@ let context: Awaited<ReturnType<typeof setup<%= resourceClassName %>DetailsEffec
 beforeEach(async () => { context = await setup<%= resourceClassName %>DetailsEffects(); });
 
 it('given a route id, when the page is opened, then navigation with the id is dispatched', async () => {
-  const selectSpy = <%= mockApi %>.spyOn(context.store, 'select').mockReturnValueOnce(of('test-123'));
+  const root = { params: { id: 'test-123' }, firstChild: null };
+  context.store.setState({ router: { state: { root } } });
   context.actions$.next(routerNavigatedAction({ payload: {} as RouterNavigatedPayload<SerializedRouterStateSnapshot> }));
   const action = await firstValueFrom(context.effects.navigatedToDetailsPage$);
   expect(action).toEqual(<%= resourcePropertyName %>DetailsActions.navigatedToDetailsPage({ id: 'test-123' }));
-  expect(selectSpy).toHaveBeenCalledTimes(1);
 });
 
-it('given a possible back navigation, when back is clicked, then navigation starts', async () => {
-  const selectSpy = <%= mockApi %>.spyOn(context.store, 'select').mockReturnValueOnce(of(selectBackNavigationPossible));
+it('given a possible back navigation, when back is clicked, then the browser goes back', async () => {
+  const back = <%= mockApi %>.spyOn(window.history, 'back').mockImplementation(() => undefined);
+  <%= mockApi %>.spyOn(context.store, 'select').mockReturnValueOnce(of(true));
   context.actions$.next(<%= resourcePropertyName %>DetailsActions.navigateBackButtonClicked());
   const action = await firstValueFrom(context.effects.navigateBack$);
   expect(action).toEqual(<%= resourcePropertyName %>DetailsActions.backNavigationStarted());
-  expect(selectSpy).toHaveBeenCalledTimes(1);
+  expect(back).toHaveBeenCalledTimes(1);
+  back.mockRestore();
 });
 
 it('given no back navigation, when back is clicked, then a failure is dispatched', async () => {

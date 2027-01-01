@@ -1,6 +1,5 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject, effect, computed } from '@angular/core'
+import { ChangeDetectionStrategy, Component, OnInit, inject, effect, computed, Signal } from '@angular/core'
 import { Store } from '@ngrx/store'
-import { toSignal } from '@angular/core/rxjs-interop'
 import { TranslatePipe } from '@ngx-translate/core'
 <%_ if(editMode){ _%>
 import { ReactiveFormsModule } from '@angular/forms'
@@ -42,7 +41,7 @@ export class <%= resourceClassName %>DetailsComponent implements OnInit {
   private readonly store = inject(Store)
   private readonly breadcrumbService = inject(BreadcrumbService)
 
-  viewModel = toSignal<<%= resourceClassName %>DetailsViewModel>(this.store.select(select<%= resourceClassName %>DetailsViewModel), { requireSync: true })
+  viewModel: Signal<<%= resourceClassName %>DetailsViewModel> = this.store.selectSignal(select<%= resourceClassName %>DetailsViewModel)
 
   headerLabels = computed(() => {
     const vm = this.viewModel()
@@ -142,7 +141,6 @@ export class <%= resourceClassName %>DetailsComponent implements OnInit {
               labelKey: '<%= resourceConstantName %>_DETAILS.GENERAL.DELETE',
               icon: OpenngIcons.TRASH,
               show: 'always',
-              btnClass: '',
               <%_ if(editMode){ _%>
               conditional: true,
               showCondition: !vm.editMode,
@@ -159,7 +157,6 @@ export class <%= resourceClassName %>DetailsComponent implements OnInit {
             titleKey: '<%= resourceConstantName %>_DETAILS.GENERAL.MORE',
             icon: OpenngIcons.ELLIPSIS_V,
             show: 'always',
-            btnClass: '',
             actionCallback: () => {
               // TODO: add callback
             },
@@ -175,7 +172,6 @@ export class <%= resourceClassName %>DetailsComponent implements OnInit {
      this.formGroup = new FormGroup({
       id: new FormControl(null, [Validators.maxLength(255)]),
     })
-    this.formGroup.disable()
 
     effect(() => {
       const vm = this.viewModel()

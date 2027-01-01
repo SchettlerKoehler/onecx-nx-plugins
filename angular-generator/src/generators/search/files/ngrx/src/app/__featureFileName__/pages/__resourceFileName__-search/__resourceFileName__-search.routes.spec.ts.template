@@ -1,0 +1,10 @@
+import { routes } from '../../<%= featureFileName %>.routes';
+import { <%= resourceClassName %>SearchComponent } from './<%= resourceFileName %>-search.component';
+
+describe('<%= resourceClassName %>Search route', () => {
+  it('given the feature routes, when the feature is opened, then the search page is shown', () => {
+    const route = { path: '', component: <%= resourceClassName %>SearchComponent, pathMatch: 'full' };
+
+    expect(routes).toContainEqual(route);
+  });
+});

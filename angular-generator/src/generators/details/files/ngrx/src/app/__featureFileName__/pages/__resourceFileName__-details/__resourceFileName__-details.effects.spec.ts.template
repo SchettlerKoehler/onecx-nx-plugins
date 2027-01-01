@@ -38,7 +38,7 @@ it('given an id, when loading fails, then a loading failure is dispatched', asyn
 it('given the details effects, when loading has failed, then an error message is shown', async () => {
   context.actions$.next(<%= resourcePropertyName %>DetailsActions.<%= resourcePropertyName %>DetailsLoadingFailed({ error: 'Test error' }));
   await firstValueFrom(context.effects.displayError$);
-  expect(context.message.error).toHaveBeenCalled();
+  expect(context.message.error).toHaveBeenCalledWith({ summaryKey: '<%= resourceConstantName %>_DETAILS.ERROR_MESSAGES.DETAILS_LOADING_FAILED' });
 });
 
 it('given the details effects, when an action without an error message happens, then no message is shown', () => {
@@ -47,4 +47,14 @@ it('given the details effects, when an action without an error message happens, 
   context.actions$.next(<%= resourcePropertyName %>DetailsActions.navigateBackButtonClicked());
 
   expect(context.message.error).not.toHaveBeenCalled();
+});
+
+it('given two messages for one action, when it happens, then only the first is shown', () => {
+  const failed = <%= resourcePropertyName %>DetailsActions.<%= resourcePropertyName %>DetailsLoadingFailed({ error: 'Test error' });
+  context.effects.errorMessages.push({ action: failed, key: 'SECOND' });
+  context.effects.displayError$.subscribe();
+
+  context.actions$.next(failed);
+
+  expect(context.message.error.mock.calls).toEqual([[{ summaryKey: '<%= resourceConstantName %>_DETAILS.ERROR_MESSAGES.DETAILS_LOADING_FAILED' }]]);
 });

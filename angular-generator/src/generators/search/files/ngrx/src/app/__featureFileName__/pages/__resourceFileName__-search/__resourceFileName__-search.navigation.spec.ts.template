@@ -1,0 +1,30 @@
+import { RoutesRecognized, Router } from '@angular/router';
+import type { Actions } from '@ngrx/effects';
+import { routerNavigatedAction } from '@ngrx/router-store';
+import type { Store } from '@ngrx/store';
+import { firstValueFrom, of } from 'rxjs';
+import { searchOnNavigation } from './<%= resourceFileName %>-search.navigation';
+
+<% if (mockApi === 'jest') { %>jest.mock('@onecx/ngrx-accelerator', () => {
+  const actual = jest.requireActual<typeof import('@onecx/ngrx-accelerator')>('@onecx/ngrx-accelerator');<% } else { %>vi.mock('@onecx/ngrx-accelerator', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@onecx/ngrx-accelerator')>();<% } %>
+  return { ...actual, filterForNavigatedTo: () => (source: unknown) => source };
+});
+
+describe('<%= resourceClassName %>Search navigation', () => {
+  it('given a page without criteria, when it is opened, then all results are searched', async () => {
+    const opened = routerNavigatedAction({ payload: { routerState: { root: { queryParams: {} } } } } as never);
+    const router = {
+      events: of(new RoutesRecognized(1, '/', '/', {} as never)),
+      routerState: { snapshot: { root: { queryParams: {} } } },
+    } as unknown as Router;
+    const store = { select: () => of({}) } as unknown as Store;
+    const found = { type: 'found' };
+
+    const result = await firstValueFrom(
+      searchOnNavigation(of(opened) as Actions, { store, router }, () => of(found))
+    );
+
+    expect(result).toEqual(found);
+  });
+});

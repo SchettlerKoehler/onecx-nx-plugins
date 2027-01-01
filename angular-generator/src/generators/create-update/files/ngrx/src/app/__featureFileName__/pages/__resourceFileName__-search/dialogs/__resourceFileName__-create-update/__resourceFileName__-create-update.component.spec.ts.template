@@ -33,4 +33,23 @@ describe('<%= resourceClassName%>CreateUpdateComponent dialog result', () => {
     fixture.componentInstance.ocxDialogButtonClicked();
     expect(fixture.componentInstance.dialogResult).toEqual({ changeMe: 'createVal' });
   });
+
+  it('given a new dialog, when nothing was entered, then there is no item to edit and the form is valid', () => {
+    expect(fixture.componentInstance.vm()).toEqual({});
+    expect(fixture.componentInstance.formStatus()).toBe('VALID');
+  });
+
+  it('given a text field, when more than 255 characters are entered, then the dialog cannot be confirmed until it is shortened', async () => {
+    const enabled: boolean[] = [];
+    fixture.componentInstance.primaryButtonEnabled.subscribe((value) => enabled.push(value));
+
+    fixture.componentInstance.formGroup.setValue({ changeMe: 'x'.repeat(256) });
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.componentInstance.formGroup.setValue({ changeMe: 'x'.repeat(255) });
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(enabled).toEqual([false, true]);
+  });
 });

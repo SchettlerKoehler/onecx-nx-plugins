@@ -2,7 +2,7 @@ import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http'
 import { inject, provideAppInitializer } from '@angular/core';
 import { Router } from '@angular/router';
 import { provideMissingTranslationHandler, provideTranslateLoader, provideTranslateService } from '@ngx-translate/core';
-import { AppStateService, ConfigurationService } from '@onecx/angular-integration-interface';
+import { AppStateService } from '@onecx/angular-integration-interface';
 import { MultiLanguageMissingTranslationHandler, OnecxTranslateLoader, provideAngularUtils } from '@onecx/angular-utils';
 import { provideThemeConfig } from '@onecx/angular-utils/theme/optimus';
 import { initializeRouter } from '@onecx/angular-webcomponents';
@@ -16,7 +16,6 @@ export function provideRemoteApplication() {
     {
       provide: Configuration,
       useFactory: apiConfigProvider,
-      deps: [ConfigurationService, AppStateService],
     },
     provideHttpClient(withInterceptorsFromDi()),
     provideTranslationPathFromPublicPath('assets/i18n/'),
@@ -28,7 +27,6 @@ export function provideRemoteApplication() {
     provideThemeConfig(),
     provideAngularUtils(),
     provideTranslateService({
-      defaultLanguage: 'en',
       loader: provideTranslateLoader(OnecxTranslateLoader),
       missingTranslationHandler: provideMissingTranslationHandler(MultiLanguageMissingTranslationHandler),
     }),

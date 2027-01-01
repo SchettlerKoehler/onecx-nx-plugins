@@ -1,6 +1,7 @@
 import { ApplicationRef } from '@angular/core';
 import { AppComponent } from './app.component';
 import { AppModule } from './app.module';
+import { environment } from 'src/environments/environment';
 
 describe('AppModule', () => {
   it('given the application, when it bootstraps, then the root component is started', () => {
@@ -9,5 +10,11 @@ describe('AppModule', () => {
     new AppModule().ngDoBootstrap(appRef as unknown as ApplicationRef);
 
     expect(appRef.bootstrap).toHaveBeenCalledWith(AppComponent);
+  });
+
+  it('given local development, when the application reads its configuration, then it calls its backend for frontend', () => {
+    const config = environment;
+
+    expect(config).toEqual({ production: false, skipRemoteConfigLoad: true, apiPrefix: 'bff' });
   });
 });

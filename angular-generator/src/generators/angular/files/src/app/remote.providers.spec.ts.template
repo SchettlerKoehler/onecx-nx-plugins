@@ -1,4 +1,10 @@
 import { TestBed } from '@angular/core/testing';
+import { MissingTranslationHandler, TranslateLoader } from '@ngx-translate/core';
+import {
+  MultiLanguageMissingTranslationHandler,
+  OnecxTranslateLoader,
+  TRANSLATION_PATH,
+} from '@onecx/angular-utils';
 import { provideRouter, Router } from '@angular/router';
 import { provideMockStore } from '@ngrx/store/testing';
 import { AppStateService } from '@onecx/angular-integration-interface';
@@ -52,5 +58,23 @@ describe('remote application providers', () => {
     const configuration = TestBed.inject(Configuration);
 
     expect(configuration.basePath).toBe('http://localhost/app/bff');
+  });
+
+  it('given the remote, when texts are translated, then the OneCX loader and fallbacks are used', () => {
+    startRemoteApplication();
+
+    const loader = TestBed.inject(TranslateLoader);
+    const missing = TestBed.inject(MissingTranslationHandler);
+
+    expect(loader).toBeInstanceOf(OnecxTranslateLoader);
+    expect(missing).toBeInstanceOf(MultiLanguageMissingTranslationHandler);
+  });
+
+  it('given the remote, when translations are loaded, then they come from its assets', () => {
+    startRemoteApplication();
+
+    const paths = TestBed.inject(TRANSLATION_PATH);
+
+    expect(paths).toContain('http://localhost/app/assets/i18n/');
   });
 });

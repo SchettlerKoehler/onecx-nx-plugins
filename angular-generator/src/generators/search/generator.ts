@@ -7,11 +7,7 @@ import {
 } from '@nx/devkit';
 import * as ora from 'ora';
 
-import { SearchActionsStep } from '../details/steps/search-actions.step';
-import { SearchComponentStep } from '../details/steps/search-component.step';
-import { SearchEffectsStep } from '../details/steps/search-effects.step';
-import { SearchHTMLStep } from '../details/steps/search-html.step';
-import { SearchComponentTestsStep } from '../details/steps/search-component-spec.step';
+import { searchPageSteps } from '../details/steps/search-page.steps';
 
 import type { SearchGeneratorSchema } from './schema';
 import { AppModuleStep } from './steps/app-module.step';
@@ -172,11 +168,7 @@ export async function searchGenerator(
   const htmlDetailsFilePath = `src/app/${featureFileName}/pages/${resourceFileName}-details/${resourceFileName}-details.component.html`;
 
   if (tree.exists(htmlDetailsFilePath)) {
-    generatorProcessor.addStep(new SearchHTMLStep());
-    generatorProcessor.addStep(new SearchComponentStep());
-    generatorProcessor.addStep(new SearchActionsStep());
-    generatorProcessor.addStep(new SearchEffectsStep());
-    generatorProcessor.addStep(new SearchComponentTestsStep());
+    for (const step of searchPageSteps()) generatorProcessor.addStep(step);
   }
 
   await generatorProcessor.run(tree, options, spinner);
