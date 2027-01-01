@@ -25,35 +25,42 @@ export const selectResults = createSelector(
 );
 
 
-export const select<%= resourceClassName %>SearchViewModel = createSelector(
+const selectSearchData = createSelector(
   <%= resourcePropertyName %>SearchSelectors.selectColumns,
   <%= resourcePropertyName %>SearchSelectors.selectCriteria,
-  selectResults,  
+  selectResults,
+  (columns, searchCriteria, results) => ({ columns, searchCriteria, results })
+);
+
+const selectComponentStates = createSelector(
   <%= resourcePropertyName %>SearchSelectors.selectResultComponentState,
   <%= resourcePropertyName %>SearchSelectors.selectSearchHeaderComponentState,
   <%= resourcePropertyName %>SearchSelectors.selectDiagramComponentState,
-  <%= resourcePropertyName %>SearchSelectors.selectChartVisible,  
+  (resultComponentState, searchHeaderComponentState, diagramComponentState) => ({
+    resultComponentState,
+    searchHeaderComponentState,
+    diagramComponentState,
+  })
+);
+
+const selectSearchFlags = createSelector(
+  <%= resourcePropertyName %>SearchSelectors.selectChartVisible,
   <%= resourcePropertyName %>SearchSelectors.selectSearchLoadingIndicator,
-  <%= resourcePropertyName %>SearchSelectors.selectSearchExecuted, 
-  (
-    columns,
-    searchCriteria, 
-    results,
-    resultComponentState,
-    searchHeaderComponentState,
-    diagramComponentState,
+  <%= resourcePropertyName %>SearchSelectors.selectSearchExecuted,
+  (chartVisible, searchLoadingIndicator, searchExecuted) => ({
     chartVisible,
     searchLoadingIndicator,
-    searchExecuted
-    ): <%= resourceClassName %>SearchViewModel => ({
-    columns,
-    searchCriteria,
-    results,
-    resultComponentState,
-    searchHeaderComponentState,
-    diagramComponentState,
-    chartVisible,
-    searchLoadingIndicator,
-    searchExecuted
+    searchExecuted,
+  })
+);
+
+export const select<%= resourceClassName %>SearchViewModel = createSelector(
+  selectSearchData,
+  selectComponentStates,
+  selectSearchFlags,
+  (data, componentStates, flags): <%= resourceClassName %>SearchViewModel => ({
+    ...data,
+    ...componentStates,
+    ...flags,
   })
 );

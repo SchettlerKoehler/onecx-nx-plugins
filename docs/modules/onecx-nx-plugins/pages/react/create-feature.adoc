@@ -18,7 +18,7 @@ You will need to further develop and customize the module to meet your specific 
 [NOTE]
 ====
 This page documents the React feature generator. +
-For Angular, see xref:../generator/create-feature.adoc[Create a Feature Module].
+For Angular, see xref:../angular/create-feature.adoc[Create a Feature Module].
 ====
 
 == Generate a Feature Module

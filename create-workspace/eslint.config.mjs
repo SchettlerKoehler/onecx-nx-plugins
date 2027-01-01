@@ -24,9 +24,11 @@ const eslintConfig = [
       '@nx/dependency-checks': [
         'error',
         {
-          ignoredFiles: ['{projectRoot}/eslint.config.{js,cjs,mjs}'],
-          // Nx's version check does not understand npm alias specifiers.
-          ignoredDependencies: ['create-nx-workspace-react'],
+          ignoredFiles: [
+            '{projectRoot}/eslint.config.{js,cjs,mjs}',
+            // Test infrastructure, not shipped.
+            '{projectRoot}/jest.shebang-transform.js',
+          ],
         },
       ],
     },

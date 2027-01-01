@@ -1,6 +1,6 @@
 # OneCX Nx Plugins
 
-This is the repository for OneCX UI App Generator. It is build with [Nx](https://www.npmjs.com/package/nx).
+This is the repository for OneCX UI App Generators. It is build with [Nx](https://www.npmjs.com/package/nx).
 
 Learn more about [Nx generators](https://nx.dev/plugin-features/use-code-generators).
 
@@ -27,7 +27,6 @@ npx nx local-registry
 npx nx run-many --targets publish --ver 1.0.0 --tag latest --skip-nx-cache
 ```
 
-
 ## Application naming
 
 New applications have no application prefix by default. To retain the legacy
@@ -42,32 +41,50 @@ npx @onecx/create-workspace angular orders --appPrefix=""
 See the [workspace CLI guide](create-workspace/README.md#creating-a-workspace)
 for exact syntax, direct-generator usage and derived deployment identifiers.
 
+## Continuous integration for new applications
+
+The app generators of all flavors and `create-workspace` accept
+`--ci=none|github|gitlab` (default `none`, which adds nothing):
+
+```sh
+npx @onecx/create-workspace ngrx orders --ci=github
+npx @onecx/create-workspace react orders --ci=gitlab
+```
+
+New applications also get mutation testing with Stryker (`npm run test:mutation`),
+and with `--ci` the jobs that run it, see the
+[mutation testing guide](docs/modules/onecx-nx-plugins/pages/mutation-testing.adoc).
+
+The shared implementation is in `generator-utils/src/lib/ci`. See the
+[CI guide](docs/modules/onecx-nx-plugins/pages/continuous-integration.adoc).
+
 ## Local Development
 
+Working on this repository requires Node 24 and npm 11 or newer (`npm ci` fails with npm 10).
+
 The Angular workspace creator, Angular generator, and repository
-Angular tooling use Nx 24.1.1. Keep their Nx versions aligned: fresh workspace creation
+Angular tooling use Nx 24.2.1. Keep their Nx versions aligned: fresh workspace creation
 installs the published generator before applying its application dependencies.
 Upgrading only the generated application's Nx packages leaves an incompatible
 bootstrap dependency tree.
-React creation uses a separate `create-nx-workspace` 19.8.14 npm alias, preserving
-its pre-migration bootstrap and Nx 19 generator dependencies. Its generated
-application dependencies remain on Nx 22.7.4. Shared generator utilities consume
-the caller's compatible devkit through a peer dependency rather than installing
-Nx 24 into React workspaces. Repository lint and Jest inference still use Nx 24;
-this does not migrate the generated React application tooling.
+The React generator, the generated React applications and the workspace creator use
+the same Nx version. Generated React apps infer their `build`, `serve`, `test` and
+`lint` targets from `vite.config.ts` and `eslint.config.js`. Shared generator
+utilities consume the caller's devkit through a peer dependency.
 
 Angular and React generator repository tests and lint use Nx inference plugins.
 Test targets enable Node's VM modules for Nx's dynamic imports; run them through
 `nx test`.
 Nx 24 no longer exports `@nx/jest:jest` or `@nx/eslint:lint`. The plugins in
-`nx.json` infer their CLI targets from Jest and flat ESLint configurations,
+`nx.json` infer their CLI targets from test and flat ESLint configurations
+(Vitest in generated apps, Jest in this repository),
 so a missing executor entry in `project.json` does not remove the target.
 Use `nx show project <project> --json` to inspect its effective targets.
 Flat `eslint.config.mjs` files replace the migrated `.eslintrc.json` files;
 the root legacy configuration remains for the release tooling.
 Generated Angular apps retain ESLint 9 and its matching `@eslint/js` version,
 even when the bootstrap installs ESLint 10, to support their lint plugins.
-Angular app and Jest compilation use bundler resolution without isolated modules
+Angular app and test compilation use bundler resolution without isolated modules
 so OneCX's ambient const enums are inlined. Angular Stylelint accepts the
 `::ng-deep` selectors emitted by the search-page generator.
 
@@ -134,6 +151,10 @@ with its MIT license and attribution. Agents can read the guidance without netwo
 access. The `AGENTS.md` compatibility rules take precedence over newer upstream
 recommendations, including the explicit `OnPush` setting required before Angular 22.
 
+Angular and React applications include testing and clean-code instructions in
+`AGENTS.md`. Selecting GitHub Copilot for React adds its other configuration and
+more React-specific guidance to that file.
+
 To use the created generator locally, you can use [Verdaccio](https://verdaccio.org/) which provides a local registry for npm packages.
 For Angular dependency or bootstrap changes, publish `generator-utils`,
 `angular-generator`, and `create-workspace` together at the same local version
@@ -145,17 +166,20 @@ and create a fresh workspace. Copying build output into an existing application'
 Open a new terminal session and install and start the Verdaccio server within it.
 
 To install & run Verdaccio in Docker use:
+
 ```
 docker pull verdaccio/verdaccio
 docker run -it --rm --name verdaccio -p 4873:4873 verdaccio/verdaccio
 ```
 
 Alternatively, the package can also be installed using `npm -g`
+
 ```
 npm install -g verdaccio
 ```
 
 Start with
+
 ```
 verdaccio
 ```
@@ -173,11 +197,13 @@ It is recommended to modify the version of the package so it is easier for usage
 Navigate to the package you want to use (e.g. in `./dist/angular-generator`) and change the `version` in the `package.json` temporarily to something like `0.0.X-local`.
 
 Build the generator locally with:
+
 ```
 npm run build
 ```
 
-Next navigate to the created package (e.g. in `./dist/angular-generator`) and publish it: 
+Next navigate to the created package (e.g. in `./dist/angular-generator`) and publish it:
+
 ```
 npm publish --registry http://localhost:4873/ --tag latest
 ```
@@ -188,18 +214,19 @@ Go to your web-browser and open `http://localhost:4873/` to validate if your ima
 
 To avoid a conflict when republishing, you must unpublish the package beforehand.
 
-Execute from directory where the package is: 
+Execute from directory where the package is:
+
 ```
 npm unpublish --registry http://localhost:4873/
 ```
 
 You will see in web browser that your local version is gone (may replaced by the latest version).
 
-
 ### Use a Package from local Registry
 
 Use the locally registered package for a generator step.
 Here the example for **create-workspace**, replace the placeholders accordingly:
+
 ```
 npm_config_registry=https://localhost:4873 npx @onecx/create-workspace@<version-label> ngrx <workspace-name>
 ```
@@ -207,26 +234,32 @@ npm_config_registry=https://localhost:4873 npx @onecx/create-workspace@<version-
 ### Alternative: Install the package
 
 Install the package in your local project with:
+
 ```
 npm i @onecx/angular-generator:0.0.X-local --registry http://localhost:4873
 ```
+
 And then you can use it, for example, to generate a feature:
+
 ```
 nx g @onecx/angular-generator:feature <feature-name>
 ```
 
 ### Alternative: Copy into node_modules
+
 Copy the build library into your local project `node_modules` folder:
+
 ```
 npm run build && cp -r dist/angular-generator/* ../path/to/test-project/node_modules/@onecx/angular-generator
 ```
 
-
 ## Generator Options & Parameters
+
 In order to add a new parameter / option to the generator you need to do the following:
 
 First, you have to add the option to the `schema.d.ts` file.
 Example:
+
 ```
 export interface SearchGeneratorSchema {
   featureName: string;
@@ -236,6 +269,7 @@ export interface SearchGeneratorSchema {
 ```
 
 Next, you need to add the option to the parameters in your generator, when calling `processParams(PARAMETERS)`:
+
 ```
 {
     key: 'newOption',
@@ -250,6 +284,7 @@ When using `type: 'select'` you need to specify `choices` as well.
 
 Now you can access `options.newOption` in all generator methods.
 The properties for the parameter are:
+
 - `key`: needs to be identical with the key in `SearchGeneratorSchema`
 - `type`: text, boolean, number and select are supported for now
 - `required`: always: needs to provided via cli-parameter or interactive (no default used), interactive: in CLI either via cli-parameter or default used and asked in interactive
@@ -259,36 +294,41 @@ The properties for the parameter are:
 - `showRules`: if set to true, the respective option will only be shown if all provided rules apply (see more in the section about rules)
 
 ### Show Rules
+
 For each option, you can define rules that configure if an option is displayed or not. Each option has two attributes:
+
 - `showIf(values)`: a callback that needs to return whether the respective option should be shown or not. Values or all inputs that were provided before
 
 All cli-parameters can be provided via `--<key> <value>`.
 
 ### `safeReplace` - Safe Content Replacement
+
 The `safeReplace` function enables safe and controlled text replacements within files in an Nx workspace. It ensures that modifications are applied correctly, prevents unintended duplicate replacements, and logs failures when they occur.
 
 #### Function Signature
+
 ```typescript
 function safeReplace(
   goal: string,
   file: string,
   find: string | RegExp | (string | RegExp)[],
   replaceWith: string | string[],
-  tree: Tree
+  tree: Tree,
 ): void;
 ```
 
 #### Parameters
 
-| Parameter    | Type                                      | Description                                                                 |
-|--------------|-------------------------------------------|-----------------------------------------------------------------------------|
-| `goal`       | `string`                                  | A description of the purpose of the replacement (e.g. "Adapt feature reducer"). |
-| `file`       | `string`                                  | The path to the file where replacements should be performed.                |
-| `find`       | `string` \| `RegExp` \| (`string` \| `RegExp`)[] | The pattern(s) to search for (can be a string, regex, or an array of strings/regexes). |
-| `replaceWith`| `string` \| `string[]`                    | The replacement string(s) (can be a single string or an array).             |
-| `tree`       | `Tree`                                    | The Nx Tree object representing the file system.                            |
+| Parameter     | Type                                             | Description                                                                            |
+| ------------- | ------------------------------------------------ | -------------------------------------------------------------------------------------- |
+| `goal`        | `string`                                         | A description of the purpose of the replacement (e.g. "Adapt feature reducer").        |
+| `file`        | `string`                                         | The path to the file where replacements should be performed.                           |
+| `find`        | `string` \| `RegExp` \| (`string` \| `RegExp`)[] | The pattern(s) to search for (can be a string, regex, or an array of strings/regexes). |
+| `replaceWith` | `string` \| `string[]`                           | The replacement string(s) (can be a single string or an array).                        |
+| `tree`        | `Tree`                                           | The Nx Tree object representing the file system.                                       |
 
 #### Example Usage
+
 ```typescript
 safeReplace(
   "Adapt feature reducer",
@@ -304,6 +344,7 @@ safeReplace(
 ```
 
 #### Using Regular Expressions
+
 find: [/^/] → This regex matches the beginning of the file, allowing you to prepend content.
 
 find: [/somePattern/] → Searches for a specific pattern in the file content.

@@ -9,7 +9,7 @@ After generating the base of the detail component, you can configure the detail 
 
 [NOTE]
 ====
-This section covers the React implementation. For Angular, see xref:../../generator/details/detail-properties.adoc[Configure Detail View (Angular)].
+This section covers the React implementation. For Angular, see xref:../../angular/details/detail-properties.adoc[Configure Detail View (Angular)].
 ====
 
 

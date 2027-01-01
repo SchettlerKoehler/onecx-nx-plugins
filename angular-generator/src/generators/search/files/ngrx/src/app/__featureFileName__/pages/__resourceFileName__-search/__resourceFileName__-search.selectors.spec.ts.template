@@ -1,12 +1,12 @@
 import { ColumnType } from '@onecx/angular-accelerator'
+import { initialState } from './<%= resourceFileName %>-search.reducers';
 import * as selectors from './<%= resourceFileName %>-search.selectors'
 
 // ACTION S11: Change test data in the whole document
-describe('<%= resourceClassName %>Search selectors', () => {
-  describe('selectResults projector', () => {
+describe('<%= resourceClassName %>Search selectResults projector', () => {
     const cases = [
       {
-        desc: 'should map results to RowListGridData[]',
+        result: 'results with ids',
         input: [
           { id: '1', changeMe: 'A' },
           { id: '2', changeMe: 'B' }
@@ -17,7 +17,7 @@ describe('<%= resourceClassName %>Search selectors', () => {
         ]
       },
       {
-        desc: 'should use empty string fallback when item.id is falsy',
+        result: 'results with empty ids',
         input: [
           { id: '', changeMe: 'A' },
           { id: '', changeMe: 'B' },
@@ -31,14 +31,13 @@ describe('<%= resourceClassName %>Search selectors', () => {
       }
     ]
 
-    cases.forEach(({ desc, input, expected }) => {
-      it(desc, () => {
-        expect(selectors.selectResults.projector(input)).toEqual(expected)
-      })
+    it.each(cases)('given $result, when they are projected, then rows are returned', ({ input, expected }) => {
+      expect(selectors.selectResults.projector(input)).toEqual(expected)
     })
-  })
+})
 
-  it('select<%= resourceClassName %>SearchViewModel should combine all selector results', () => {
+describe('<%= resourceClassName %>Search view model projector', () => {
+  it('given selector results, when projected, then the view model combines them', () => {
     const columns = [{ id: 'col1', nameKey: 'Col 1', columnType: ColumnType.STRING }]
     const searchCriteria = {
       id: 1,
@@ -49,28 +48,30 @@ describe('<%= resourceClassName %>Search selectors', () => {
     const results = [{ imagePath: '', id: '1', name: 'A', description: 'desc', vdb: 'vdb1', vdbCollection: 'c1' }]
     const chartVisible = true
 
-    const result = selectors.select<%= resourceClassName %>SearchViewModel.projector(
-      columns,
-      searchCriteria,
-      results,
-      null,
-      null,
-      null,
-      chartVisible,
-      false,
-      true
-    )
-
-    expect(result).toEqual({
-      columns,
-      searchCriteria,
-      results,
+    const data = { columns, searchCriteria, results }
+    const componentStates = {
       resultComponentState: null,
       searchHeaderComponentState: null,
-      diagramComponentState: null,
-      chartVisible,
-      searchLoadingIndicator: false,
-      searchExecuted: true
-   })
+      diagramComponentState: null
+    }
+    const flags = { chartVisible, searchLoadingIndicator: false, searchExecuted: true }
+
+    const result = selectors.select<%= resourceClassName %>SearchViewModel.projector(data, componentStates, flags)
+
+    expect(result).toEqual({ ...data, ...componentStates, ...flags })
   })
 })
+
+describe('<%= resourceClassName %>Search view model', () => {
+  it('given the application state, when the view model is selected, then it shows the stored search', () => {
+    const state = {
+      <%= featurePropertyName %>: { search: { ...initialState, chartVisible: true, searchExecuted: true } },
+    } as unknown as Parameters<typeof selectors.select<%= resourceClassName %>SearchViewModel>[0];
+
+    const viewModel = selectors.select<%= resourceClassName %>SearchViewModel(state);
+
+    expect(viewModel).toEqual(
+      expect.objectContaining({ columns: initialState.columns, results: [], chartVisible: true, searchExecuted: true })
+    );
+  });
+});

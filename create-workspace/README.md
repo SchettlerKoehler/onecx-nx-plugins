@@ -5,15 +5,13 @@ This library was generated with [Nx](https://nx.dev).
 ## Creating a workspace
 
 ```sh
-npx @onecx/create-workspace <flavor> <product> [--appPrefix=<prefix>]
+npx @onecx/create-workspace <flavor> <product> [--appPrefix=<prefix>] [--ci=<none|github|gitlab>] [--directory=.]
 ```
 
 Flavors: `angular`, `ngrx`, `standalone-ngrx`, `react`. The positional product
 still names the workspace directory. Creation is non-interactive.
 
-Angular flavors bootstrap with Nx 24.1.1. React retains the Nx 19.8.14 bootstrap
-through a separate npm alias; the React preset's application dependencies remain
-on Nx 22.7.4.
+All flavors bootstrap with Nx 24.2.1.
 
 The optional `appPrefix` defaults to the empty string. Both `--appPrefix=acme`
 and `--appPrefix acme` are supported. Pass an explicit empty string with
@@ -53,6 +51,35 @@ behavior is unchanged), while React retains `onecx-<product>` product registrati
 `/onecx-<product>` product base path and `/mfe/onecx-<product>/` asset base.
 Framework packages, APIs, sharing scopes and OneCX branding are unchanged.
 
+`--ci` adds a pipeline to the new repository: `github` calls the shared OneCX
+workflows, `gitlab` writes a `.gitlab-ci.yml`, `none` (default) adds nothing.
+Any other value stops before the workspace is created. The README of the new
+repository lists the secrets and settings the pipeline needs.
+
+### Creating into the current folder
+
+By default the workspace goes into a new folder `<product>`. `--directory=.`
+puts its files directly into the current folder, for example an empty, freshly
+cloned repository:
+
+```sh
+cd my-repository
+npx @onecx/create-workspace ngrx orders --directory=.
+```
+
+- The folder may contain `.git`, `README.md`, `LICENSE`, `.gitignore` and
+  `.gitattributes`. With any other entry nothing is generated.
+- `LICENSE` and `.gitattributes` are kept. `.gitignore` gets the generated rules
+  followed by the existing ones. `README.md` gets the generated text followed by
+  the existing text.
+- An existing repository and its history are kept, otherwise one is initialised.
+- The workspace is generated in a temporary `create-workspace-tmp-*` subfolder
+  and moved up. A failed generation removes it and leaves the folder as it was.
+  If the command is interrupted, delete that subfolder yourself.
+- If a failed move cannot be undone, the subfolder is kept and the error names
+  it. Previous files that could not be restored are in its `.previous` folder.
+- `.` is the only supported value.
+
 ## Building
 
 Run `nx build create-workspace` to build the library.
@@ -60,3 +87,10 @@ Run `nx build create-workspace` to build the library.
 ## Running unit tests
 
 Run `nx test create-workspace` to execute the unit tests via [Jest](https://jestjs.io).
+
+### Creating from a spec file
+
+`npx @onecx/create-workspace <product> --spec=onecx.yaml` creates the app
+together with its features and pages. The flavor and the app options come from
+the `app` section of the file. The file format is documented in
+[Generate from a spec file](https://onecx.github.io/docs/documentation/current/onecx-nx-plugins/from-spec.html).

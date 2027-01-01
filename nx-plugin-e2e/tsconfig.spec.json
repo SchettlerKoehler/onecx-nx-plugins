@@ -7,8 +7,10 @@
   },
   "include": [
     "jest.config.ts",
+    "jest.mutation.config.ts",
     "src/**/*.test.ts",
     "src/**/*.spec.ts",
+    "mutation/**/*.ts",
     "src/**/*.d.ts"
   ]
 }

@@ -1,35 +1,41 @@
+import { initialState } from './<%= resourceFileName %>-details.reducers';
 import { select<%= resourceClassName %>DetailsViewModel } from './<%= resourceFileName %>-details.selectors';
 
 describe('<%= resourceClassName %>Details selectors', () => {
   describe('select<%= resourceClassName %>DetailsViewModel', () => {
-    it('should combine the input to be the viewmodel', () => {
+    it('given selector inputs, when projected, then the view model combines them', () => {
       const details = { id: '10' };
       const detailsLoadingIndicator = true;
       const backNavigationPossible = true;
       const detailsLoaded = true;
+      <%_ if(editMode){ _%>
       const editMode = true;
       const isSubmitting = true;
-      expect(
-        select<%= resourceClassName %>DetailsViewModel.projector(
-          details,
-          detailsLoadingIndicator,
-          backNavigationPossible,
-          detailsLoaded,
-          <%_ if(editMode){ _%>
-          editMode,
-          isSubmitting
-          <%_ } _%>
-        )
-      ).toEqual({
-        details,
-        detailsLoadingIndicator,
+      <%_ } _%>
+      const data = { details, detailsLoadingIndicator, detailsLoaded };
+      const controls = {
         backNavigationPossible,
-        detailsLoaded,
         <%_ if(editMode){ _%>
         editMode,
-        isSubmitting
+        isSubmitting,
         <%_ } _%>
+      };
+      expect(select<%= resourceClassName %>DetailsViewModel.projector(data, controls)).toEqual({
+        ...data,
+        ...controls,
       });
     });
+  });
+
+  it('given the application state, when the view model is selected, then it shows the stored details', () => {
+    const details = { id: '10' };
+    const state = {
+      onecx: { location: { isFirst: false } },
+      <%= featurePropertyName %>: { details: { ...initialState, details } },
+    } as unknown as Parameters<typeof select<%= resourceClassName %>DetailsViewModel>[0];
+
+    const viewModel = select<%= resourceClassName %>DetailsViewModel(state);
+
+    expect(viewModel).toEqual(expect.objectContaining({ details, backNavigationPossible: true }));
   });
 });

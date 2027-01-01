@@ -4,6 +4,10 @@ updates:
     directory: "/"
     schedule:
       interval: daily
-    target-branch: "v5"
     labels:
       - dependencies
+    ignore:
+      # The types follow the Node major that CI runs on.
+      - dependency-name: "@types/node"
+        update-types:
+          - version-update:semver-major

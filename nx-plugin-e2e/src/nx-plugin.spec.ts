@@ -13,13 +13,8 @@ const resourceName = 'TestResource';
 describe('nx-plugin', () => {
   let projectDirectory: string;
 
-  // The generated app's jest suite is CommonJS (jest-preset-angular's zone setup), so
-  // it must not run with an inherited NODE_OPTIONS=--experimental-vm-modules: that
-  // flag makes jest-resolve treat @angular/core's .mjs entry as ESM and refuse
-  // require(), failing every suite with "Must use import to load ES Module". The
-  // generated project neutralizes the flag via a targetDefault, but the e2e runner
-  // drops it here as well so the generated app's scripts are exercised the way a
-  // clean CI environment would run them.
+  // The test targets of this repository set NODE_OPTIONS=--experimental-vm-modules.
+  // The generated app's scripts run without it, as in a clean CI environment.
   function projectEnv(): NodeJS.ProcessEnv {
     const env = { ...process.env };
     delete env.NODE_OPTIONS;
@@ -43,7 +38,7 @@ describe('nx-plugin', () => {
     expect(resolved.targets.serve.executor).toBe('nx:run-commands');
     expect(resolved.targets.serve.options.command).toBe('rspack serve');
     expect(resolved.targets.test.executor).toBe('nx:run-commands');
-    expect(resolved.targets.test.options.command).toBe('jest');
+    expect(resolved.targets.test.options.command).toBe('vitest');
     expect(resolved.targets.lint.executor).toBe('nx:run-commands');
     expect(resolved.targets.lint.options.command).toBe('eslint ./src');
     expect(existsSync(join(projectDirectory, 'webpack.config.js'))).toBe(false);
@@ -114,7 +109,7 @@ describe('nx-plugin', () => {
     expect(styles).toMatch(/\.grid\s*\{/);
     expect(styles).toMatch(/\.pi-check:before\s*\{/);
 
-    execSync(`nx run test --skip-nx-cache`, {
+    execSync(`npm run test:ci -- --skip-nx-cache`, {
       cwd: projectDirectory,
       stdio: 'inherit',
       env: projectEnv(),
@@ -282,14 +277,13 @@ describe('nx-plugin', () => {
       const tcOption = { ...option, cwd: projectDirectory };
       const parameterString = getParameterAsString([]);
       console.log('### ==> should add a feature ###########################');
-      console.log(tcOption);
 
       execSync(
         `nx generate @onecx/angular-generator:feature ${featureName} --resource=${resourceName} ${parameterString}`,
         tcOption
       );
       execSync(`nx run build --skip-nx-cache`, tcOption);
-      execSync(`nx run test --skip-nx-cache`, tcOption);
+      execSync(`npm run test:ci -- --skip-nx-cache`, tcOption);
     });
 
     it('should add a search page', () => {
@@ -302,7 +296,7 @@ describe('nx-plugin', () => {
         tcOption
       );
       execSync(`nx run build --skip-nx-cache`, tcOption);
-      execSync(`nx run test --skip-nx-cache`, tcOption);
+      execSync(`npm run test:ci -- --skip-nx-cache`, tcOption);
     });
 
     it('should add a details page', () => {
@@ -318,7 +312,7 @@ describe('nx-plugin', () => {
         tcOption
       );
       execSync(`nx run build --skip-nx-cache`, tcOption);
-      execSync(`nx run test --skip-nx-cache --coverage`, tcOption);
+      execSync(`npm run test:ci -- --skip-nx-cache`, tcOption);
     });
 
     it('should add a create-update dialog', () => {
@@ -333,7 +327,7 @@ describe('nx-plugin', () => {
         tcOption
       );
       execSync(`nx run build --skip-nx-cache`, tcOption);
-      execSync(`nx run test --skip-nx-cache --coverage`, tcOption);
+      execSync(`npm run test:ci -- --skip-nx-cache`, tcOption);
     });
 
     it('should add a delete dialog', () => {
@@ -346,7 +340,7 @@ describe('nx-plugin', () => {
         tcOption
       );
       execSync(`nx run build --skip-nx-cache`, tcOption);
-      execSync(`nx run test --skip-nx-cache --coverage`, tcOption);
+      execSync(`npm run test:ci -- --skip-nx-cache`, tcOption);
     });
 
     it('should add an empty ngrx-page', () => {
@@ -370,6 +364,7 @@ describe('nx-plugin', () => {
         tcOption
       );
       execSync(`nx run build --skip-nx-cache`, tcOption);
+      execSync(`npm run test:ci -- --skip-nx-cache`, tcOption);
     });
   });
 
@@ -386,7 +381,7 @@ describe('nx-plugin', () => {
         tcOption
       );
       execSync(`nx run build --skip-nx-cache`, tcOption);
-      execSync(`nx run test --skip-nx-cache`, tcOption);
+      execSync(`npm run test:ci -- --skip-nx-cache`, tcOption);
     });
 
     it('should add a custom named search page', () => {
@@ -403,7 +398,7 @@ describe('nx-plugin', () => {
         tcOption
       );
       execSync(`nx run build --skip-nx-cache`, tcOption);
-      execSync(`nx run test --skip-nx-cache --coverage`, tcOption);
+      execSync(`npm run test:ci -- --skip-nx-cache`, tcOption);
     });
 
     it('should add a custom named details page', () => {
@@ -423,7 +418,7 @@ describe('nx-plugin', () => {
         tcOption
       );
       execSync(`nx run build --skip-nx-cache`, tcOption);
-      execSync(`nx run test --skip-nx-cache --coverage`, tcOption);
+      execSync(`npm run test:ci -- --skip-nx-cache`, tcOption);
     });
 
     it('should add a custom named create-update dialog', () => {
@@ -442,7 +437,7 @@ describe('nx-plugin', () => {
         tcOption
       );
       execSync(`nx run build --skip-nx-cache`, tcOption);
-      execSync(`nx run test --skip-nx-cache --coverage`, tcOption);
+      execSync(`npm run test:ci -- --skip-nx-cache`, tcOption);
     });
 
     it('should add a custom named delete dialog', () => {
@@ -459,7 +454,7 @@ describe('nx-plugin', () => {
         tcOption
       );
       execSync(`nx run build --skip-nx-cache`, tcOption);
-      execSync(`nx run test --skip-nx-cache --coverage`, tcOption);
+      execSync(`npm run test:ci -- --skip-nx-cache`, tcOption);
     });
   });
 
@@ -478,7 +473,7 @@ describe('nx-plugin', () => {
         tcOption
       );
       execSync(`nx run build --skip-nx-cache`, tcOption);
-      execSync(`nx run test --skip-nx-cache --coverage`, tcOption);
+      execSync(`npm run test:ci -- --skip-nx-cache`, tcOption);
     });
   });
 });

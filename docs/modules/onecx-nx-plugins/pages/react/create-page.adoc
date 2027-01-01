@@ -131,5 +131,5 @@ nx generate @onecx/react-generator:react-page book
 When prompted, enter `+Book+` as the page name and `+Books+` as the page title. The generator creates `+BookPage+` under `+src/pages/book/book+`, registers it and adds a route.
 
 // TODO: capture screenshot of the generated React page (header + content) for the book feature
-.Generated React page after integration into the application
-image::react_generated_book_page.png[]
+// .Generated React page after integration into the application
+// image::generated_book_page.png[]

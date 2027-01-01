@@ -1,0 +1,8 @@
+import { NgModule } from '@angular/core';
+import { StoreModule } from '@ngrx/store';
+import { <%= featurePropertyName %>Feature } from './<%= featureFileName %>.reducers';
+
+@NgModule({
+  imports: [StoreModule.forFeature(<%= featurePropertyName %>Feature)],
+})
+export class <%= featureClassName %>StoreModule {}

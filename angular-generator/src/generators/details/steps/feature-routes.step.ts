@@ -2,10 +2,23 @@ import { Tree, names } from '@nx/devkit';
 import { GeneratorStep } from '../../shared/generator.utils';
 import { safeReplace } from '@onecx/generator-utils';
 import { DetailsGeneratorSchema } from '../schema';
+import {
+  featureFile,
+  isAlreadyGenerated,
+} from '../../shared/already-generated';
 
 export class FeatureRoutesStep
   implements GeneratorStep<DetailsGeneratorSchema>
 {
+  isApplied(tree: Tree, options: DetailsGeneratorSchema): boolean {
+    const { className } = names(options.resource);
+    return isAlreadyGenerated(
+      tree,
+      featureFile(options.featureName, 'routes.ts'),
+      `component: ${className}DetailsComponent`
+    );
+  }
+
   process(tree: Tree, options: DetailsGeneratorSchema): void {
     const featureFileName = names(options.featureName).fileName;
     const resourceFileName = names(options.resource).fileName;

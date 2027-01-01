@@ -1,16 +1,19 @@
 import {
-  formatFiles,
   generateFiles,
   GeneratorCallback,
   joinPathFragments,
   names,
-  readJson,
   Tree,
 } from '@nx/devkit';
 import { FeatureGeneratorSchema } from './schema';
 import * as ora from 'ora';
-import { execSync } from 'child_process';
+import { finishGeneration } from '../shared/finish-generation';
 import processParams, { GeneratorParameter } from '../shared/parameters.utils';
+import {
+  assertNewFeature,
+  assertNgRxProject,
+  isStandaloneApp,
+} from '../shared/preconditions';
 import { safeReplace } from '@onecx/generator-utils';
 import { GeneralPermissionStep } from './steps/general-helm-values.step';
 import { GeneralOpenAPIStep } from './steps/general-openapi.step';
@@ -31,7 +34,8 @@ const PARAMETERS: GeneratorParameter<FeatureGeneratorSchema>[] = [
     default: (values) => {
       return `${names(values.name).className}`;
     },
-    prompt: 'Provide a name for the resource/entity managed by the feature (e.g. Book): ',
+    prompt:
+      'Provide a name for the resource/entity managed by the feature (e.g. Book): ',
     showInSummary: true,
     showRules: [{ showIf: (values) => values.customizeNamingForAPI }],
   },
@@ -47,16 +51,13 @@ export async function featureGenerator(
   );
   Object.assign(options, parameters);
 
+  assertNgRxProject(tree);
+  options.resource = names(options.resource).className;
+  options.standalone ??= isStandaloneApp(tree);
+  assertNewFeature(tree, options.name);
+
   const spinner = ora(`Adding feature ${options.name}`).start();
   const directory = '.';
-
-  const isNgRx = !!Object.keys(
-    readJson(tree, 'package.json').dependencies
-  ).find((k) => k.includes('@ngrx/'));
-  if (!isNgRx) {
-    spinner.fail('Currently only NgRx projects are supported.');
-    throw new Error('Currently only NgRx projects are supported.');
-  }
 
   const projectConfig = tree.read('project.json');
   let workspaceName = '';
@@ -75,41 +76,27 @@ export async function featureGenerator(
       featureFileName: names(options.name).fileName,
       featureClassName: names(options.name).className,
       featurePropertyName: names(options.name).propertyName,
-      standalone: options.standalone,
     }
   );
   const generatorProcessor = new GeneratorProcessor();
-  generatorProcessor.addStep(new GeneralPermissionStep());
+  // Like the other permission steps: without a Helm chart there is nothing to adapt.
+  if (tree.exists('helm/values.yaml')) {
+    generatorProcessor.addStep(new GeneralPermissionStep());
+  }
   generatorProcessor.addStep(new GeneralOpenAPIStep());
 
-  generatorProcessor.run(tree, options, spinner);
+  await generatorProcessor.run(tree, options, spinner);
 
   adaptAppRoutingModule(tree, options);
 
-  await formatFiles(tree);
+  const task = await finishGeneration(tree, {
+    label: 'generate feature',
+    install: false,
+    apigen: true,
+  });
 
   spinner.succeed();
-  return () => {
-    let cmd = '';
-    function log(command: string) {
-      console.log('');
-      console.log('generate feature ==> ' + command);
-    }
-    cmd = 'npm run apigen ';
-    log(cmd);
-    execSync(cmd, { cwd: tree.root, stdio: 'inherit' });
-    const files = tree
-      .listChanges()
-      .map((c) => c.path)
-      .filter((p) => p.endsWith('.ts'))
-      .join(' ');
-    cmd = 'npx --yes organize-imports-cli ';
-    log(cmd);
-    execSync(cmd + files, { cwd: tree.root, stdio: 'inherit' });
-    cmd = 'npx prettier --write ';
-    log(cmd);
-    execSync(cmd + files, { cwd: tree.root, stdio: 'inherit' });
-  };
+  return task;
 }
 
 function adaptAppRoutingModule(tree: Tree, options: FeatureGeneratorSchema) {

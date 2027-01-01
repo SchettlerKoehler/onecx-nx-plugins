@@ -1,14 +1,12 @@
 import { exec } from 'child_process'
 import { promisify } from 'util'
-import updateVersion from 'nx-release/src/executors/update-version/executor'
+import { ExecutorContext } from '@nx/devkit'
 import npmPublish from '../npm-publish/executor'
-// nx-release uses an older version of @nx/devkit
-// --> Type has to be imported from modules of nx-release to avoid version conflicts and type errors
-import { ExecutorContext } from 'nx-release/node_modules/@nx/devkit'
+import updateVersion from '../update-version'
 import { UpdateBuildPublishExecutorOptions } from './schema'
 
 /**
- * A custom executor that replicates the behavior of `nx-release:build-update-publish` and adds the ability to specify a custom execution target other than `build`.
+ * Sets the library version, builds the library with the configured target and publishes it.
  *
  * @param options Configuration options that can be passed to the executor (defined in schema.json)
  * @param context Context that the executor is running in --> provided automatically by nx
@@ -24,10 +22,10 @@ export default async function updateBuildPublishExecutor(
   console.info(`  ${buildCommand}`)
   console.info()
 
-  // Updates version in package.json based on the VERSION environment variable --> default behavior of nx-release
-  await updateVersion({}, context)
+  // Updates version in package.json based on the VERSION environment variable
+  updateVersion(context)
 
-  // Builds the project using the specified build target (defaults to build) --> this was not supported in nx-release
+  // Builds the project using the specified build target (defaults to build)
   // The specified target must be defined in the project.json file of the respective library
   const { stdout: buildOutput, stderr } = await promisify(exec)(buildCommand)
 

@@ -12,18 +12,18 @@ In addition to the Angular generators, the OneCX App Generator provides generato
 Requirements: Node, Nx, and the plugin installed locally.
 
 1. Build the workspace and the generator:
-
++
 ----
 npm install
 npm run build
 ----
-
++
 2. Generate a sample app (example):
-
++
 ----
 npx nx g @onecx/react-generator:react my-sample-app
 ----
-
++
 3. Inspect generated Helm snippet at `helm/values.yaml` in the generated project.
 
 Example generated snippet:
@@ -46,7 +46,7 @@ app:
         type: ui
 ----
 
-See the Shared Generator Guide for conventions and template variables: <<../generator/shared-generator-guide.adoc#,Shared Generator Guide>>
+See the Shared Generator Guide for conventions and template variables: <<./templates-reference.adoc#,Templates Reference>>
 
 The current working directory must be the root of an existing OneCX React UI Application.
 
@@ -60,3 +60,6 @@ The current working directory must be the root of an existing OneCX React UI App
   A data-driven search page with criteria, results table, header actions and API integration.
 * xref:./create-page.adoc[Create a React Page] +
   A minimal, ready-to-use page with header and content area.
+
+The generated code is fully tested, see xref:./test-coverage.adoc[Test Coverage].
+New applications can also check how much their tests notice, see xref:../mutation-testing.adoc[Mutation Testing].

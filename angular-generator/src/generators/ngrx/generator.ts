@@ -4,7 +4,6 @@ import {
   addDependenciesToPackageJson,
   formatFiles,
   generateFiles,
-  installPackagesTask,
   joinPathFragments,
   names,
 } from '@nx/devkit';
@@ -13,7 +12,13 @@ import * as ora from 'ora';
 
 import processParams, { GeneratorParameter } from '../shared/parameters.utils';
 import angularGenerator from '../angular/generator';
-import { safeReplace } from '@onecx/generator-utils';
+import { installPackages } from '../shared/install.utils';
+import { NGRX_VERSION } from '../angular/dependencies';
+import {
+  CiProvider,
+  parseCiProvider,
+  safeReplace,
+} from '@onecx/generator-utils';
 import { NgrxGeneratorSchema } from './schema';
 
 // set default options for the generator
@@ -42,6 +47,7 @@ export async function ngrxGenerator(
       console.log('generate ngrx ==> ' + command);
     }
   }
+  options.ci = readCiProvider(options);
   const parameters = await processParams<NgrxGeneratorSchema>(
     PARAMETERS,
     options
@@ -68,18 +74,7 @@ export async function ngrxGenerator(
   );
 
   log('addDependenciesToPackageJson');
-  addDependenciesToPackageJson(
-    tree,
-    {
-      '@ngrx/effects': '21.1.0',
-      '@ngrx/router-store': '21.1.0',
-      '@ngrx/store': '21.1.0',
-      '@ngrx/component': '21.1.0',
-      '@ngrx/store-devtools': '21.1.0',
-      zod: '^4.0.0',
-    },
-    {}
-  );
+  addNgRxDependencies(tree);
 
   if (options.standalone) {
     addModulesToAppModule(tree);
@@ -96,20 +91,55 @@ export async function ngrxGenerator(
     }
     // exclude steps made by the Angular generator to avoid redundant formatting and package installations
     if (options.skipInitAngular) {
-      let cmd = '';
-      const files = tree
-        .listChanges()
-        .map((c) => c.path)
-        .filter((p) => p.endsWith('.ts'))
-        .join(' ');
-      cmd = 'npx prettier --write ';
-      log(cmd);
-      execSync(cmd + files, { cwd: tree.root, stdio: 'inherit' });
-
-      log('installPackagesTask ');
-      installPackagesTask(tree);
+      formatAndInstall(tree, log);
     }
   };
+}
+
+/** NgRx can be added to an existing application, which keeps its own CI. */
+function readCiProvider(options: NgrxGeneratorSchema): CiProvider {
+  const provider = parseCiProvider(options.ci);
+  if (options.skipInitAngular && provider !== 'none') {
+    throw new Error(
+      'ci is only supported for a new application. Remove --ci or --skipInitAngular.'
+    );
+  }
+  return provider;
+}
+
+function formatAndInstall(tree: Tree, log: (command: string) => void): void {
+  const files = tree
+    .listChanges()
+    .map((c) => c.path)
+    .filter((p) => p.endsWith('.ts'))
+    .join(' ');
+  const cmd = 'npx prettier --write ';
+  log(cmd);
+  execSync(cmd + files, { cwd: tree.root, stdio: 'inherit' });
+
+  log('installPackages');
+  installPackages(tree);
+}
+
+function addNgRxDependencies(tree: Tree): void {
+  const packages = [
+    'component',
+    'effects',
+    'operators',
+    'router-store',
+    'store',
+    'store-devtools',
+  ];
+  addDependenciesToPackageJson(
+    tree,
+    {
+      ...Object.fromEntries(
+        packages.map((name) => [`@ngrx/${name}`, NGRX_VERSION])
+      ),
+      zod: '^4.0.0',
+    },
+    {}
+  );
 }
 
 function addModulesToAppModule(tree: Tree) {

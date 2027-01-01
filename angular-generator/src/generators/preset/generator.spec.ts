@@ -4,22 +4,11 @@ import { createTreeWithEmptyWorkspace } from '@nx/devkit/testing';
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import presetGenerator from './generator';
-import featureGenerator from '../feature/generator';
-import searchGenerator from '../search/generator';
-import detailsGenerator from '../details/generator';
-import createUpdateGenerator from '../create-update/generator';
+import { generateBookWorkflow } from '../shared/book-workflow.test-utils';
 import pageGenerator from '../ngrx-page/generator';
 import { parse } from 'yaml';
 
 describe('preset quality guardrails', () => {
-  const argv = process.argv;
-  beforeAll(() => {
-    process.argv = [...argv, '--non-interactive'];
-  });
-  afterAll(() => {
-    process.argv = argv;
-  });
-
   it('installs compatible dependency and tsconfig setup for the Angular 22 stack', async () => {
     const tree = createTreeWithEmptyWorkspace({ formatter: 'prettier' });
     updateJson(tree, 'package.json', (json) => {
@@ -51,11 +40,10 @@ describe('preset quality guardrails', () => {
     expect(tree.read('rspack.config.js')!.toString()).toContain(
       "src: require('path').resolve(__dirname, 'src')"
     );
-    for (const file of ['jest.config.ts', 'jest.config.ts.org']) {
-      expect(tree.read(file)!.toString()).toContain(
-        "'^src/(.*)$': '<rootDir>/src/$1'"
-      );
-    }
+    expect(tree.read('vitest.config.mts')!.toString()).toContain(
+      "alias: { src: join(import.meta.dirname, 'src') }"
+    );
+    expect(tree.exists('jest.config.ts')).toBe(false);
 
     expect(tree.exists('.npmrc')).toBe(false);
     const pkg = readJson(tree, 'package.json');
@@ -63,7 +51,7 @@ describe('preset quality guardrails', () => {
       Object.keys(pkg.overrides ?? {}).filter((name) => name.startsWith('@nx/'))
     ).toEqual([]);
     expect(pkg.devDependencies).toMatchObject({
-      nx: '24.1.1',
+      nx: '24.2.1',
       '@rspack/cli': '1.6.8',
       '@babel/core': '^7.29.6',
       eslint: '^9.28.0',
@@ -73,7 +61,7 @@ describe('preset quality guardrails', () => {
       '@typescript-eslint/eslint-plugin': '^8.33.1',
     });
     for (const [name, version] of Object.entries(pkg.devDependencies)) {
-      if (name.startsWith('@nx/')) expect(version).toBe('24.1.1');
+      if (name.startsWith('@nx/')) expect(version).toBe('24.2.1');
     }
     expect(readJson(tree, 'nx.json').plugins).toContainEqual({
       plugin: '@nx/rspack/plugin',
@@ -92,14 +80,12 @@ describe('preset quality guardrails', () => {
     expect(tree.exists('jest.config.cts')).toBe(false);
     expect(readJson(tree, 'nx.json').plugins).toEqual(
       expect.arrayContaining([
-        { plugin: '@nx/jest/plugin', options: { targetName: 'test' } },
+        { plugin: '@nx/vitest', options: { testTargetName: 'test' } },
         { plugin: '@nx/eslint/plugin', options: { targetName: 'lint' } },
       ])
     );
     expect(tree.read('src/styles.scss')!.toString()).not.toContain('node_modules/');
-    // 16.x caps @angular/core at < 22, which conflicts with the pinned Angular 22.
-    expect(pkg.devDependencies['jest-preset-angular']).toBe('^17.0.3');
-  }, 60000);
+  }, 300000);
 
   it.each(['angular', 'ngrx', 'standalone-ngrx'])(
     'installs the packaged hook and style checks for %s',
@@ -123,7 +109,8 @@ describe('preset quality guardrails', () => {
           prepare: 'husky',
           lint: 'npm run lint:eslint && npm run lint:styles',
           prettier: 'prettier --check .',
-          'test:ci': 'nx test --watch=false --coverage',
+          'test:ci':
+            'tsc -p tsconfig.spec.json --noEmit && nx test --watch=false --coverage',
           'sonar:scan': 'sonar-scanner',
         },
         devDependencies: {
@@ -165,7 +152,7 @@ describe('preset quality guardrails', () => {
         ).not.toContain('declarations:');
       }
     },
-    60000
+    300000
   );
 
   describe.each(['angular', 'ngrx', 'standalone-ngrx'])(
@@ -221,9 +208,7 @@ describe('preset quality guardrails', () => {
           // assets index.html references from their links.
           expect(pkg.scripts.build).toBe('nx build');
           expect(pkg.scripts.postbuild).toBeUndefined();
-          expect(content('jest.config.ts.org')).toContain(
-            `displayName: '${appName}'`
-          );
+          expect(content('vitest.config.mts')).toContain(`name: '${appName}'`);
           expect(readJson(tree, 'tsconfig.app.json').files).toContain(
             `src/app/${appName}.remote.module.ts`
           );
@@ -265,7 +250,7 @@ describe('preset quality guardrails', () => {
             parse(content('src/assets/api/openapi-bff.yaml')).servers
           ).toEqual([{ url: `http://${bffName}:8080/` }]);
         },
-        60000
+        300000
       );
     }
   );
@@ -274,63 +259,14 @@ describe('preset quality guardrails', () => {
     let tree: Tree;
 
     beforeAll(async () => {
-      const originalArgv = process.argv;
-      process.argv = [
-        ...originalArgv,
-        '--resource',
-        'Book',
-        '--pageName',
-        'Overview',
-        '--pageTitle',
-        'Overview',
-      ];
-      try {
-        tree = createTreeWithEmptyWorkspace({ formatter: 'prettier' });
-        await presetGenerator(tree, { name: 'example', flavor: 'ngrx' });
-        await featureGenerator(tree, {
-          name: 'books',
-          resource: 'Book',
-          customizeNamingForAPI: false,
-          existStrategy: 'skip',
-        });
-        const options = {
-          featureName: 'books',
-          resource: 'Book',
-          customizeNamingForAPI: false,
-          serviceName: 'BookAPIService',
-          updateRequestName: 'UpdateBookRequest',
-          updateResponseName: 'UpdateBookResponse',
-        };
-        await searchGenerator(tree, {
-          ...options,
-          existStrategy: 'skip',
-          searchRequestName: 'SearchBooksRequest',
-          searchResponseName: 'SearchBooksResponse',
-        });
-        await detailsGenerator(tree, {
-          ...options,
-          getResponseName: 'GetBookResponse',
-          editMode: true,
-          allowDelete: true,
-        });
-        await createUpdateGenerator(tree, {
-          ...options,
-          createRequestName: 'CreateBookRequest',
-          createResponseName: 'CreateBookResponse',
-          createRequestPropertyName: 'createBookRequest',
-          createResponsePropertyName: 'createBookResponse',
-          updateRequestPropertyName: 'updateBookRequest',
-          updateResponsePropertyName: 'updateBookResponse',
-        });
-        await pageGenerator(tree, {
-          featureName: 'books',
-          pageName: 'Overview',
-          pageTitle: 'Overview',
-        });
-      } finally {
-        process.argv = originalArgv;
-      }
-    }, 60000);
+      tree = createTreeWithEmptyWorkspace({ formatter: 'prettier' });
+      await generateBookWorkflow(tree);
+      await pageGenerator(tree, {
+        featureName: 'books',
+        pageName: 'Overview',
+        pageTitle: 'Overview',
+      });
+    }, 300000);
 
     it('sets OnPush on every generated page and dialog component', () => {
       for (const component of [

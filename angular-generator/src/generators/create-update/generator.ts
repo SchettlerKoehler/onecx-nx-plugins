@@ -1,19 +1,24 @@
 import {
-  formatFiles,
   generateFiles,
   GeneratorCallback,
-  installPackagesTask,
   joinPathFragments,
   names,
-  readJson,
   Tree,
 } from '@nx/devkit';
-import { execSync } from 'child_process';
 import * as ora from 'ora';
 
+import { skipWhenApplied } from '../shared/already-generated';
 import { GeneratorProcessor } from '../shared/generator.utils';
+import { finishGeneration } from '../shared/finish-generation';
 import processParams, { GeneratorParameter } from '../shared/parameters.utils';
-import { CreateUpdateGeneratorSchema } from './schema';
+import {
+  assertFeatureExists,
+  assertNgRxProject,
+  assertSearchPage,
+  isStandaloneApp,
+} from '../shared/preconditions';
+import { detectMockApi } from '../shared/test-runner';
+import type { CreateUpdateGeneratorSchema } from './schema';
 import { FeatureModuleStep } from './steps/feature-module.step';
 import { GeneralOpenAPIStep } from './steps/general-openapi.step';
 import { GeneralTranslationsStep } from './steps/general-translations.step';
@@ -23,7 +28,6 @@ import { SearchEffectsStep } from './steps/search-effects.step';
 import { SearchEffectsSpecStep } from './steps/search-effects.spec.step';
 import { SearchHTMLStep } from './steps/search-html.step';
 import { SearchTestsStep } from './steps/search-tests.step';
-import { ValidateFeatureModuleStep } from '../shared/steps/validate-feature-module.step';
 
 const PARAMETERS: GeneratorParameter<CreateUpdateGeneratorSchema>[] = [
   {
@@ -94,13 +98,8 @@ const PARAMETERS: GeneratorParameter<CreateUpdateGeneratorSchema>[] = [
     key: 'serviceName',
     type: 'text',
     required: 'never',
-    default: (values) => GeneratorProcessor.getServiceName(`${names(values.resource).className}`),
-  },
-  {
-    key: 'standalone',
-    type: 'boolean',
-    required: 'never',
-    default: false,
+    default: (values) =>
+      GeneratorProcessor.getServiceName(`${names(values.resource).className}`),
   },
 ];
 
@@ -108,35 +107,20 @@ export async function createUpdateGenerator(
   tree: Tree,
   options: CreateUpdateGeneratorSchema
 ): Promise<GeneratorCallback> {
+  options.standalone ??= isStandaloneApp(tree);
   const parameters = await processParams<CreateUpdateGeneratorSchema>(
     PARAMETERS,
     options
   );
   Object.assign(options, parameters);
 
+  assertNgRxProject(tree);
+  options.resource = names(options.resource).className;
+  assertFeatureExists(tree, options.featureName);
+  assertSearchPage(tree, options);
+
   const spinner = ora(`Adding create/update to ${options.featureName}`).start();
   const directory = '.';
-
-  const isNgRx = !!Object.keys(
-    readJson(tree, 'package.json').dependencies
-  ).find((k) => k.includes('@ngrx/'));
-  if (!isNgRx) {
-    spinner.fail('Currently only NgRx projects are supported.');
-    throw new Error('Currently only NgRx projects are supported.');
-  }
-
-  const validator = await GeneratorProcessor.runBatch(
-    tree,
-    options,
-    [new ValidateFeatureModuleStep()],
-    spinner,
-    true
-  );
-  if (validator.hasStoppedExecution()) {
-    return () => {
-      // Intentionally left blank
-    };
-  }
 
   generateFiles(
     tree,
@@ -144,6 +128,7 @@ export async function createUpdateGenerator(
     `${directory}/`,
     {
       ...options,
+      mockApi: detectMockApi(tree),
       featureFileName: names(options.featureName).fileName,
       featurePropertyName: names(options.featureName).propertyName,
       featureClassName: names(options.featureName).className,
@@ -162,46 +147,22 @@ export async function createUpdateGenerator(
   generatorProcessor.addStep(new GeneralTranslationsStep());
   generatorProcessor.addStep(new GeneralOpenAPIStep());
 
-  const featureFileName = names(options.featureName).fileName;
-  const resourceFileName = names(options.resource).fileName;
+  generatorProcessor.addStep(skipWhenApplied(new SearchActionsStep()));
+  generatorProcessor.addStep(skipWhenApplied(new SearchEffectsStep()));
+  generatorProcessor.addStep(new SearchEffectsSpecStep());
+  generatorProcessor.addStep(skipWhenApplied(new SearchComponentStep()));
+  generatorProcessor.addStep(skipWhenApplied(new SearchHTMLStep()));
+  generatorProcessor.addStep(new SearchTestsStep());
+  await generatorProcessor.run(tree, options, spinner);
 
-  const htmlDetailsFilePath = `src/app/${featureFileName}/pages/${resourceFileName}-search/dialogs/${resourceFileName}-create-update/${resourceFileName}-create-update.component.html`;
-  if (tree.exists(htmlDetailsFilePath)) {
-    generatorProcessor.addStep(new SearchActionsStep());
-    generatorProcessor.addStep(new SearchEffectsStep());
-    generatorProcessor.addStep(new SearchEffectsSpecStep());
-    generatorProcessor.addStep(new SearchComponentStep());
-    generatorProcessor.addStep(new SearchHTMLStep());
-    generatorProcessor.addStep(new SearchTestsStep());
-  }
-  generatorProcessor.run(tree, options, spinner);
-
-  await formatFiles(tree);
+  const task = await finishGeneration(tree, {
+    label: 'generate create/update',
+    install: true,
+    apigen: true,
+  });
 
   spinner.succeed();
-
-  return () => {
-    installPackagesTask(tree);
-    let cmd = '';
-    function log(command: string) {
-      console.log('');
-      console.log('generate create/update ==> ' + command);
-    }
-    cmd = 'npm run apigen ';
-    log(cmd);
-    execSync(cmd, { cwd: tree.root, stdio: 'inherit' });
-    const files = tree
-      .listChanges()
-      .map((c) => c.path)
-      .filter((p) => p.endsWith('.ts'))
-      .join(' ');
-    cmd = 'npx --yes organize-imports-cli ';
-    log(cmd);
-    execSync(cmd + files, { cwd: tree.root, stdio: 'inherit' });
-    cmd = 'npx prettier --write ';
-    log(cmd);
-    execSync(cmd + files, { cwd: tree.root, stdio: 'inherit' });
-  };
+  return task;
 }
 
 export default createUpdateGenerator;

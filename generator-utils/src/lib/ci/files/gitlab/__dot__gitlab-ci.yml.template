@@ -1,0 +1,191 @@
+# Lints, tests, builds and publishes the application.
+# See "Continuous integration" in README.md.
+workflow:
+  rules:<% if (mutationTesting) { %>
+    # A scheduled pipeline only runs the mutation tests. It must not publish.
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+      variables:
+        PUBLISH: 'false'<% } %>
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_TAG =~ /^v?[0-9]+\.[0-9]+\.[0-9]+$/
+      variables:
+        PUBLISH: 'true'
+    - if: $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS
+      when: never
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      variables:
+        PUBLISH: 'true'
+    - if: $CI_COMMIT_BRANCH
+
+stages:
+  - verify
+  - build
+  - package
+  - release
+
+variables:
+  HUSKY: '0'
+  NX_DAEMON: 'false'
+  PUBLISH: 'false'
+
+.node:
+  image: node:24.24.0-bookworm-slim
+  cache:
+    key:
+      files:
+        - package-lock.json
+    paths:
+      - .npm/
+  before_script:
+    - npm ci --cache .npm --prefer-offline --no-audit --no-fund
+
+<% if (mutationTesting) { %># For the jobs that a scheduled pipeline must not run.
+.not-scheduled:
+  rules:
+    - if: $CI_PIPELINE_SOURCE != "schedule"
+
+<% } %># IMAGE_TAG: the release version on a tag, else the commit.
+# CHART_VERSION: the release version on a tag, else a pre-release version.
+.version:
+  script:
+    - export IMAGE_TAG="${CI_COMMIT_TAG#v}"
+    - export CHART_VERSION="${IMAGE_TAG:-0.0.0-rc.$CI_PIPELINE_IID}"
+    - export IMAGE_TAG="${IMAGE_TAG:-$CI_COMMIT_SHORT_SHA}"
+
+lint:<% if (mutationTesting) { %>
+  rules: !reference [.not-scheduled, rules]<% } %>
+  extends: .node
+  stage: verify
+  script:
+    - npm run lint
+
+test:<% if (mutationTesting) { %>
+  rules: !reference [.not-scheduled, rules]<% } %>
+  extends: .node
+  stage: verify
+  script:
+    - npm run test:ci
+  coverage: '/All files[^|]*\|\s*([\d.]+)/'
+  artifacts:
+    when: always
+    paths:
+      - reports/
+    reports:
+      junit: reports/junit.xml
+      coverage_report:
+        coverage_format: cobertura
+        path: reports/coverage/cobertura-coverage.xml
+
+# Reports vulnerable production dependencies without failing the pipeline.
+audit:<% if (mutationTesting) { %>
+  rules: !reference [.not-scheduled, rules]<% } %>
+  extends: .node
+  stage: verify
+  before_script: []
+  script:
+    - npm audit --omit=dev --audit-level=high
+  allow_failure: true
+
+build:<% if (mutationTesting) { %>
+  rules: !reference [.not-scheduled, rules]<% } %>
+  extends: .node
+  stage: build
+  needs:
+    - lint
+    - test
+  script:
+    - npm run build
+  artifacts:
+    paths:
+      - dist/
+
+docker:<% if (mutationTesting) { %>
+  rules: !reference [.not-scheduled, rules]<% } %>
+  stage: package
+  image: docker:28.5.2-cli
+  services:
+    - docker:28.5.2-dind
+  variables:
+    DOCKER_TLS_CERTDIR: '/certs'
+  needs:
+    - build
+  script:
+    - !reference [.version, script]
+    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+    - docker build --tag "$CI_REGISTRY_IMAGE:$IMAGE_TAG" .
+    - if [ "$PUBLISH" = "true" ]; then docker push "$CI_REGISTRY_IMAGE:$IMAGE_TAG"; fi
+
+helm:<% if (mutationTesting) { %>
+  rules: !reference [.not-scheduled, rules]<% } %>
+  stage: package
+  image:
+    name: alpine/helm:3.21.4
+    entrypoint: ['']
+  needs:
+    - docker
+  before_script:
+    - apk add --no-cache yq-go
+  script:
+    - !reference [.version, script]
+    - export IMAGE_REPOSITORY="${CI_REGISTRY_IMAGE#"$CI_REGISTRY"/}"
+    - yq -i '.app.image.registry = strenv(CI_REGISTRY) | .app.image.repository = strenv(IMAGE_REPOSITORY) | .app.image.tag = strenv(IMAGE_TAG)' helm/values.yaml
+    - helm dependency update helm
+    - helm lint helm
+    - helm package helm --version "$CHART_VERSION" --app-version "$IMAGE_TAG"
+    - |
+      if [ "$PUBLISH" = "true" ]; then
+        echo "$CI_REGISTRY_PASSWORD" | helm registry login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+        helm push ./*.tgz "oci://$CI_REGISTRY_IMAGE/charts"
+      fi
+  artifacts:
+    paths:
+      - '*.tgz'
+
+release:
+  stage: release
+  image: registry.gitlab.com/gitlab-org/cli:v1.141.0
+  needs:
+    - helm
+  rules:
+    - if: $CI_COMMIT_TAG<% if (mutationTesting) { %> && $CI_PIPELINE_SOURCE != "schedule"<% } %>
+  script:
+    - echo "Release $CI_COMMIT_TAG"
+  release:
+    tag_name: $CI_COMMIT_TAG
+    description: 'Release $CI_COMMIT_TAG'
+<% if (mutationTesting) { %>
+# Stryker changes the sources in small ways and expects a test to fail for each
+# change. The jobs need git, which the slim image does not have.
+.mutation:
+  extends: .node
+  stage: verify
+  image: node:24.24.0-bookworm
+  artifacts:
+    when: always
+    paths:
+      - reports/mutation/
+      - reports/mutation-first-run/
+
+# Fails on a change that no test notices, on the lines the merge request changes.
+mutation-check:
+  extends: .mutation
+  timeout: 2h
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+  variables:
+    # the whole history, to compare with the merge base
+    GIT_DEPTH: '0'
+  script:
+    # the target of a merged results pipeline, else the merge base
+    - node tools/mutation.cjs gate "${CI_MERGE_REQUEST_TARGET_BRANCH_SHA:-$CI_MERGE_REQUEST_DIFF_BASE_SHA}"
+
+# Mutates every source and only reports. Needs a pipeline schedule.
+mutation-scheduled:
+  extends: .mutation
+  timeout: 6h
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+  script:
+    - npm run test:mutation
+    - node tools/mutation.cjs summary
+<% } %>

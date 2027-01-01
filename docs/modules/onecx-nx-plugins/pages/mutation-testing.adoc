@@ -1,0 +1,75 @@
+ifdef::env-site[]
+include::partial$_attributes.adoc[]
+endif::[]
+:idprefix:
+:idseparator: -
+
+= Mutation Testing
+
+New applications of all flavors (`angular`, `ngrx`, `standalone-ngrx` and `react`) are set up for mutation testing with https://stryker-mutator.io[Stryker].
+Stryker changes the sources in small ways ("mutants") and runs the tests against each change.
+A mutant that no test notices points at a missing or weak assertion, also when the coverage is 100%.
+
+Only the app generators set this up, with every value of `ci`.
+The feature and page generators do not change an existing application's setup.
+
+== Commands
+
+[cols="1,2",options="header"]
+|===
+|Command |What it does
+|`npm run test:mutation` |Mutates every source and only reports.
+|`npm run test:mutation -- --mutate src/path/file.ts` |Mutates the listed files.
+|`node tools/mutation.cjs gate origin/main` |Checks the committed changes since `origin/main` and fails on undetected mutants.
+|===
+
+The HTML and JSON reports are written to `reports/mutation`.
+
+== The gate
+
+The gate mutates the sources that changed, and the sources whose tests changed (matched by file name).
+It fails if:
+
+* no test notices a mutant on a line that was added or changed,
+* changed tests no longer notice a mutant that the tests of the merge base noticed,
+* a `// Stryker disable` comment or a setting hides a mutant.
+
+Mutants on other lines are listed and do not fail it, so existing gaps do not block a change.
+
+== Survivors in generated code
+
+When you add a feature or page with a generator, all its lines are new, so the gate judges all of them.
+
+In a React application, the generated code and its tests pass the gate: no mutant of the generated sources survives, and none is accepted in `tools/mutation-accepted.json`.
+The workflow `mutation-apps.yml` of this repository generates applications with all variants of the generators and runs the gate on them.
+
+In an Angular application, the code that the generators write still has gaps: mutants that no test notices, although its coverage is 100%.
+On a fresh Angular application with generated pages, about 25% of the mutants survived (74 of the first 293; the run was not finished).
+There, the first pull request with a generated feature fails the gate until you add the missing assertions.
+
+== In CI
+
+See xref:./continuous-integration.adoc[Continuous Integration] for the jobs of `ci=github` and `ci=gitlab`.
+No secrets are needed.
+With `ci=none` the script and the tools are there to run locally.
+
+A run takes much longer than the tests.
+The job of the pull request check has a time limit of two hours, the nightly or scheduled run of about six hours.
+Split a change that needs longer.
+
+== What is mutated
+
+`tools/mutation-scope.cjs` lists it:
+
+[cols="1,3",options="header"]
+|===
+|Application |Mutated
+|Angular |Every `.ts` file under `src`, except specs, test support (harnesses, `*.test-*.ts`, `*-test-*.ts`, `src/app/testing`, `src/test-setup.ts`), type declarations, the generated API client, `src/main.ts`, `src/bootstrap.ts` and `src/environments/environment.prod.ts`. Templates are not mutated.
+|React |Every `.ts` and `.tsx` file under `src`, except tests, type declarations, the generated API client, `src/main.tsx`, `src/bootstrap.ts` and `src/setupTests.ts`.
+|===
+
+`src/mutation-anchor.ts` and its test must stay.
+The gate needs one tested source that it can always mutate, else Stryker has no coverage data for changes that no test loads.
+
+A mutant that no test can notice is usually redundant code: simplify it first.
+If that is not possible, a person can accept it in `tools/mutation-accepted.json`; the output of a failed gate shows the values of an entry.

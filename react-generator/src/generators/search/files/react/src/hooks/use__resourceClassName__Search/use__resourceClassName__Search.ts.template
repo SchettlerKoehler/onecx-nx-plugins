@@ -1,7 +1,8 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useState } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 
-import { <%= serviceName %> } from '../../api/api';
+import { apiBasePath, apiClient } from '../../api/client';
+import { <%= serviceName %> } from '../../api/generated';
 import {
   type <%= resourceClassName %>SearchCriteria,
   type <%= resourceClassName %>SearchRow,
@@ -14,9 +15,10 @@ export const <%= resourcePropertyName %>SearchKeys = {
     [...<%= resourcePropertyName %>SearchKeys.all, 'search', criteria] as const,
 };
 
+const <%= resourcePropertyName %>Service = new <%= serviceName %>(undefined, apiBasePath, apiClient);
+
 // Colocated query function.
 const fetch<%= resourceClassName %>SearchResults = async (
-  <%= resourcePropertyName %>Service: <%= serviceName %>,
   criteria: <%= resourceClassName %>SearchCriteria
 ): Promise<<%= resourceClassName %>SearchRow[]> => {
   // ACTION S2: map the criteria to the generated search request
@@ -25,7 +27,7 @@ const fetch<%= resourceClassName %>SearchResults = async (
     pageNumber: 0,
     pageSize: 100,
   } as any);
-  return ((response.data as any).stream ?? []) as <%= resourceClassName %>SearchRow[];
+  return (response.data.stream ?? []) as <%= resourceClassName %>SearchRow[];
 };
 
 export interface <%= resourceClassName %>SearchViewModel {
@@ -36,14 +38,13 @@ export interface <%= resourceClassName %>SearchViewModel {
   error: Error | null;
   isEmpty: boolean;
   search: (criteria: <%= resourceClassName %>SearchCriteria) => void;
-  refetch: () => void;
 }
 
-export const use<%= resourceClassName %>Search = (): <%= resourceClassName %>SearchViewModel => {
-  const <%= resourcePropertyName %>Service = useMemo(() => new <%= serviceName %>(), []);
-  const [criteria, setCriteria] = useState<<%= resourceClassName %>SearchCriteria | null>(
-    null
-  );
+/** Searches for `initialCriteria` right away. Without them it waits for `search`. */
+export const use<%= resourceClassName %>Search = (
+  initialCriteria: <%= resourceClassName %>SearchCriteria | null = null
+): <%= resourceClassName %>SearchViewModel => {
+  const [criteria, search] = useState(initialCriteria);
 
   const query = useQuery({
     queryKey: criteria
@@ -52,12 +53,8 @@ export const use<%= resourceClassName %>Search = (): <%= resourceClassName %>Sea
     enabled: criteria !== null,
     placeholderData: keepPreviousData,
     staleTime: 30_000,
-    queryFn: () => fetch<%= resourceClassName %>SearchResults(<%= resourcePropertyName %>Service, criteria!),
+    queryFn: () => fetch<%= resourceClassName %>SearchResults(criteria!),
   });
-
-  const search = useCallback((next: <%= resourceClassName %>SearchCriteria) => {
-    setCriteria(next);
-  }, []);
 
   const results = query.data ?? [];
 
@@ -66,11 +63,8 @@ export const use<%= resourceClassName %>Search = (): <%= resourceClassName %>Sea
     isLoading: query.isLoading,
     isFetching: query.isFetching,
     isError: query.isError,
-    error: (query.error as Error) ?? null,
+    error: query.error,
     isEmpty: query.isSuccess && results.length === 0,
     search,
-    refetch: () => {
-      void query.refetch();
-    },
   };
 };

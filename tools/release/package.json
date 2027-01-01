@@ -2,8 +2,7 @@
   "name": "@onecx/release",
   "version": "0.0.1",
   "dependencies": {
-    "tslib": "^2.3.0",
-    "nx-release": "^3.4.0"
+    "tslib": "^2.3.0"
   },
   "type": "commonjs",
   "main": "./src/index.js",

@@ -19,6 +19,16 @@
       },
       "x-prompt": "What flavor would you like to use?"
     },
+    "ci": {
+      "type": "string",
+      "description": "CI pipeline to generate for the new repository",
+      "enum": ["none", "github", "gitlab"],
+      "default": "none"
+    },
+    "specContent": {
+      "type": "string",
+      "description": "Spec file of create-workspace --spec, base64url encoded."
+    },
     "name": {
       "type": "string",
       "description": "",

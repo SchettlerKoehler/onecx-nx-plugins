@@ -1,110 +1,92 @@
 import { type ReactNode } from 'react';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { use<%= resourceClassName %>Search } from './use<%= resourceClassName %>Search';
-import { <%= serviceName %> } from '../../api/api';
 
-jest.mock('../../api/api', () => {
-  const mockInstance = {
-    search<%= resource %>Items: jest.fn(),
-  };
-  class Mock<%= serviceName %> {
-    constructor() {
-      return mockInstance as any;
-    }
-  }
-  return {
-    <%= serviceName %>: Mock<%= serviceName %>,
-  };
-});
+const request = vi.hoisted(() => vi.fn());
 
-const createWrapper = () => {
+vi.mock('@onecx/react-auth', () => ({
+  axiosFactory: () => ({ request, defaults: {} }),
+}));
+
+const renderSearch = (initialCriteria?: { changeMe: string }) => {
   const queryClient = new QueryClient({
-    defaultOptions: {
-      queries: { retry: false },
-    },
+    defaultOptions: { queries: { retry: false } },
   });
-  return ({ children }: { children: ReactNode }) => (
-    <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-  );
+  return renderHook(() => use<%= resourceClassName %>Search(initialCriteria), {
+    wrapper: ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    ),
+  });
+};
+
+const searchFor = (changeMe: string) => {
+  const hook = renderSearch();
+  act(() => hook.result.current.search({ changeMe }));
+  return hook;
 };
 
 describe('use<%= resourceClassName %>Search', () => {
-  let mockService: any;
-
   beforeEach(() => {
-    jest.clearAllMocks();
-    mockService = new <%= serviceName %>();
+    request.mockReset();
+    request.mockResolvedValue({
+      data: { stream: [{ id: 'test-id', modificationCount: 0 }] },
+    });
   });
 
-  it('does not fetch until a search is triggered', () => {
-    const { result } = renderHook(() => use<%= resourceClassName %>Search(), {
-      wrapper: createWrapper(),
-    });
+  it('given no search, when rendered, then nothing is requested', async () => {
+    const { result } = renderSearch();
+    // a request would be sent after the pending tasks
+    await act(() => new Promise((resolve) => setTimeout(resolve)));
 
     expect(result.current.results).toEqual([]);
-    expect(mockService.search<%= resource %>Items).not.toHaveBeenCalled();
+    expect(request).not.toHaveBeenCalled();
   });
 
-  it('loads results on search', async () => {
-    mockService.search<%= resource %>Items.mockResolvedValue({
-      data: {
-        stream: [{ id: 'test-id', modificationCount: 0 }],
-      },
-    });
+  it('given results, when searching, then it holds them', async () => {
+    const { result } = searchFor('');
 
-    const { result } = renderHook(() => use<%= resourceClassName %>Search(), {
-      wrapper: createWrapper(),
-    });
-
-    act(() => {
-      result.current.search({ changeMe: '' } as any);
-    });
-
-    await waitFor(() => {
-      expect(result.current.results).toHaveLength(1);
-      expect(result.current.isFetching).toBe(false);
-    });
+    await waitFor(() => expect(result.current.results).toHaveLength(1));
+    expect(result.current.isEmpty).toBe(false);
   });
 
-  it('reports an empty result set', async () => {
-    mockService.search<%= resource %>Items.mockResolvedValue({
-      data: {
-        stream: [],
-      },
-    });
+  it('given no results, when searching, then it reports an empty result', async () => {
+    request.mockResolvedValue({ data: { stream: [] } });
 
-    const { result } = renderHook(() => use<%= resourceClassName %>Search(), {
-      wrapper: createWrapper(),
-    });
+    const { result } = searchFor('');
 
-    act(() => {
-      result.current.search({ changeMe: '' } as any);
-    });
-
-    await waitFor(() => {
-      expect(result.current.isEmpty).toBe(true);
-      expect(result.current.results).toEqual([]);
-    });
+    await waitFor(() => expect(result.current.isEmpty).toBe(true));
   });
 
-  it('handles search errors', async () => {
-    mockService.search<%= resource %>Items.mockRejectedValue(
-      new Error('Failed to load')
-    );
+  it('given a response without a list, when searching, then it reports an empty result', async () => {
+    request.mockResolvedValue({ data: {} });
 
-    const { result } = renderHook(() => use<%= resourceClassName %>Search(), {
-      wrapper: createWrapper(),
-    });
+    const { result } = searchFor('');
 
-    act(() => {
-      result.current.search({ changeMe: '' } as any);
-    });
+    await waitFor(() => expect(result.current.isEmpty).toBe(true));
+  });
 
-    await waitFor(() => {
-      expect(result.current.isError).toBe(true);
-      expect(result.current.error?.message).toBe('Failed to load');
-    });
+  it('given a failing request, when searching, then it reports the error', async () => {
+    request.mockRejectedValue(new Error('Failed to load'));
+
+    const { result } = searchFor('');
+
+    await waitFor(() => expect(result.current.error?.message).toBe('Failed to load'));
+  });
+
+  it('given initial criteria, when rendered, then it searches for them', async () => {
+    const { result } = renderSearch({ changeMe: '' });
+
+    await waitFor(() => expect(result.current.results).toHaveLength(1));
+  });
+
+  it('given a pending request, when searching, then the result is not yet empty', () => {
+    request.mockReturnValue(new Promise(() => undefined));
+
+    const { result } = searchFor('');
+
+    expect(result.current.isEmpty).toBe(false);
   });
 });

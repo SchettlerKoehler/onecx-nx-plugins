@@ -10,7 +10,7 @@ endif::[]
 
 [NOTE]
 ====
-This section covers the React implementation. For Angular, see xref:../../generator/details/detail-tests.adoc[Configure Detail Tests (Angular)].
+This section covers the React implementation. For Angular, see xref:../../angular/details/detail-tests.adoc[Configure Detail Tests (Angular)].
 ====
 
 [#action-d11]

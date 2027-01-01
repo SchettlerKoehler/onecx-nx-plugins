@@ -64,73 +64,86 @@ const mfConfig: ModuleFederationOptions = {
     },
   },
 };
-export default defineConfig(({ mode }) => {
-  const isTest = mode === 'test'
-  return {
-    root: __dirname,
-    base: mode === "production" ? "/mfe/onecx-<%= fileName %>/" : "/",
-    plugins: [
-      viteStaticCopy({
-        targets: [
-          {
-            src: path.resolve(__dirname, "./src/assets/env.json"),
-            dest: "assets",
-          },
-          {
-            src: path.resolve(__dirname, "./src/styles.css"),
-            dest: ".",
-            rename: {
-              stripBase: true
-            }
-          },
-        ],
-      }),
-     ...(isTest ? [] : [federation(mfConfig)]),
-      react(),<% if (styles === 'tailwind') { %>
-      tailwindcss(),<% } %>
+
+const createPlugins = (mode: string) => [
+  viteStaticCopy({
+    targets: [
+      {
+        src: path.resolve(__dirname, "./src/assets/env.json"),
+        dest: "assets",
+      },
+      {
+        src: path.resolve(__dirname, "./src/styles.css"),
+        dest: ".",
+        rename: {
+          stripBase: true
+        }
+      },
     ],
-    build: {
-      outDir: "dist/<%= applicationName %>",
-      rollupOptions: {
-        external: ['chart.js', 'chart.js/auto', 'quill']
-      }
+  }),
+  ...(mode === 'test' ? [] : [federation(mfConfig)]),
+  react(),<% if (styles === 'tailwind') { %>
+  tailwindcss(),<% } %>
+];
+
+const serverConfig = {
+  host: '0.0.0.0',
+  port: 4200,
+  hmr: process.env.ONECX_HMR === 'true',
+  headers: {
+    Allow: 'GET, POST, PUT, DELETE, PATCH, OPTIONS',
+    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Headers': '*',
+    'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, PATCH, OPTIONS'
+  },
+  proxy: {
+    "/bff": {
+      target: "http://<%= bffName %>:8080",
+      changeOrigin: true,
+      rewrite: (path: string) => path.replace(/^\/bff/, ""),
     },
-    server: {
-      hmr: false,
-      headers: {
-        'Access-Control-Allow-Origin': '*',
-        'Access-Control-Allow-Headers': '*',
-        'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, PATCH, OPTIONS'
-      },
-      proxy: {
-        "/bff": {
-          target: "http://<%= bffName %>:8080",
-          changeOrigin: true,
-          rewrite: (path) => path.replace(/^\/bff/, ""),
-        },
-      },
-    },
-    test: {
-      globals: true,
-      testTimeout: 10000,
-      environment: "jsdom",
-      setupFiles: "./src/setupTests.ts",
-      coverage: {
-        reporter: ["text", "html", "cobertura"],
-        all: true,
-        include: ["src/**/*.{ts,tsx}"],
-        exclude: [
-          "**/*.test.{ts,tsx}",
-          "src/main.tsx",
-          "src/vite-env.d.ts",
-          "src/**/custom-types.d.ts",
-          "src/**/global.d.ts",
-          "src/api/*",
-          "src/assets/*",
-          "src/environments/*",
-          "**/__mocks__/*",
-        ],
-      },
-    },
-  };
-});
+  },
+};
+
+const testConfig = {
+  watch: false,
+  globals: true,
+  testTimeout: 10000,
+  environment: "jsdom" as const,
+  setupFiles: "./src/setupTests.ts",<% if (ci === 'github') { %>
+  reporters: [
+    "default",
+    ["vitest-sonar-reporter", { outputFile: "reports/sonarqube_report.xml" }],
+  ],<% } %><% if (ci === 'gitlab') { %>
+  reporters: ["default", ["junit", { outputFile: "reports/junit.xml" }]],<% } %>
+  coverage: {
+    // the path that sonar-project.properties and the CI reports expect
+    reportsDirectory: "reports/coverage",
+    reporter: ["text", "html", "cobertura", "lcov"],
+    include: ["src/**/*.{ts,tsx}"],
+    // every entry needs a reason: all hand-written code is measured
+    exclude: [
+      // tests are not code under test
+      "**/*.{test,spec}.{ts,tsx}",
+      // type declarations have no runtime code
+      "src/**/*.d.ts",
+      // written by openapi-generator (npm run apigen)
+      "src/api/generated/**",
+    ],
+    thresholds: { statements: 100, branches: 100, functions: 100, lines: 100 },
+  },
+};
+
+export default defineConfig(({ mode }) => ({
+  root: __dirname,
+  base: mode === "production" ? "/mfe/onecx-<%= fileName %>/" : "/",
+  plugins: createPlugins(mode),
+  build: {
+    outDir: "dist/<%= applicationName %>",
+    rollupOptions: {
+      external: ['chart.js', 'chart.js/auto', 'quill']
+    }
+  },
+  server: serverConfig,
+  test: testConfig,
+}));

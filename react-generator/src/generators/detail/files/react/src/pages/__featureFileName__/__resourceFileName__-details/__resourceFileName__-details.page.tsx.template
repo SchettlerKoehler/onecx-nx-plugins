@@ -1,20 +1,23 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router';
 import { Message } from 'primereact/message';
 import { ProgressSpinner } from 'primereact/progressspinner';
 import { Toast } from 'primereact/toast';
 import { useRef } from 'react';
 import { useAppHref } from '@onecx/react-webcomponents';
-import { <%= serviceName %> } from '../../../api/api';
 
-import {
-  <%= resourceClassName %>DetailsViewModel,
-  use<%= resourceClassName %>Details,
-} from './<%= resourceFileName %>-details.hook';
-import type { <%= resourceClassName %>DetailsFormData } from './<%= resourceFileName %>-details.types';
+import { use<%= resourceClassName %>Details } from './<%= resourceFileName %>-details.hook';
+<%_ if(editMode){ _%>
+import type {
+  <%= resourceClassName %>Details,
+  <%= resourceClassName %>DetailsFormData,
+} from './<%= resourceFileName %>-details.types';
+<%_ } _%>
+<%_ if(editMode || allowDelete){ _%>
 import { use<%= resourceClassName %>DetailsStore } from './<%= resourceFileName %>-details.store';
 
 import <%= resourceClassName %>DetailsDialogs from '../../../components/<%= featureFileName %>/<%= featureFileName %>-detail/<%= resourceFileName %>-details-dialogs';
+<%_ } _%>
 import <%= resourceClassName %>DetailsForm from '../../../components/<%= featureFileName %>/<%= featureFileName %>-detail/<%= resourceFileName %>-details-form';
 import <%= resourceClassName %>DetailsHeader, {
   type <%= resourceClassName %>DetailsHeaderAction,
@@ -45,8 +48,6 @@ export const <%= resourceClassName %>DetailsPage = () => {
   } = use<%= resourceClassName %>DetailsStore();
   <%_ } _%>
 
-  const <%= resourcePropertyName %>Service = useMemo(() => new <%= serviceName %>(), []);
-
   const {
     details,
     loading,
@@ -60,13 +61,24 @@ export const <%= resourceClassName %>DetailsPage = () => {
     deleteDetails,
     <%_ } _%>
     fetchDetails,
-  } = use<%= resourceClassName %>Details(<%= resourcePropertyName %>Service);
+  } = use<%= resourceClassName %>Details();
 
   useEffect(() => {
     if (id) {
       fetchDetails(id);
     }
   }, [id, fetchDetails]);
+  <%_ if(editMode || allowDelete){ _%>
+
+  // the store outlives the page: edit mode and dialogs belong to one record
+  useEffect(
+    () => () =>
+      use<%= resourceClassName %>DetailsStore.setState(
+        use<%= resourceClassName %>DetailsStore.getInitialState()
+      ),
+    [id]
+  );
+  <%_ } _%>
 
   <%_ if(editMode){ _%>
   useEffect(() => {
@@ -78,6 +90,11 @@ export const <%= resourceClassName %>DetailsPage = () => {
       });
     }
   }, [details, editMode, resetFormData]);
+  <%_ } _%>
+
+  <%_ if(editMode || allowDelete){ _%>
+  const notify = (severity: 'success' | 'error', summary: string, detail: string) =>
+    toast.current?.show({ severity, summary, detail, life: 3000 });
   <%_ } _%>
 
   const handleBack = () => {
@@ -99,14 +116,6 @@ export const <%= resourceClassName %>DetailsPage = () => {
 
   const confirmCancel = () => {
     setEditMode(false);
-    setHasUnsavedChanges(false);
-    if (details) {
-      resetFormData({
-        id: details.id,
-        modificationCount: details.modificationCount,
-        // ACTION D4: Add additional form field initializations here
-      });
-    }
     setShowCancelConfirm(false);
   };
 
@@ -115,29 +124,15 @@ export const <%= resourceClassName %>DetailsPage = () => {
   };
 
   const handleSave = async () => {
-    if (details) {
-      const updatedDetails = {
-        ...details,
-        ...formData,
-      };
-      const success = await updateDetails(updatedDetails);
-      if (success) {
-        toast.current?.show({
-          severity: 'success',
-          summary: 'Success',
-          detail: '<%= resourceClassName %> updated successfully',
-          life: 3000,
-        });
-        setEditMode(false);
-        setHasUnsavedChanges(false);
-      } else {
-        toast.current?.show({
-          severity: 'error',
-          summary: 'Error',
-          detail: 'Failed to update <%= resourceClassName %>',
-          life: 3000,
-        });
-      }
+    const success = await updateDetails({
+      ...details,
+      ...formData,
+    } as <%= resourceClassName %>Details);
+    if (success) {
+      notify('success', 'Success', '<%= resourceClassName %> updated successfully');
+      setEditMode(false);
+    } else {
+      notify('error', 'Error', 'Failed to update <%= resourceClassName %>');
     }
   };
 
@@ -155,20 +150,9 @@ export const <%= resourceClassName %>DetailsPage = () => {
   const confirmDelete = async () => {
     const success = await deleteDetails();
     if (success) {
-      toast.current?.show({
-        severity: 'success',
-        summary: 'Success',
-        detail: '<%= resourceClassName %> deleted successfully',
-        life: 3000,
-      });
       navigate(`${href}/<%= featureFileName %>`);
     } else {
-      toast.current?.show({
-        severity: 'error',
-        summary: 'Error',
-        detail: 'Failed to delete <%= resourceClassName %>',
-        life: 3000,
-      });
+      notify('error', 'Error', 'Failed to delete <%= resourceClassName %>');
     }
     setShowDeleteConfirm(false);
   };
@@ -178,57 +162,51 @@ export const <%= resourceClassName %>DetailsPage = () => {
   };
   <%_ } _%>
 
-  const headerActions = useMemo<<%= resourceClassName %>DetailsHeaderAction[]>(() => {
-    const actions: <%= resourceClassName %>DetailsHeaderAction[] = [
-      {
-        labelKey: 'Back',
-        actionCallback: handleBack,
-      },
-      <%_ if(editMode){ _%>
-      {
-        labelKey: 'Edit',
-        icon: 'pi pi-pencil',
-        actionCallback: handleEdit,
-      },
-      {
-        labelKey: 'Cancel',
-        icon: 'pi pi-times',
-        disabled: isSubmitting,
-        actionCallback: handleCancel,
-      },
-      {
-        labelKey: 'Save',
-        icon: 'pi pi-save',
-        disabled: isSubmitting,
-        severity: 'success',
-        actionCallback: handleSave,
-      },
-      <%_ } _%>
-      <%_ if(allowDelete){ _%>
-      {
-        labelKey: 'Delete',
-        icon: 'pi pi-trash',
-        disabled: isDeleting,
-        actionCallback: handleDelete,
-      },
-      <%_ } _%>
-    ];
-    return actions;
-  }, [details, editMode, isSubmitting, <%_ if(allowDelete){ _%>isDeleting, <%_ } _%>handleBack, handleEdit, handleCancel, handleSave, handleDelete]);
-
-  const visibleActions = useMemo(() => {
-    return headerActions.filter((action) => {
-      <%_ if(editMode){ _%>
-      if (action.labelKey === 'Edit' && editMode) return false;
-      if (action.labelKey === 'Cancel' && !editMode) return false;
-      if (action.labelKey === 'Save' && !editMode) return false;
-      <%_ } _%>
-      <%_ if(allowDelete){ _%>
-      if (action.labelKey === 'Delete' && editMode) return false;
-      <%_ } _%>
-      return true;
-    });
-  }, [headerActions, editMode]);
+  const headerActions: <%= resourceClassName %>DetailsHeaderAction[] = [
+    {
+      labelKey: 'Back',
+      actionCallback: handleBack,
+    },
+    <%_ if(editMode){ _%>
+    ...(editMode
+      ? [
+          {
+            labelKey: 'Cancel',
+            icon: 'pi pi-times',
+            disabled: isSubmitting,
+            actionCallback: handleCancel,
+          },
+          {
+            labelKey: 'Save',
+            icon: 'pi pi-save',
+            disabled: isSubmitting,
+            actionCallback: handleSave,
+          },
+        ]
+      : [
+          {
+            labelKey: 'Edit',
+            icon: 'pi pi-pencil',
+            actionCallback: handleEdit,
+          },
+          <%_ if(allowDelete){ _%>
+          {
+            labelKey: 'Delete',
+            icon: 'pi pi-trash',
+            disabled: isDeleting,
+            actionCallback: handleDelete,
+          },
+          <%_ } _%>
+        ]),
+    <%_ } else if(allowDelete){ _%>
+    {
+      labelKey: 'Delete',
+      icon: 'pi pi-trash',
+      disabled: isDeleting,
+      actionCallback: handleDelete,
+    },
+    <%_ } _%>
+  ];
 
   if (loading) {
     return (
@@ -239,7 +217,8 @@ export const <%= resourceClassName %>DetailsPage = () => {
     );
   }
 
-  if (error) {
+  // a failed update or deletion keeps the loaded details on screen
+  if (error && !details) {
     return (
       <div className="p-2">
         <Message
@@ -269,34 +248,23 @@ export const <%= resourceClassName %>DetailsPage = () => {
       <<%= resourceClassName %>DetailsHeader
         title="<%= resourceClassName %> Details"
         subtitle="Display of <%= resourceClassName %> Details"
-        breadcrumbLabel="<%= featureClassName %>"
         breadcrumbCurrentLabel="Details"
         infoLabel="ID:"
         infoValue={details.id}
-        actions={visibleActions}
+        actions={headerActions}
         onBack={handleBack}
       />
 
       <<%= resourceClassName %>DetailsForm
-        details={{
-          id: details.id,
-          modificationCount: details.modificationCount,
-        }}
+        details={details}
         <%_ if(editMode){ _%>
         formData={formData}
         editMode={editMode}
         onChange={handleInputChange}
         <%_ } _%>
-        <%_ if(!editMode){ _%>
-        formData={{
-          id: details.id,
-          modificationCount: details.modificationCount,
-        }}
-        editMode={false}
-        onChange={() => {}}
-        <%_ } _%>
       />
 
+      <%_ if(editMode || allowDelete){ _%>
       <<%= resourceClassName %>DetailsDialogs
         <%_ if(editMode){ _%>
         showCancelConfirm={showCancelConfirm}
@@ -309,6 +277,7 @@ export const <%= resourceClassName %>DetailsPage = () => {
         onRejectDelete={rejectDelete}
         <%_ } _%>
       />
+      <%_ } _%>
     </section>
   );
 };

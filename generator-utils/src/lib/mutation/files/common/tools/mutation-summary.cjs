@@ -1,0 +1,60 @@
+// Prints a Markdown summary of a Stryker JSON report: the score and the mutants no test noticed.
+const { oneLine } = require('./mutation-accepted.cjs');
+
+const DETECTED = ['Killed', 'Timeout'];
+
+const describe = ({ file, location, mutatorName, status, statusReason = '' }) =>
+  `- ${status}: ${file}:${location.start.line} ${mutatorName}${
+    statusReason && ` (${oneLine(statusReason).slice(0, 200)})`
+  }`;
+
+const allMutants = (report) =>
+  Object.entries(report.files).flatMap(([file, { mutants }]) =>
+    mutants.map((mutant) => ({ ...mutant, file }))
+  );
+
+// Besides `Survived` and `NoCoverage`, a mutant with an error, such as `RuntimeError`, proves nothing about the tests.
+const isUndetected = ({ status }) =>
+  status !== 'Ignored' && !DETECTED.includes(status);
+// `--ignoreStatic` also lists the covering tests, of which there are none. A comment that hides a static mutant leaves
+// the list out. `statusReason` proves nothing: a comment can contain any text.
+const isStatic = (mutant) =>
+  mutant.status === 'Ignored' &&
+  mutant.static === true &&
+  mutant.coveredBy !== undefined;
+
+const staticNote = (ignored) =>
+  ignored > 0
+    ? [
+        `Static mutants on unchanged lines ignored: ${ignored}. The nightly run tests them.`,
+        '',
+      ]
+    : [];
+
+const markdown = (lines) =>
+  `${['## Mutation testing', '', ...lines].join('\n')}\n`;
+
+function mutationSummary(report) {
+  const mutants = allMutants(report);
+  const detected = mutants.filter(({ status }) =>
+    DETECTED.includes(status)
+  ).length;
+  const undetected = mutants.filter(isUndetected);
+  const valid = detected + undetected.length;
+  const notes = staticNote(mutants.filter(isStatic).length);
+  if (valid === 0) {
+    return markdown(['No mutants to test.', ...notes.slice(0, 1)]);
+  }
+  const score = `Score: **${((100 * detected) / valid).toFixed(
+    1
+  )} %** (${detected} of ${valid} mutants detected)`;
+  return markdown([score, '', ...notes, ...undetected.map(describe)]);
+}
+
+module.exports = {
+  mutationSummary,
+  allMutants,
+  describe,
+  isStatic,
+  isUndetected,
+};

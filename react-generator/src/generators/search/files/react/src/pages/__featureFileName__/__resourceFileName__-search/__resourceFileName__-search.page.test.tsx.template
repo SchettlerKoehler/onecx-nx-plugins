@@ -1,95 +1,220 @@
-import { type ReactElement } from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-
-jest.mock('react-i18next', () => ({
-  useTranslation: () => ({
-    t: (key: string) => key,
-  }),
-}));
-
-const renderWithClient = (ui: ReactElement) => {
-  const queryClient = new QueryClient({
-    defaultOptions: {
-      queries: { retry: false },
-    },
-  });
-  return render(
-    <QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>
-  );
-};
-
-const search<%= resource %>Items = jest.fn();
-
-jest.mock('../../../api/api', () => {
-  class Mock<%= serviceName %> {
-    constructor() {
-      return { search<%= resource %>Items } as any;
-    }
-  }
-  return {
-    <%= serviceName %>: Mock<%= serviceName %>,
-  };
-});
+import { MemoryRouter } from 'react-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { <%= resourceClassName %>SearchPage } from './<%= resourceFileName %>-search.page';
 
+const request = vi.hoisted(() => vi.fn());
+
+vi.mock('@onecx/react-auth', () => ({
+  axiosFactory: () => ({ request, defaults: {} }),
+}));
+vi.mock('react-i18next', () => ({
+  useTranslation: () => ({ t: (key: string) => key }),
+}));
+
+const renderPage = () => {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <MemoryRouter>
+        <<%= resourceClassName %>SearchPage />
+      </MemoryRouter>
+    </QueryClientProvider>
+  );
+};
+
+const criterion = () =>
+  screen.getByLabelText('<%= resourceConstantName %>_SEARCH.CRITERIA.CHANGE_ME.ARIA_LABEL');
+const typeCriterion = (value: string) =>
+  fireEvent.change(criterion(), { target: { value } });
+const search = () =>
+  fireEvent.click(
+    screen.getByRole('button', { name: '<%= resourceConstantName %>_SEARCH.CRITERIA.ACTIONS.SEARCH' })
+  );
+const choose = (name: string) => {
+  fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
+  fireEvent.click(screen.getByText(name));
+};
+
+const key = '<%= resourceConstantName %>_SEARCH';
+const icon = (name: string) => screen.getByText(name).closest('a')?.querySelector('.p-menuitem-icon');
+
 describe('<%= resourceClassName %>SearchPage', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
-    search<%= resource %>Items.mockResolvedValue({
-      data: {
-        stream: [{ id: 'T-1001', modificationCount: 0 }],
-      },
+    request.mockReset();
+    request.mockResolvedValue({
+      data: { stream: [{ id: 'T-1001', modificationCount: 0 }] },
     });
   });
 
-  it('renders page header', () => {
-    renderWithClient(<<%= resourceClassName %>SearchPage />);
+  it('given results, when the page opens, then it shows its header and them', async () => {
+    renderPage();
 
-    expect(screen.getByText('<%= resourceConstantName %>_SEARCH.HEADER')).toBeTruthy();
+    expect(await screen.findByText('T-1001')).toBeInTheDocument();
+    expect(screen.getByText('<%= resourceConstantName %>_SEARCH.HEADER')).toBeInTheDocument();
   });
 
-  it('loads results from the api on mount', async () => {
-    renderWithClient(<<%= resourceClassName %>SearchPage />);
+  it('given a criterion, when searching, then it is sent to the API', async () => {
+    renderPage();
+    await screen.findByText('T-1001');
+    typeCriterion('beta');
 
-    await waitFor(() => {
-      expect(search<%= resource %>Items).toHaveBeenCalled();
-      expect(screen.getByText('T-1001')).toBeTruthy();
-    });
-  });
+    search();
 
-  it('searches with the current criteria', async () => {
-    renderWithClient(<<%= resourceClassName %>SearchPage />);
-
-    await waitFor(() => {
-      expect(search<%= resource %>Items).toHaveBeenCalledTimes(1);
-    });
-
-    fireEvent.change(
-      screen.getByLabelText('<%= resourceConstantName %>_SEARCH.CRITERIA.CHANGE_ME.ARIA_LABEL'),
-      {
-        target: { value: 'beta' },
-      }
+    await waitFor(() =>
+      expect(request).toHaveBeenLastCalledWith(
+        expect.objectContaining({ data: expect.stringContaining('"changeMe":"beta"') })
+      )
     );
-    fireEvent.click(
-      screen.getByRole('button', {
-        name: '<%= resourceConstantName %>_SEARCH.CRITERIA.ACTIONS.SEARCH',
-      })
-    );
-
-    await waitFor(() => {
-      expect(search<%= resource %>Items).toHaveBeenCalledTimes(2);
-    });
   });
 
-  it('renders the header actions overflow menu trigger', () => {
-    renderWithClient(<<%= resourceClassName %>SearchPage />);
+  it('given a pending request, when the page opens, then it shows progress', () => {
+    request.mockReturnValue(new Promise(() => undefined));
+
+    renderPage();
+
+    expect(screen.getByRole('progressbar')).toBeInTheDocument();
+  });
+
+  it('given a failing request, when the page opens, then it shows the error', async () => {
+    request.mockRejectedValue(new Error('Not reachable'));
+
+    renderPage();
 
     expect(
-      screen.getByRole('button', {
-        name: 'More actions',
-      })
-    ).toBeTruthy();
+      await screen.findByText('<%= resourceConstantName %>_SEARCH.ERROR_MESSAGES.SEARCH_RESULTS_LOADING_FAILED')
+    ).toBeInTheDocument();
+  });
+
+  it('given shown results, when a new search is pending, then they stay next to the progress', async () => {
+    renderPage();
+    await screen.findByText('T-1001');
+    request.mockReturnValue(new Promise(() => undefined));
+    typeCriterion('beta');
+
+    search();
+
+    expect(await screen.findByRole('progressbar')).toBeInTheDocument();
+    expect(screen.getByText('T-1001')).toBeInTheDocument();
+  });
+
+  it('given a criterion, when resetting, then the field is emptied', async () => {
+    renderPage();
+    await screen.findByText('T-1001');
+    typeCriterion('beta');
+
+    fireEvent.click(
+      screen.getByRole('button', { name: '<%= resourceConstantName %>_SEARCH.CRITERIA.ACTIONS.RESET' })
+    );
+
+    expect(criterion()).toHaveValue('');
+  });
+
+  it('given the overflow menu, when exporting, then the user is told it is missing', async () => {
+    const alert = vi.spyOn(window, 'alert').mockImplementation(() => undefined);
+    renderPage();
+    await screen.findByText('T-1001');
+
+    choose('<%= resourceConstantName %>_SEARCH.HEADER_ACTIONS.EXPORT_ALL');
+
+    expect(alert).toHaveBeenCalledWith('Export all is not implemented yet.');
+    alert.mockRestore();
+  });
+
+  it('given a hidden chart, when it is shown, then the menu offers to hide it', async () => {
+    renderPage();
+    await screen.findByText('T-1001');
+    choose('<%= resourceConstantName %>_SEARCH.HEADER_ACTIONS.SHOW_CHART');
+
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
+
+    expect(
+      screen.getByText('<%= resourceConstantName %>_SEARCH.HEADER_ACTIONS.HIDE_CHART')
+    ).toBeInTheDocument();
+  });
+
+  it('given header actions, when the page opens, then they are in an overflow menu', async () => {
+    renderPage();
+
+    expect(await screen.findByRole('button', { name: 'More actions' })).toBeInTheDocument();
+  });
+
+  it('given results, when the page opens, then its header names the search and links home', async () => {
+    const { container } = renderPage();
+    await screen.findByText('T-1001');
+
+    expect(screen.getAllByLabelText(`${key}.ARIA_LABEL`)).toHaveLength(2);
+    expect(screen.getByText(`${key}.SUB_HEADER`)).toBeInTheDocument();
+    expect(screen.getByText(`${key}.BREADCRUMB`)).toBeInTheDocument();
+    expect(container.querySelector('a[href="/"] .pi-home')).toBeInTheDocument();
+  });
+
+  it('given the criteria, when the page opens, then the field is described', async () => {
+    renderPage();
+    await screen.findByText('T-1001');
+
+    expect(screen.getByText(`${key}.CRITERIA.CHANGE_ME.LABEL`)).toBeInTheDocument();
+    expect(screen.getByPlaceholderText(`${key}.CRITERIA.CHANGE_ME.PLACEHOLDER`)).toBeInTheDocument();
+  });
+
+  it('given results, when the page opens, then the table has sortable columns and its tools', async () => {
+    renderPage();
+    await screen.findByText('T-1001');
+
+    expect(screen.getByText(`${key}.RESULTS.ID`).closest('th')).toHaveClass('p-sortable-column');
+    expect(screen.getByLabelText(`${key}.RESULTS.NAME`)).toBeInTheDocument();
+    expect(screen.getByText(`${key}.RESULTS.COLUMN_GROUP`)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: `${key}.RESULTS.COLUMN_SETTINGS` })).toBeInTheDocument();
+    expect(screen.getByText('Default', { selector: 'span' })).toBeInTheDocument();
+  });
+
+  it('given no results, when the page opens, then it says so', async () => {
+    request.mockResolvedValue({ data: { stream: [] } });
+
+    renderPage();
+
+    expect(await screen.findByText(`${key}.EMPTY_RESULTS`)).toBeInTheDocument();
+  });
+
+  it('given the header actions, when the menu opens, then each has its icon', async () => {
+    renderPage();
+    await screen.findByText('T-1001');
+
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
+
+    expect(icon(`${key}.HEADER_ACTIONS.EXPORT_ALL`)).toHaveClass('pi-download');
+    expect(icon(`${key}.HEADER_ACTIONS.SHOW_CHART`)).toHaveClass('pi-eye');
+    expect(screen.getAllByRole('menuitem', { hidden: true }).map((item) => item.id)).toEqual([
+      'export-all',
+      'toggle-chart',
+    ]);
+  });
+
+  it('given shown results, when a new search is pending, then the progress is small', async () => {
+    renderPage();
+    await screen.findByText('T-1001');
+    request.mockReturnValue(new Promise(() => undefined));
+    typeCriterion('beta');
+
+    search();
+
+    expect(await screen.findByRole('progressbar')).toHaveStyle({ width: '2rem', height: '2rem' });
+  });
+
+  it('given searched results, when resetting, then the initial results are shown again', async () => {
+    renderPage();
+    await screen.findByText('T-1001');
+    request.mockResolvedValue({ data: { stream: [{ id: 'T-2002', modificationCount: 0 }] } });
+    typeCriterion('beta');
+    search();
+    await screen.findByText('T-2002');
+
+    fireEvent.click(screen.getByRole('button', { name: `${key}.CRITERIA.ACTIONS.RESET` }));
+
+    expect(await screen.findByText('T-1001')).toBeInTheDocument();
   });
 });

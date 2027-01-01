@@ -1,0 +1,40 @@
+type ElementHook = (context: unknown, tagName: string) => HTMLElement;
+const doc = document as unknown as Record<string, ElementHook | undefined>;
+const hookNames = [
+  'createOnecxElement',
+  'createElementFromSharedStylesHost',
+  'createElementFromPrimeNg',
+];
+
+// A new module registry makes the import run the file again.
+async function loadPolyfills() {
+  vi.resetModules();
+  await import('./polyfills');
+}
+
+describe('OneCX element hooks', () => {
+  beforeEach(() => hookNames.forEach((name) => delete doc[name]));
+
+  it.each(hookNames)(
+    'given no shell, when %s is called, then the element is created',
+    async (name) => {
+      await loadPolyfills();
+
+      const element = doc[name]?.({}, 'section');
+
+      expect(element?.tagName).toBe('SECTION');
+    }
+  );
+
+  it.each(hookNames)(
+    'given a shell provides %s, when the polyfills load, then the shell hook stays',
+    async (name) => {
+      const shellHook: ElementHook = () => document.createElement('aside');
+      doc[name] = shellHook;
+
+      await loadPolyfills();
+
+      expect(doc[name]).toBe(shellHook);
+    }
+  );
+});

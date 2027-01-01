@@ -1,0 +1,129 @@
+import { ofType } from '@ngrx/effects';
+import { OpenngIcons } from '@openng/optimus-ui/api';
+import { mockWindowEvents } from '../../../testing/window-message.mock';
+import { <%= resourcePropertyName %>DetailsActions } from './<%= resourceFileName %>-details.actions';
+<% if(editMode) { %>import { select<%= resourceClassName %>DetailsViewModel } from './<%= resourceFileName %>-details.selectors';
+<% } %>import { <% if(editMode) { %>baseDetailsViewModel, <% } %>setupDetailsComponent } from './<%= resourceFileName %>-details.component-test-setup';
+
+let context: Awaited<ReturnType<typeof setupDetailsComponent>>;
+let restoreWindowEvents: () => void;
+beforeAll(() => { restoreWindowEvents = mockWindowEvents(() => <%= mockApi %>.fn()); });
+afterAll(() => { restoreWindowEvents(); });
+beforeEach(async () => {
+  context = await setupDetailsComponent({
+    de: require('../../../../assets/i18n/de.json'),
+    en: require('../../../../assets/i18n/en.json'),
+  });
+});
+
+<% if(editMode) { %>
+it('given an editable page, when it renders, then it has four inline actions', async () => {
+  const pageHeader = await context.details.getHeader();
+  const inlineActions = await pageHeader.getInlineActionButtons();
+  expect(inlineActions.length).toBe(4);
+  const backAction = await pageHeader.getInlineActionButtonByLabel('Back');
+  expect(backAction).toBeTruthy();
+  const moreAction = await pageHeader.getInlineActionButtonByIcon(OpenngIcons.ELLIPSIS_V);
+  expect(moreAction).toBeTruthy();
+});
+<% }else{ %>
+it('given a read-only page, when it renders, then it has <%= allowDelete ? 'three' : 'two' %> inline actions', async () => {
+  const pageHeader = await context.details.getHeader();
+  const inlineActions = await pageHeader.getInlineActionButtons();
+  expect(inlineActions.length).toBe(<%= allowDelete ? 3 : 2 %>);
+  const backAction = await pageHeader.getInlineActionButtonByLabel('Back');
+  expect(backAction).toBeTruthy();
+  const moreAction = await pageHeader.getInlineActionButtonByIcon(OpenngIcons.ELLIPSIS_V);
+  expect(moreAction).toBeTruthy();
+});
+<% } %>
+
+it('given the details page, when back is clicked, then back navigation is requested', async () => {
+  const historyBack = <%= mockApi %>.spyOn(window.history, 'back');
+  try {
+    const doneFn = <%= mockApi %>.fn();
+    const pageHeader = await context.details.getHeader();
+    const backAction = await pageHeader.getInlineActionButtonByLabel('Back');
+    context.store.scannedActions$
+      .pipe(ofType(<%= resourcePropertyName %>DetailsActions.navigateBackButtonClicked))
+      .subscribe(() => { doneFn(); });
+    await backAction?.click();
+    expect(doneFn).toHaveBeenCalledTimes(1);
+  } finally {
+    historyBack.mockRestore();
+  }
+});
+
+<% if(editMode) { %>
+it('given view mode, when edit is clicked, then editing is requested', async () => {
+  const { store, details } = context;
+  <%= mockApi %>.spyOn(store, 'dispatch');
+  store.overrideSelector(select<%= resourceClassName%>DetailsViewModel, { ...baseDetailsViewModel, editMode: false });
+  store.refreshState();
+  const pageHeader = await details.getHeader();
+  const editAction = await pageHeader.getInlineActionButtonByLabel('Edit');
+  await editAction?.click();
+  expect(editAction).toBeTruthy();
+  expect(store.dispatch).toHaveBeenCalledTimes(1);
+  expect(store.dispatch).toHaveBeenCalledWith(<%= resourcePropertyName%>DetailsActions.editButtonClicked());
+});
+
+it('given edit mode, when cancel is clicked, then cancelling is requested', async () => {
+  const { store, details } = context;
+  <%= mockApi %>.spyOn(store, 'dispatch');
+  const pageHeader = await details.getHeader();
+  const cancelAction = await pageHeader.getInlineActionButtonByLabel('Cancel');
+  await cancelAction?.click();
+  expect(cancelAction).toBeTruthy();
+  expect(store.dispatch).toHaveBeenCalledTimes(1);
+  expect(store.dispatch).toHaveBeenCalledWith(<%= resourcePropertyName%>DetailsActions.cancelButtonClicked({ dirty: false }));
+});
+
+it('given edit mode, when save is clicked, then saving the form values is requested', async () => {
+  const { store, component, details } = context;
+  <%= mockApi %>.spyOn(store, 'dispatch');
+  component.formGroup.setValue({ id: '123' });
+  const pageHeader = await details.getHeader();
+  const saveAction = await pageHeader.getInlineActionButtonByLabel('Save');
+  await saveAction?.click();
+  expect(saveAction).toBeTruthy();
+  expect(store.dispatch).toHaveBeenCalledTimes(1);
+  expect(store.dispatch).toHaveBeenCalledWith(<%= resourcePropertyName%>DetailsActions.saveButtonClicked({ details: { id: '123' } }));
+});
+
+it('given details, when edit mode ends, then the form is pristine and disabled', async () => {
+  const { store, component, fixture } = context;
+  store.overrideSelector(select<%= resourceClassName%>DetailsViewModel, {
+    ...baseDetailsViewModel, editMode: false, details: { id: '123' },
+  });
+  store.refreshState();
+  fixture.detectChanges();
+  expect(component.formGroup.pristine).toBe(true);
+  expect(component.formGroup.disabled).toBe(true);
+  expect(component.formGroup.getRawValue()).toEqual({ id: '123' });
+});
+<% } %>
+
+it('given the details page, when the more button is clicked, then nothing is dispatched', async () => {
+  const { store, details } = context;
+  <%= mockApi %>.spyOn(store, 'dispatch');
+  const pageHeader = await details.getHeader();
+  const moreAction = await pageHeader.getInlineActionButtonByIcon(OpenngIcons.ELLIPSIS_V);
+  await moreAction?.click();
+  expect(moreAction).toBeTruthy();
+  expect(store.dispatch).not.toHaveBeenCalled();
+});
+<% if(allowDelete) { %>
+it('given the details page, when delete is clicked, then deletion is requested', async () => {
+  const { store, details } = context;
+  <%= mockApi %>.spyOn(store, 'dispatch');
+<%_ if(editMode) { _%>
+  store.overrideSelector(select<%= resourceClassName %>DetailsViewModel, { ...baseDetailsViewModel, editMode: false });
+  store.refreshState();
+<%_ } _%>
+  const pageHeader = await details.getHeader();
+  const deleteAction = await pageHeader.getInlineActionButtonByLabel('Delete');
+  await deleteAction?.click();
+  expect(store.dispatch).toHaveBeenCalledWith(<%= resourcePropertyName %>DetailsActions.deleteButtonClicked());
+});
+<% } %>

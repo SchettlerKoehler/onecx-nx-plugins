@@ -1,4 +1,4 @@
-import { type <%= resourceClassName %> } from '../../../api';
+import { type <%= resourceClassName %> } from '../../../api/generated';
 
 // ACTION S2: Define/adjust the search criteria
 export interface <%= resourceClassName %>SearchCriteria {

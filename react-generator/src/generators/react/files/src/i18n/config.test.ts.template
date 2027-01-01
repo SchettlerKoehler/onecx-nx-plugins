@@ -12,9 +12,8 @@ describe("i18n config", () => {
     expect(i18n.options.interpolation?.escapeValue).toBe(false);
   });
 
-  it("should return translations for en and de namespaces", () => {
-    // These will return the key if not found, but config is loaded
-    expect(i18n.t("translation:someKey", { lng: "en" })).toBeDefined();
-    expect(i18n.t("translation:someKey", { lng: "de" })).toBeDefined();
+  it("given each language, when a welcome text is asked for, then it is translated", () => {
+    expect(i18n.t("welcome.subtitle", { lng: "en" })).toBe("Your application is ready.");
+    expect(i18n.t("welcome.subtitle", { lng: "de" })).toBe("Ihre Anwendung ist bereit.");
   });
 });

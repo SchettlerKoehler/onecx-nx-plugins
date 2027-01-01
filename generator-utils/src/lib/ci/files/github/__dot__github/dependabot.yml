@@ -1,0 +1,14 @@
+# Dependabot only reports known vulnerabilities (Dependabot alerts, a repository setting).
+# It opens no pull requests: `open-pull-requests-limit: 0` turns off version updates.
+version: 2
+updates:
+  - package-ecosystem: 'docker'
+    directory: '/'
+    schedule:
+      interval: daily
+    open-pull-requests-limit: 0
+  - package-ecosystem: 'helm'
+    directory: '/helm'
+    schedule:
+      interval: daily
+    open-pull-requests-limit: 0

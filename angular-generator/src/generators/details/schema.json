@@ -12,6 +12,42 @@
         "index": 0
       },
       "x-prompt": "To which feature would you like add the details?"
+    },
+    "customizeNamingForAPI": {
+      "type": "boolean",
+      "description": "Whether to ask for custom API names when prompting."
+    },
+    "resource": {
+      "type": "string",
+      "description": "Name of the resource, for example Book."
+    },
+    "getResponseName": {
+      "type": "string",
+      "description": "Name of the get response schema."
+    },
+    "editMode": {
+      "type": "boolean",
+      "description": "Add an edit mode to the details page."
+    },
+    "updateRequestName": {
+      "type": "string",
+      "description": "Name of the update request schema."
+    },
+    "updateResponseName": {
+      "type": "string",
+      "description": "Name of the update response schema."
+    },
+    "allowDelete": {
+      "type": "boolean",
+      "description": "Add a delete button to the details page."
+    },
+    "standalone": {
+      "type": "boolean",
+      "description": "Whether the application is a standalone NgRx application; detected from package.json when omitted."
+    },
+    "nonInteractive": {
+      "type": "boolean",
+      "description": "Never prompt; missing values get their default, missing required ones fail."
     }
   },
   "required": ["featureName"]

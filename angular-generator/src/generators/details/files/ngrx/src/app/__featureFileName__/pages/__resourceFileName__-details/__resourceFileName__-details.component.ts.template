@@ -42,14 +42,14 @@ export class <%= resourceClassName %>DetailsComponent implements OnInit {
   private readonly store = inject(Store)
   private readonly breadcrumbService = inject(BreadcrumbService)
 
-  viewModel = toSignal<<%= resourceClassName %>DetailsViewModel>(this.store.select(select<%= resourceClassName %>DetailsViewModel), { initialValue: null })
+  viewModel = toSignal<<%= resourceClassName %>DetailsViewModel>(this.store.select(select<%= resourceClassName %>DetailsViewModel), { requireSync: true })
 
   headerLabels = computed(() => {
     const vm = this.viewModel()
     const labels: ObjectDetailItem[] = [{
-      label: '<%= featureConstantName %>_DETAILS.FORM.ID',
+      label: '<%= resourceConstantName %>_DETAILS.FORM.ID',
       labelPipe: TranslatePipe,
-      value: vm?.details?.id
+      value: vm.details?.id
     }]
 
     return labels
@@ -57,76 +57,105 @@ export class <%= resourceClassName %>DetailsComponent implements OnInit {
 
   headerActions = computed(() => {
     const vm = this.viewModel()
-    const actions: Action[] = [
-          {
+    return [
+      this.backAction(vm),
+      <%_ if(editMode){ _%>
+      this.editAction(vm),
+      this.cancelAction(vm),
+      this.saveAction(vm),
+      <%_ } _%>
+      <%_ if(allowDelete){ _%>
+      this.deleteAction(vm),
+      <%_ } _%>
+      this.moreAction(),
+    ]
+  })
+
+  private backAction(vm: <%= resourceClassName %>DetailsViewModel): Action {
+    return {
             titleKey: '<%= resourceConstantName %>_DETAILS.GENERAL.BACK',
             labelKey: '<%= resourceConstantName %>_DETAILS.GENERAL.BACK',
             show: 'always',
-            disabled: !vm?.backNavigationPossible,
+            disabled: !vm.backNavigationPossible,
             permission: '<%= resourceConstantName %>#BACK',
             <%_ if(editMode){ _%> 
-            showCondition: !vm?.editMode,
+            showCondition: !vm.editMode,
             <%_ } _%>
             actionCallback: () => {
               this.store.dispatch(
                 <%= resourcePropertyName %>DetailsActions.navigateBackButtonClicked(),
               );
             },
-          },
-          <%_ if(editMode){ _%> 
-          {
+    }
+  }
+
+  <%_ if(editMode){ _%>
+  private editAction(vm: <%= resourceClassName %>DetailsViewModel): Action {
+    return {
             titleKey: '<%= resourceConstantName %>_DETAILS.GENERAL.EDIT',
             labelKey: '<%= resourceConstantName %>_DETAILS.GENERAL.EDIT',
             show: 'always',
             icon: OpenngIcons.PENCIL,
             conditional: true,
-            showCondition: !vm?.editMode,
+            showCondition: !vm.editMode,
             actionCallback: () => {
               this.edit()
             }
-          },
-          {
+    }
+  }
+
+  private cancelAction(vm: <%= resourceClassName %>DetailsViewModel): Action {
+    return {
             titleKey: '<%= resourceConstantName %>_DETAILS.GENERAL.CANCEL',
             labelKey: '<%= resourceConstantName %>_DETAILS.GENERAL.CANCEL',
             show: 'always',
             icon: OpenngIcons.TIMES,
             conditional: true,
-            showCondition: vm?.editMode,
-            disabled: vm?.isSubmitting,
+            showCondition: vm.editMode,
+            disabled: vm.isSubmitting,
             actionCallback: () => {
               this.cancel()
             }
-          },
-          {
+    }
+  }
+
+  private saveAction(vm: <%= resourceClassName %>DetailsViewModel): Action {
+    return {
             titleKey: '<%= resourceConstantName %>_DETAILS.GENERAL.SAVE',
             labelKey: '<%= resourceConstantName %>_DETAILS.GENERAL.SAVE',
             show: 'always',
             icon: OpenngIcons.SAVE,
             conditional: true,
-            disabled: vm?.isSubmitting,
-            showCondition: vm?.editMode,
+            disabled: vm.isSubmitting,
+            showCondition: vm.editMode,
             actionCallback: () => {
               this.save()
             }
-          },        
-          <%_ } _%>
-          <%_ if(allowDelete){ _%> 
-          {
+    }
+  }
+  <%_ } _%>
+
+  <%_ if(allowDelete){ _%>
+  private deleteAction(vm: <%= resourceClassName %>DetailsViewModel): Action {
+    return {
               titleKey: '<%= resourceConstantName %>_DETAILS.GENERAL.DELETE',
               labelKey: '<%= resourceConstantName %>_DETAILS.GENERAL.DELETE',
               icon: OpenngIcons.TRASH,
               show: 'always',
               btnClass: '',
-              conditional: true,
               <%_ if(editMode){ _%>
-              showCondition: !vm?.editMode,
+              conditional: true,
+              showCondition: !vm.editMode,
               <%_ } _%> 
               actionCallback: () => {
                 this.delete()
               },
-            },
-          <%_ } _%>
-          {
+    }
+  }
+  <%_ } _%>
+
+  private moreAction(): Action {
+    return {
             titleKey: '<%= resourceConstantName %>_DETAILS.GENERAL.MORE',
             icon: OpenngIcons.ELLIPSIS_V,
             show: 'always',
@@ -134,10 +163,8 @@ export class <%= resourceClassName %>DetailsComponent implements OnInit {
             actionCallback: () => {
               // TODO: add callback
             },
-          },
-        ];
-        return actions;
-  })
+    }
+  }
 
   <%_ if(editMode){ _%>
   public formGroup: FormGroup
@@ -152,11 +179,10 @@ export class <%= resourceClassName %>DetailsComponent implements OnInit {
 
     effect(() => {
       const vm = this.viewModel()
-        if (!vm) return;
 
         if (!vm.editMode) {
             this.formGroup.patchValue({
-                id: vm?.details?.id
+                id: vm.details?.id
             })
             this.formGroup.markAsPristine()
         }

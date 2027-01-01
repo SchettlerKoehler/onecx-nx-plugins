@@ -10,11 +10,18 @@ import {
 import { tmpdir } from 'os';
 import { dirname, join } from 'path';
 import { assertGeneratedGuardrails } from './guardrails.utils';
-import { createTestProject } from './test-project.utils';
+import { assertLockfileInstalls } from './lockfile.utils';
+import {
+  createTestProject,
+  createTestProjectFromSpec,
+} from './test-project.utils';
 
 jest.mock('child_process', () => ({ execSync: jest.fn() }));
 jest.mock('./guardrails.utils', () => ({
   assertGeneratedGuardrails: jest.fn(),
+}));
+jest.mock('./lockfile.utils', () => ({
+  assertLockfileInstalls: jest.fn(),
 }));
 jest.mock('os', () => ({
   ...jest.requireActual('os'),
@@ -73,14 +80,19 @@ describe('createTestProject', () => {
           {
             cwd: dirname(project),
             stdio: 'inherit',
-            // projectEnv() copies process.env minus NODE_OPTIONS (the generated app's
-            // CommonJS jest suite must not inherit --experimental-vm-modules).
+            // projectEnv() copies process.env without NODE_OPTIONS.
             env: expect.objectContaining(
-              useWorkingDir ? { WORKING_DIR: baseDirectory } : { PATH: expect.any(String) }
+              useWorkingDir
+                ? { WORKING_DIR: baseDirectory }
+                : { PATH: expect.any(String) }
             ) as never,
           }
         );
         expect(assertGeneratedGuardrails).toHaveBeenCalledWith(project);
+        expect(assertLockfileInstalls).toHaveBeenCalledWith(
+          project,
+          expect.anything()
+        );
       }
       expect(readFileSync(join(oldProject, 'keep.txt'), 'utf8')).toBe(
         'existing project'
@@ -90,6 +102,20 @@ describe('createTestProject', () => {
       );
     }
   );
+
+  it('given a spec, when a project is created from it, then create-workspace gets the file', () => {
+    process.env.WORKING_DIR = directory;
+
+    const project = createTestProjectFromSpec('test-project', 'version: 1\n');
+
+    expect(readFileSync(join(dirname(project), 'onecx.yaml'), 'utf8')).toBe(
+      'version: 1\n'
+    );
+    expect(execSync).toHaveBeenCalledWith(
+      'npx --yes @onecx/create-workspace@e2e test-project --spec=onecx.yaml --nxCloud skip --no-interactive --verbose',
+      expect.objectContaining({ cwd: dirname(project) })
+    );
+  });
 
   it('propagates workspace creation failures', () => {
     process.env.WORKING_DIR = directory;

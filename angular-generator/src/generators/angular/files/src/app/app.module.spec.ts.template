@@ -1,0 +1,13 @@
+import { ApplicationRef } from '@angular/core';
+import { AppComponent } from './app.component';
+import { AppModule } from './app.module';
+
+describe('AppModule', () => {
+  it('given the application, when it bootstraps, then the root component is started', () => {
+    const appRef = { bootstrap: vi.fn() };
+
+    new AppModule().ngDoBootstrap(appRef as unknown as ApplicationRef);
+
+    expect(appRef.bootstrap).toHaveBeenCalledWith(AppComponent);
+  });
+});

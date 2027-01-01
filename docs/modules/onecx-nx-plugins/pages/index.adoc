@@ -4,9 +4,11 @@ endif::[]
 :page-hide-prev:
 :imagesdir: ../images
 
-= OneCX UI App Generator
+= OneCX UI App Generators
 
-The OneCX UI App Generator is a powerful tool that simplifies the development of UI applications within the OneCX framework. It automates the creation of key UI components, ensuring consistency and adherence to best practices.
+The OneCX UI App Generators are powerful tools that simplify the development of UI applications within the OneCX framework. They automate the creation of key UI components, ensuring consistency and adherence to best practices.
+
+We support Angular and React.
 
 *In addition to generation,* significant parts still need to be created or modified manually by the user. Such parts are highlighted in the documentation as *ACTION*. These actions indicate where and what adjustments are necessary to complete the generated code.
 
@@ -26,43 +28,30 @@ Older versions (v8 and below) continue to use the `@onecx/nx-plugin` package nam
 == Prerequisites
 
 === Environment Setup
-Make sure your development environment is set up correctly before using the OneCX UI App Generator. +
+Make sure your development environment is set up correctly before using the OneCX UI App Generators. +
 The following tools must be installed and versions verified:
 
-** *npm* version should be >= 10.2.4
-** *node* version should be 20.11.0
-** *nx* - Local: v19.6.4
-** *nx* - Global: v20.0.6
+** *node* version 24 (24.15.0 or newer)
+** *npm* version 11 or newer
+** *nx* needs no global installation: every generated app has its own Nx 24, which `npx nx` runs.
 
 .Check versions
 [source,bash]
 ----
 node --version
 npm --version
-nx --version
 ----
 
-.Install the Nx CLI globally
+.Optional: install the Nx CLI globally
 [source,bash]
 ----
 npm install -g nx@latest
 ----
 
-In case of issues during *Nx* installation, try the following steps:
-
-.Nx CLI installation issue resolution
-[source,bash]
-----
-rm -rf node_modules
-npm cache verify
-npm install -g @nrwl/cli
-npm install
-----
-
 === Basic Knowledge helps
 
 Angular and Nx::
-The OneCX UI App Generator is built on top of {angular_link} and {nx_link}, so a basic understanding of these technologies is essential to effectively use the generator and customize the generated code.
+The Angular App Generator is built on top of {angular_link} and {nx_link}, so a basic understanding of these technologies is essential to effectively use the generators and customize the generated code.
 +
 Familiarity with {angular_link} concepts such as components, modules, services, and state management (e.g., {ngrx_link}) will help you understand the structure of the generated code and how to extend it.
 
@@ -89,6 +78,10 @@ The generator offers a range of commands to gradually create various UI componen
 
 [NOTE]
 Make the adjustments carefully and in accordance with the specifications and naming conventions of your project to ensure consistency and maintainability of the codebase.
+
+=== Generate from one file
+
+To generate several features and pages with one command, or a new app together with them, write them into one spec file, see xref:from-spec.adoc[Generate from a spec file].
 
 === Start Generation
 Here is an overview of the application parts that can be generated using the OneCX App Generator. Start from top to bottom, i.e. first generate the application, then the feature module, and then the pages. The generator will guide you through the necessary steps and parameters for each part.
@@ -155,11 +148,11 @@ image::generated_and_test.png[]
 
 In addition to the Angular generators, the OneCX App Generator provides generators for *React* UI applications. They follow the same iterative approach: generate a part, then adapt the places marked with *ACTION*.
 
-* xref:angular/create-feature.adoc[Create a Feature Module (React)] +
+* xref:react/create-feature.adoc[Create a Feature Module (React)] +
   Generates a feature entry page and registers feature-level routing.
-* xref:angular/create-search.adoc[Create a React Search Page] +
+* xref:react/create-search.adoc[Create a React Search Page] +
   A data-driven search page with criteria, results table, header actions and API integration.
-* xref:angular/create-details.adoc[Create a Detail Component (React)] +
+* xref:react/create-details.adoc[Create a Detail Component (React)] +
   Generates details page, hook/store, and related UI components for a resource.
-* xref:angular/create-page.adoc[Create a React Page] +
+* xref:react/create-page.adoc[Create a React Page] +
   A minimal, ready-to-use page with header and content area.

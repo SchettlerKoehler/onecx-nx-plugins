@@ -8,12 +8,18 @@ React microfrontend for the OneCX platform.
 npm start          # Start dev server at http://localhost:4200
 npm run build      # Production build
 npm test           # Run unit tests
+npm run test:ci    # Run unit tests with coverage, fails below 100%
+npm run test:mutation # Run mutation tests on every source (slow)
 npm run lint       # Lint
 npm run lint:fix   # Lint with auto-fix
 npm run format     # Format with prettier
 npm run apigen     # Regenerate API client from openapi-bff.yaml
-npm run sonar      # Run SonarQube analysis
+npm run sonar:scan # Run SonarQube analysis
 ```
+
+## Dependencies
+
+To change the version of `nx`, `@nx/*`, `axios` or `vitest`, set the same new version in every entry of that name in `package.json` (`dependencies`, `devDependencies`, `overrides`), then run `npm install`. `nx` and all `@nx/*` entries share one version. When you change `vitest`, set `@vitest/ui` and `@vitest/coverage-v8` to the same version.
 
 ## Project structure
 
@@ -26,8 +32,7 @@ src/
 │   │   └── openapi-bff.yaml   # BFF OpenAPI spec
 │   └── env.json               # Runtime environment config
 ├── environments/
-│   ├── environment.ts          # Development config
-│   └── environment.prod.ts     # Production config
+│   └── environment.ts     # Build-time config
 ├── i18n/
 │   └── sources/               # Translation files (en, de)
 ├── pages/                     # Page components

@@ -41,15 +41,14 @@ const isSearchTrigger = (event: KeyboardEvent<HTMLElement>) => {
     return false;
   }
 
-  const target = event.target as HTMLElement | null;
-  return target?.tagName !== 'TEXTAREA';
+  return (event.target as HTMLElement).tagName !== 'TEXTAREA';
 };
 
 export const SearchHeader: FC<SearchHeaderProps> = ({
-  actions = [],
+  actions,
   ariaLabel,
   breadcrumbHome,
-  breadcrumbItems = [],
+  breadcrumbItems,
   cardClassName,
   children,
   header,

@@ -17,6 +17,12 @@ const BREAKPOINT_CLASSNAME: Record<ContentContainerBreakpoint, string> = {
   xl: 'xl:flex-row',
 };
 
+const DIRECTION_CLASSNAMES = [
+  'flex-row',
+  'flex-row-reverse',
+  'flex-column-reverse',
+];
+
 export const ContentContainer: FC<ContentContainerProps> = ({
   breakpoint = 'md',
   children,
@@ -24,23 +30,20 @@ export const ContentContainer: FC<ContentContainerProps> = ({
   layout = 'horizontal',
   styleClass,
 }) => {
-  const customClasses = [styleClass, className].filter(Boolean).join(' ');
-  const hasGapClass = /(^|\s)gap-\S+/.test(customClasses);
-  const hasDirectionClass =
-    /(^|\s)flex-row(\s|$)|(^|\s)flex-row-reverse(\s|$)|(^|\s)flex-column-reverse(\s|$)/.test(
-      customClasses
-    );
+  const customClasses = [styleClass, className].join(' ').split(/\s/);
+  const hasGapClass = customClasses.some((name) => name.startsWith('gap-'));
+  const hasDirectionClass = customClasses.some((name) =>
+    DIRECTION_CLASSNAMES.includes(name)
+  );
 
   const mergedClassName = [
     'flex align-items-stretch',
-    hasGapClass ? '' : 'gap-3',
-    hasDirectionClass ? '' : 'flex-column',
-    layout === 'horizontal' ? BREAKPOINT_CLASSNAME[breakpoint] : '',
+    hasGapClass ? undefined : 'gap-3',
+    hasDirectionClass ? undefined : 'flex-column',
+    layout === 'horizontal' ? BREAKPOINT_CLASSNAME[breakpoint] : undefined,
     styleClass,
     className,
-  ]
-    .filter(Boolean)
-    .join(' ');
+  ].join(' ');
 
   return <div className={mergedClassName}>{children}</div>;
 };

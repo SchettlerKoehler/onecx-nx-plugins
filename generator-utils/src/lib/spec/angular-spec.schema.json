@@ -1,0 +1,253 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "OneCX Angular spec file",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version"],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "app": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["flavor"],
+      "properties": {
+        "flavor": {
+          "enum": ["angular", "ngrx", "standalone-ngrx"]
+        },
+        "directory": {
+          "enum": ["."]
+        },
+        "ci": {
+          "enum": ["none", "github", "gitlab"]
+        },
+        "appPrefix": {
+          "type": "string",
+          "pattern": "^([a-z][a-z0-9]*(-[a-z0-9]+)*)?$",
+          "description": "Use lowercase words joined by \"-\", or \"\" for no prefix."
+        }
+      }
+    },
+    "features": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name"],
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9_-]*$",
+            "description": "Use a letter first, then letters, digits, \"-\" or \"_\"."
+          },
+          "resource": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9_-]*$",
+            "description": "Use a letter first, then letters, digits, \"-\" or \"_\"."
+          },
+          "pages": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["type"],
+              "properties": {
+                "type": {
+                  "enum": [
+                    "search",
+                    "details",
+                    "create-update",
+                    "delete",
+                    "ngrx-page"
+                  ]
+                }
+              },
+              "allOf": [
+                {
+                  "if": {
+                    "required": ["type"],
+                    "properties": {
+                      "type": {
+                        "const": "search"
+                      }
+                    }
+                  },
+                  "then": {
+                    "additionalProperties": false,
+                    "required": [],
+                    "properties": {
+                      "type": true,
+                      "resource": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z][A-Za-z0-9_-]*$",
+                        "description": "Use a letter first, then letters, digits, \"-\" or \"_\"."
+                      },
+                      "searchRequestName": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z][A-Za-z0-9_]*$",
+                        "description": "Use a letter first, then letters, digits or \"_\"."
+                      },
+                      "searchResponseName": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z][A-Za-z0-9_]*$",
+                        "description": "Use a letter first, then letters, digits or \"_\"."
+                      },
+                      "standalone": {
+                        "type": "boolean"
+                      }
+                    }
+                  }
+                },
+                {
+                  "if": {
+                    "required": ["type"],
+                    "properties": {
+                      "type": {
+                        "const": "details"
+                      }
+                    }
+                  },
+                  "then": {
+                    "additionalProperties": false,
+                    "required": [],
+                    "properties": {
+                      "type": true,
+                      "resource": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z][A-Za-z0-9_-]*$",
+                        "description": "Use a letter first, then letters, digits, \"-\" or \"_\"."
+                      },
+                      "getResponseName": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z][A-Za-z0-9_]*$",
+                        "description": "Use a letter first, then letters, digits or \"_\"."
+                      },
+                      "editMode": {
+                        "type": "boolean"
+                      },
+                      "updateRequestName": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z][A-Za-z0-9_]*$",
+                        "description": "Use a letter first, then letters, digits or \"_\"."
+                      },
+                      "updateResponseName": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z][A-Za-z0-9_]*$",
+                        "description": "Use a letter first, then letters, digits or \"_\"."
+                      },
+                      "allowDelete": {
+                        "type": "boolean"
+                      },
+                      "standalone": {
+                        "type": "boolean"
+                      }
+                    }
+                  }
+                },
+                {
+                  "if": {
+                    "required": ["type"],
+                    "properties": {
+                      "type": {
+                        "const": "create-update"
+                      }
+                    }
+                  },
+                  "then": {
+                    "additionalProperties": false,
+                    "required": [],
+                    "properties": {
+                      "type": true,
+                      "resource": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z][A-Za-z0-9_-]*$",
+                        "description": "Use a letter first, then letters, digits, \"-\" or \"_\"."
+                      },
+                      "createRequestName": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z][A-Za-z0-9_]*$",
+                        "description": "Use a letter first, then letters, digits or \"_\"."
+                      },
+                      "createResponseName": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z][A-Za-z0-9_]*$",
+                        "description": "Use a letter first, then letters, digits or \"_\"."
+                      },
+                      "updateRequestName": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z][A-Za-z0-9_]*$",
+                        "description": "Use a letter first, then letters, digits or \"_\"."
+                      },
+                      "updateResponseName": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z][A-Za-z0-9_]*$",
+                        "description": "Use a letter first, then letters, digits or \"_\"."
+                      },
+                      "standalone": {
+                        "type": "boolean"
+                      }
+                    }
+                  }
+                },
+                {
+                  "if": {
+                    "required": ["type"],
+                    "properties": {
+                      "type": {
+                        "const": "delete"
+                      }
+                    }
+                  },
+                  "then": {
+                    "additionalProperties": false,
+                    "required": [],
+                    "properties": {
+                      "type": true,
+                      "resource": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z][A-Za-z0-9_-]*$",
+                        "description": "Use a letter first, then letters, digits, \"-\" or \"_\"."
+                      },
+                      "standalone": {
+                        "type": "boolean"
+                      }
+                    }
+                  }
+                },
+                {
+                  "if": {
+                    "required": ["type"],
+                    "properties": {
+                      "type": {
+                        "const": "ngrx-page"
+                      }
+                    }
+                  },
+                  "then": {
+                    "additionalProperties": false,
+                    "required": ["pageName"],
+                    "properties": {
+                      "type": true,
+                      "pageName": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z][A-Za-z0-9_-]*$",
+                        "description": "Use a letter first, then letters, digits, \"-\" or \"_\"."
+                      },
+                      "pageTitle": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "standalone": {
+                        "type": "boolean"
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,45 @@
+name: Mutation Testing (nightly)
+
+# Mutates every source and only reports: surviving mutants do not fail it. See README.md.
+on:
+  schedule:
+    - cron: '37 1 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mutation-nightly
+  cancel-in-progress: false
+
+env:
+  HUSKY: '0'
+  NX_DAEMON: 'false'
+
+jobs:
+  mutation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - run: npm ci
+
+      - run: npm run test:mutation
+
+      - name: Summarise
+        if: ${{ !cancelled() && hashFiles('reports/mutation/mutation.json') != '' }}
+        run: node tools/mutation.cjs summary >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: mutation-report
+          path: reports/mutation

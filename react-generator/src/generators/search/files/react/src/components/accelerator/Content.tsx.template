@@ -16,9 +16,7 @@ export const Content: FC<ContentProps> = ({
     'surface-card p-3 shadow-1 border-round mb-4',
     styleClass,
     className,
-  ]
-    .filter(Boolean)
-    .join(' ');
+  ].join(' ');
 
   return (
     <section className={mergedClassName}>

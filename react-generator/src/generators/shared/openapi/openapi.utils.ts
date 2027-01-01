@@ -1,12 +1,6 @@
 import { parse, stringify } from 'yaml';
 export const COMMENT_KEY = '~comment~';
 
-interface OpenAPIRoute {
-  path: string;
-  component: string;
-  pathMatch: string;
-}
-
 /**
  * This utility can be used to adapt OpenAPI YAML Files
  * It provides a builder-like interface to interact and bases
@@ -28,10 +22,7 @@ export class OpenAPIUtil {
    * @returns interface to add items to the section
    */
   servers(): OpenAPIArraySectionUtil {
-    if (!this.yamlContent['servers']) {
-      this.yamlContent['servers'] = [];
-    }
-    return new OpenAPIArraySectionUtil(this, this.yamlContent['servers']);
+    return this.list('servers');
   }
 
   /**
@@ -39,21 +30,7 @@ export class OpenAPIUtil {
    * @returns interface to add items to the section
    */
   tags(): OpenAPIArraySectionUtil {
-    if (!this.yamlContent['tags']) {
-      this.yamlContent['tags'] = [];
-    }
-    return new OpenAPIArraySectionUtil(this, this.yamlContent['tags']);
-  }
-
-  /**
-   * Quick access to the routes section of the YAML
-   * @returns interface to add items to the section
-   */
-  routes(): OpenAPIArraySectionUtil<OpenAPIRoute> {
-    if (!this.yamlContent['routes']) {
-      this.yamlContent['routes'] = {};
-    }
-    return new OpenAPIArraySectionUtil(this, this.yamlContent['routes']);
+    return this.list('tags');
   }
 
   /**
@@ -61,9 +38,7 @@ export class OpenAPIUtil {
    * @returns interface to set items of the section
    */
   paths(): OpenAPIObjectSectionUtil {
-    if (!this.yamlContent['paths']) {
-      this.yamlContent['paths'] = {};
-    }
+    this.yamlContent['paths'] ||= {};
     return new OpenAPIObjectSectionUtil(this, this.yamlContent['paths']);
   }
 
@@ -72,24 +47,17 @@ export class OpenAPIUtil {
    * @returns interface to set items of the section
    */
   schemas(): OpenAPIObjectSectionUtil {
-    if (!this.yamlContent['components']) {
-      this.yamlContent['components'] = {};
-    }
-    if (!this.yamlContent['components']['schemas']) {
-      this.yamlContent['components']['schemas'] = {};
-    }
+    this.yamlContent['components'] ||= {};
+    this.yamlContent['components']['schemas'] ||= {};
     return new OpenAPIObjectSectionUtil(
       this,
       this.yamlContent['components']['schemas']
     );
   }
 
-  /**
-   * Access to the full YAML
-   * @returns interface to set items of the section
-   */
-  full(): OpenAPIObjectSectionUtil {
-    return new OpenAPIObjectSectionUtil(this, this.yamlContent);
+  private list(key: string): OpenAPIArraySectionUtil {
+    this.yamlContent[key] ||= [];
+    return new OpenAPIArraySectionUtil(this, this.yamlContent[key]);
   }
 
   finalize(): string {
@@ -103,10 +71,8 @@ export class OpenAPIUtil {
 }
 
 export interface ObjectSetOptions {
-  // Add a comment after insertion
-  comment?: string | undefined;
-  // If a value already exists for a key, what action should be performed
-  existStrategy: 'skip' | 'replace' | 'extend';
+  /** `extend` merges into an existing entry; without it the entry is kept. */
+  existStrategy: 'extend';
 }
 
 export class OpenAPIObjectSectionUtil {
@@ -122,34 +88,16 @@ export class OpenAPIObjectSectionUtil {
    * Sets an entry of this section content
    * @param key key of the entry object
    * @param value value of the entry object
-   * @param comment comment for the entry (added last)
-   * @param options configure existStrategy and comment
+   * @param options what to do with an existing entry
    * @returns
    */
   set(key: string, value: object, options?: ObjectSetOptions) {
-    const existStrategy = options ? options.existStrategy : 'skip';
-    if (this.sectionContent[key] != null) {
-      if (existStrategy == 'extend') {
-        this.sectionContent[key] = {
-          ...this.sectionContent[key],
-          ...value,
-        };
-        return this;
-      }
-      if (existStrategy == 'skip') {
-        return this;
-      }
-      // Replace is same as initial set
-    }
-    this.sectionContent[key] = value;
-    if (options?.comment) {
-      this.sectionContent[key][COMMENT_KEY] = options.comment;
+    if (this.sectionContent[key] == null) {
+      this.sectionContent[key] = value;
+    } else if (options) {
+      this.sectionContent[key] = { ...this.sectionContent[key], ...value };
     }
     return this;
-  }
-
-  get(key: string) {
-    return this.sectionContent[key];
   }
 
   /**
@@ -161,43 +109,28 @@ export class OpenAPIObjectSectionUtil {
   }
 }
 
-export class OpenAPIArraySectionUtil<T = unknown> {
+export class OpenAPIArraySectionUtil {
   private readonly util: OpenAPIUtil;
-  private sectionContent: T[];
+  private sectionContent: unknown[];
 
-  constructor(util: OpenAPIUtil, sectionContent: T[]) {
+  constructor(util: OpenAPIUtil, sectionContent: unknown[]) {
     this.util = util;
     this.sectionContent = sectionContent;
   }
 
   /**
-   * Add a new item to the section
-   * @param key key of the entry object
-   * @param value value of the entry object
-   * @param options configure existStrategy and comment
+   * Add a new item to the section, unless one of that name exists
+   * @param key name of the item
+   * @param value the item
    * @returns this util
    */
-  add(key: string, value: T, options?: ObjectSetOptions) {
-    const existStrategy = options ? options.existStrategy : 'skip';
-    const existingItem = this.sectionContent.find(
+  add(key: string, value: unknown) {
+    const exists = this.sectionContent.some(
       (item) => (item as Record<string, unknown>)['name'] === key
     );
-    if (existingItem != null) {
-      if (existStrategy == 'skip') {
-        return this;
-      }
+    if (!exists) {
+      this.sectionContent.push(value);
     }
-    this.sectionContent.push(value); // add item to array
-    return this;
-  }
-
-  /**
-   * Allows to run a manipulator on this section
-   * @param manipulator method to invoke with section data, return value is set
-   * @returns this util
-   */
-  manipulate(manipulator: (sectionContent: T[]) => T[]) {
-    this.sectionContent = manipulator(this.sectionContent);
     return this;
   }
 

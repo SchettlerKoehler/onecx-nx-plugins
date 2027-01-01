@@ -1,0 +1,63 @@
+import { createEnvironmentInjector, EnvironmentInjector } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { ActivatedRoute, provideRouter } from '@angular/router';
+import { provideMockActions } from '@ngrx/effects/testing';
+import { Action } from '@ngrx/store';
+import { provideMockStore } from '@ngrx/store/testing';
+import { PortalMessageService } from '@onecx/angular-integration-interface';
+import { Subject } from 'rxjs';
+import { <%= pageClassName %>Actions } from './<%= pageFileName %>.actions';
+import { <%= pageClassName %>Effects } from './<%= pageFileName %>.effects';
+
+function setupEffects() {
+  const actions$ = new Subject<Action>();
+  const messages = { success: <%= mockApi %>.fn(), error: <%= mockApi %>.fn() };
+  TestBed.configureTestingModule({
+    providers: [
+      provideRouter([]),
+      provideMockStore(),
+      provideMockActions(() => actions$),
+      { provide: ActivatedRoute, useValue: {} },
+    ],
+  });
+  // The effects expect the route of a parent injector, as in the lazy feature module.
+  const injector = createEnvironmentInjector(
+    [<%= pageClassName %>Effects, { provide: PortalMessageService, useValue: messages }],
+    TestBed.inject(EnvironmentInjector)
+  );
+  const effects = injector.get(<%= pageClassName %>Effects);
+  effects.displayError$.subscribe();
+  effects.displaySuccess$.subscribe();
+  return { actions$, messages, effects };
+}
+
+describe('<%= pageClassName %>Effects', () => {
+  const action = <%= pageClassName %>Actions.sampleAction();
+
+  it('given an error message for an action, when it happens, then the error is shown', () => {
+    const { actions$, messages, effects } = setupEffects();
+    effects.errorMessages.push({ action, key: 'ERROR_KEY' });
+
+    actions$.next(action);
+
+    expect(messages.error).toHaveBeenCalledWith({ summaryKey: 'ERROR_KEY' });
+  });
+
+  it('given a success message for an action, when it happens, then the success is shown', () => {
+    const { actions$, messages, effects } = setupEffects();
+    effects.successMessages.push({ action, key: 'SUCCESS_KEY' });
+
+    actions$.next(action);
+
+    expect(messages.success).toHaveBeenCalledWith({ summaryKey: 'SUCCESS_KEY' });
+  });
+
+  it('given no message for an action, when it happens, then nothing is shown', () => {
+    const { actions$, messages } = setupEffects();
+
+    actions$.next(action);
+
+    expect(messages.error).not.toHaveBeenCalled();
+    expect(messages.success).not.toHaveBeenCalled();
+  });
+});

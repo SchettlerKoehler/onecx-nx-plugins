@@ -3,8 +3,20 @@ import { Tree, names } from '@nx/devkit';
 import { GeneratorStep } from '../../shared/generator.utils';
 import { safeReplace } from '@onecx/generator-utils';
 import { DeleteGeneratorSchema } from '../schema';
+import {
+  isAlreadyGenerated,
+  searchPageFile,
+} from '../../shared/already-generated';
 
 export class SearchHTMLStep implements GeneratorStep<DeleteGeneratorSchema> {
+  isApplied(tree: Tree, options: DeleteGeneratorSchema): boolean {
+    return isAlreadyGenerated(
+      tree,
+      searchPageFile(options, 'component.html'),
+      '(deleteItem)='
+    );
+  }
+
   process(tree: Tree, options: DeleteGeneratorSchema): void {
     const featureFileName = names(options.featureName).fileName;
     const resourceFileName = names(options.resource).fileName;
@@ -18,7 +30,7 @@ export class SearchHTMLStep implements GeneratorStep<DeleteGeneratorSchema> {
       '<ocx-interactive-data-view',
       `<ocx-interactive-data-view
       (deleteItem)="delete($event)"
-      ${options.standalone ? '' : `deletePermission="${constantName}#DELETE"`}`,
+      deletePermission="${constantName}#DELETE"`,
       tree
     );
   }

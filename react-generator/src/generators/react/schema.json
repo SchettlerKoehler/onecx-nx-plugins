@@ -10,6 +10,12 @@
       "default": "",
       "pattern": "^([a-z][a-z0-9]*(-[a-z0-9]+)*)?$"
     },
+    "ci": {
+      "type": "string",
+      "description": "CI pipeline to generate for the new repository",
+      "enum": ["none", "github", "gitlab"],
+      "default": "none"
+    },
     "name": {
       "type": "string",
       "description": "",
@@ -27,7 +33,7 @@
     },
     "aiTool": {
       "type": "string",
-      "description": "Which AI tool to configure (none to skip)",
+      "description": "Whether to add GitHub Copilot configuration alongside agent guidance",
       "enum": ["none", "copilot"],
       "default": "none"
     },

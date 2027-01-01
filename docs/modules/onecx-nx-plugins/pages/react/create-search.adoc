@@ -15,7 +15,7 @@ The Search Page is a specific type of page that provides a user interface for se
 The entity or resource represents the data model that the search page interacts with. Therefore, the resource is the base parameter for the generation of a React search page.
 
 [NOTE]
-This page describes the *React* search generator (`react-search`). For the Angular variant, see xref:../generator/create-search.adoc[Create a Search Component].
+This page describes the *React* search generator (`react-search`). For the Angular variant, see xref:../angular/create-search.adoc[Create a Search Component].
 
 
 == Generate a React Search Page
@@ -51,7 +51,7 @@ The generator creates a new search page within the specified feature and sets up
 
 // TODO: capture screenshot of the react-search generator prompt (customize naming = Yes)
 .Example: React search page for books - answering "Yes" to customize naming
-image::react_generated_feature_book_search_book_yes.png[]
+image::generated_feature_book_search_book_yes.png[]
 
 
 === Generated Structure
@@ -100,11 +100,11 @@ The generator also registers the page in the feature barrel `+src/pages/<feature
 == Post-Generation Steps
 The next steps involve adapting the search page to your specific requirements. All parts that need to be adapted after the generation are described in the following sections.
 
-. xref:./react/search/search-criteria.adoc[Configure Search Criteria]
-. xref:./react/search/search-results.adoc[Configure Search Results]
-. xref:./react/search/search-add-ons.adoc[Configure Search Add-ons]
-. xref:./react/search/search-tests.adoc[Configure Search Tests]
-. xref:./react/search/mock-api.adoc[Map the API and Prepare Mock Data]
+. xref:./search/search-criteria.adoc[Configure Search Criteria]
+. xref:./search/search-results.adoc[Configure Search Results]
+. xref:./search/search-add-ons.adoc[Configure Search Add-ons]
+. xref:./search/search-tests.adoc[Configure Search Tests]
+. xref:./search/mock-api.adoc[Map the API and Prepare Mock Data]
 
 .All places that need to be adapted are marked with an action box like this one
 [source, javascript]
@@ -133,7 +133,7 @@ This command generates a new search page *book-search* within the *book* feature
 
 // TODO: capture screenshot of generated react search files/directories for the book feature
 .Excerpt of generated files and directories
-image::react_generated_feature_book_search.png[width=250]
+image::generated_feature_book_search.png[width=250]
 
 
 === Configure the Search
@@ -143,15 +143,15 @@ You can further configure the search criteria, search results, header actions an
 
 === Start Backend Service
 To have the search page working, you need a backend service running that provides the necessary API endpoints for the search functionality. +
-In case you don't have a real backend service available, you can prepare mock data and use it with the generated search page, see xref:./react/search/mock-api.adoc[Map the API and Prepare Mock Data].
+In case you don't have a real backend service available, you can prepare mock data and use it with the generated search page, see xref:./search/mock-api.adoc[Map the API and Prepare Mock Data].
 
 
 === Preview
 
 // TODO: capture screenshot of the generated React search page (unchanged, as generated)
 .Search UI after integration into the application
-image::react_generated_book_search_component_org.png[]
+image::generated_book_search_component_org.png[]
 
 // TODO: capture screenshot of the React search page with adapted criteria/results and example data
 .Search UI with adapted search and example data
-image::react_generated_book_search_component_books.png[]
+image::generated_book_search_component_books.png[]

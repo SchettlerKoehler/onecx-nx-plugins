@@ -15,7 +15,15 @@ export default [
           buildTargets: ['compile'],
           ignoredFiles: ['{projectRoot}/eslint.config.{js,cjs,mjs}'],
           // Published React dependencies stay on Nx 19; repository tooling uses Nx 24.
-          ignoredDependencies: ['@nx/devkit', '@nx/eslint-plugin'],
+          // @nx/vite is never imported: Nx loads it while the preset runs, and without it here
+          // Nx installs it into a temporary directory first.
+          // Only tests import nx, to read and write workspaces on disk.
+          ignoredDependencies: [
+            '@nx/devkit',
+            '@nx/eslint-plugin',
+            '@nx/vite',
+            'nx',
+          ],
         },
       ],
     },

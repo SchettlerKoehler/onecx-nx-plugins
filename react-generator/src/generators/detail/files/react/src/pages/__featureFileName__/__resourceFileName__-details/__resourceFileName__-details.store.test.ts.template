@@ -1,0 +1,21 @@
+import { describe, expect, it } from 'vitest';
+
+import { use<%= resourceClassName %>DetailsStore } from './<%= resourceFileName %>-details.store';
+
+describe('use<%= resourceClassName %>DetailsStore', () => {
+  it('given a new store, when its state is read, then nothing is being changed', () => {
+    const state = use<%= resourceClassName %>DetailsStore.getInitialState();
+
+    expect(state).toMatchObject({
+      <%_ if(editMode){ _%>
+      editMode: false,
+      formData: { id: '', modificationCount: 0 },
+      hasUnsavedChanges: false,
+      showCancelConfirm: false,
+      <%_ } _%>
+      <%_ if(allowDelete){ _%>
+      showDeleteConfirm: false,
+      <%_ } _%>
+    });
+  });
+});

@@ -6,7 +6,7 @@ endif::[]
 = Create a React UI App
 
 What is a UI App?::
-include::../partials/_glossary.adoc[tag=ui-app]
+include::partial$_glossary.adoc[tag=ui-app]
 
 [NOTE]
 ====
@@ -22,7 +22,7 @@ The React generator supports different templates and configurations. The creatio
 .Generate the React UI App with following commands
 [source,bash]
 ----
-npx <namespace>/create-workspace react <product> [--appPrefix=<prefix>]
+npx <namespace>/create-workspace react <product> [--appPrefix=<prefix>] [--ci=<none|github|gitlab>]
 cd <product>
 npm install
 ----
@@ -34,10 +34,26 @@ include::partial$_parameter.adoc[tag=namespace]
 include::partial$_parameter.adoc[tag=flavor]
 include::partial$_parameter.adoc[tag=product]
 include::partial$_parameter.adoc[tag=appPrefix]
+include::partial$_parameter.adoc[tag=ci]
 endif::[]
 
 The generator creates a new directory with the specified product name and sets up the OneCX React UI App according to the chosen template.
 Please note that the product name from your command is used as base of some essential application parts as following:
+
+=== Create the App in the Current Folder
+
+The command above creates a new folder `<product>`. Add `--directory=.` to put the files of the App directly into the current folder, for example an empty, freshly cloned repository. `.` is the only supported value.
+
+[source,bash]
+----
+cd <repository>
+npx @onecx/create-workspace react <product> --directory=.
+----
+
+* The folder may contain `.git`, `README.md`, `LICENSE`, `.gitignore` and `.gitattributes`. With any other entry the command stops and names it before anything is generated.
+* `LICENSE` and `.gitattributes` are kept. `.gitignore` contains the generated rules followed by your rules. `README.md` contains the generated text followed by your text.
+* An existing repository and its history are kept. A folder without `.git` gets a repository.
+* The App is generated in a temporary `create-workspace-tmp-*` subfolder and then moved up. A failed generation removes it and leaves the folder as it was. If you interrupt the command, delete that subfolder yourself. If moving the files fails and cannot be undone, the subfolder is kept and the error names it. Previous files that could not be restored are in its `.previous` folder.
 
 === Key Naming Conventions
 `appPrefix` defaults to the empty string. Use `--appPrefix=onecx` for legacy
@@ -79,6 +95,8 @@ Direct generator usage also supports the option:
 nx g @onecx/react-generator:react orders --appPrefix=acme --non-interactive
 ----
 
+The `--ci` option adds a xref:documentation:onecx-nx-plugins:continuous-integration.adoc[CI pipeline] to the new repository.
+
 Next step may xref:./create-feature.adoc[create a feature module].
 
 [NOTE]
@@ -88,7 +106,7 @@ This allows you to easily add new features, components, and services within your
 ====
 
 ifdef::env-site[]
-include::_integrate-into-onecx.adoc[leveloffset=+1]
+include::../angular/_integrate-into-onecx.adoc[leveloffset=+1]
 endif::[]
 
 == Example

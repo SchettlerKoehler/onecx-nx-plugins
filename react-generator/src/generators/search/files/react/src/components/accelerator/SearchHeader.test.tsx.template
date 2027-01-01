@@ -1,0 +1,93 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+
+import { SearchHeader } from './SearchHeader';
+
+const renderHeader = (onSearch: () => void) =>
+  render(
+    <SearchHeader header="Books" searchLabel="Search" onSearch={onSearch}>
+      <input aria-label="Title" />
+      <textarea aria-label="Notes" />
+    </SearchHeader>
+  );
+
+const press = (label: string, key: string) =>
+  fireEvent.keyDown(screen.getByLabelText(label), { key });
+
+describe('SearchHeader', () => {
+  it('given a criterion field, when Enter is pressed, then it searches', () => {
+    const onSearch = vi.fn();
+    renderHeader(onSearch);
+
+    press('Title', 'Enter');
+
+    expect(onSearch).toHaveBeenCalledTimes(1);
+  });
+
+  it('given a criterion field, when another key is pressed, then it does not search', () => {
+    const onSearch = vi.fn();
+    renderHeader(onSearch);
+
+    press('Title', 'a');
+
+    expect(onSearch).not.toHaveBeenCalled();
+  });
+
+  it('given a text area, when Enter is pressed, then it does not search', () => {
+    const onSearch = vi.fn();
+    renderHeader(onSearch);
+
+    press('Notes', 'Enter');
+
+    expect(onSearch).not.toHaveBeenCalled();
+  });
+
+  it('given no reset callback, when rendered, then there is no reset button', () => {
+    renderHeader(vi.fn());
+
+    expect(screen.getAllByRole('button')).toHaveLength(1);
+  });
+
+  it('given reversed buttons, when rendered, then search comes first', () => {
+    render(
+      <SearchHeader
+        header="Books"
+        searchLabel="Search"
+        resetLabel="Reset"
+        searchButtonsReversed
+        onSearch={vi.fn()}
+        onReset={vi.fn()}
+      />
+    );
+
+    const [first] = screen.getAllByRole('button');
+
+    expect(first).toHaveTextContent('Search');
+  });
+
+  it('given a criterion field, when Enter is pressed, then the browser does nothing else with it', () => {
+    renderHeader(vi.fn());
+
+    const notCancelled = press('Title', 'Enter');
+
+    expect(notCancelled).toBe(false);
+  });
+
+  it('given only a header, when rendered, then it shows no breadcrumbs', () => {
+    renderHeader(vi.fn());
+
+    expect(screen.queryByRole('navigation')).not.toBeInTheDocument();
+  });
+
+  it('given no button options, when rendered, then reset comes first and both are small with an icon', () => {
+    render(<SearchHeader header="Books" searchLabel="Search" resetLabel="Reset" onSearch={vi.fn()} onReset={vi.fn()} />);
+
+    const [reset, search] = screen.getAllByRole('button');
+
+    expect(reset).toHaveTextContent('Reset');
+    expect(reset).toHaveClass('p-button-sm');
+    expect(reset.querySelector('.pi-eraser')).toBeInTheDocument();
+    expect(search).toHaveClass('p-button-sm');
+    expect(search.querySelector('.pi-search')).toBeInTheDocument();
+  });
+});

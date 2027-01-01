@@ -19,6 +19,12 @@
       },
       "x-prompt": "What flavor would you like to use?"
     },
+    "ci": {
+      "type": "string",
+      "description": "CI pipeline to generate for the new repository",
+      "enum": ["none", "github", "gitlab"],
+      "default": "none"
+    },
     "name": {
       "type": "string",
       "description": "",
@@ -27,6 +33,18 @@
         "index": 1
       },
       "x-prompt": "What name would you like to use?"
+    },
+    "specContent": {
+      "type": "string",
+      "description": "Spec file of create-workspace --spec, base64url encoded."
+    },
+    "chatty": {
+      "type": "boolean",
+      "description": "Log the commands the generator runs."
+    },
+    "nonInteractive": {
+      "type": "boolean",
+      "description": "Never prompt; missing values get their default, missing required ones fail."
     }
   },
   "required": ["name"]

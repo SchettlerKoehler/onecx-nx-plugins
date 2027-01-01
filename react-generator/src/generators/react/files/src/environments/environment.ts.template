@@ -1,4 +1,4 @@
 export const environment = {
-  production: false,
+  production: import.meta.env.PROD,
   apiPrefix: 'bff',
 };

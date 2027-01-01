@@ -104,7 +104,7 @@ The server starts and listens for incoming requests on port 3000.
 
 // TODO: capture screenshot of the mock server serving the React search endpoint
 .Example output when the server is running and a request is made to the search endpoint
-image::react_mock_server_running.png[]
+image::mock_server_running.png[]
 
 
 == Using the Mock API

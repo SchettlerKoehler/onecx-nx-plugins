@@ -1,0 +1,244 @@
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { type ComponentProps } from 'react';
+import { describe, expect, it, vi } from 'vitest';
+
+import { InteractiveDataView } from './InteractiveDataView';
+import { PermissionsProvider } from './usePermissions';
+
+interface Book {
+  id: string;
+}
+
+type Props = Partial<ComponentProps<typeof InteractiveDataView<Book>>>;
+
+const table = (props: Props = {}) => (
+  <InteractiveDataView<Book>
+    ariaLabel="Books"
+    columns={[{ field: 'id', header: 'ID' }]}
+    data={[{ id: 'B-1' }]}
+    dataKey="id"
+    emptyMessage="No books"
+    {...props}
+  />
+);
+
+const click = (name: string) =>
+  fireEvent.click(screen.getByRole('button', { name }));
+
+const chooseColumnGroup = (name: string) => {
+  fireEvent.click(
+    document.getElementById('interactive-data-view-column-group') as HTMLElement
+  );
+  fireEvent.click(screen.getByText(name));
+};
+
+describe('InteractiveDataView', () => {
+  it('given only data, when rendered, then it shows the rows without tools', () => {
+    render(table());
+
+    expect(screen.getByText('B-1')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'View' })).not.toBeInTheDocument();
+  });
+
+  it('given row callbacks, when a row action is clicked, then it gets the row', () => {
+    const onViewItem = vi.fn();
+    const onEditItem = vi.fn();
+    const onDeleteItem = vi.fn();
+    render(
+      table({ actionColumnHeader: 'Actions', onViewItem, onEditItem, onDeleteItem })
+    );
+
+    click('View');
+    click('Edit');
+    click('Delete');
+
+    expect(onViewItem).toHaveBeenCalledWith({ id: 'B-1' });
+    expect(onEditItem).toHaveBeenCalledWith({ id: 'B-1' });
+    expect(onDeleteItem).toHaveBeenCalledWith({ id: 'B-1' });
+  });
+
+  it('given no permission for a row action, when rendered, then it is not offered', () => {
+    render(
+      <PermissionsProvider permissions={[]}>
+        {table({
+          actionColumnHeader: 'Actions',
+          onViewItem: vi.fn(),
+          viewPermission: 'BOOK#VIEW',
+          onEditItem: vi.fn(),
+          editPermission: 'BOOK#EDIT',
+          onDeleteItem: vi.fn(),
+          deletePermission: 'BOOK#DELETE',
+        })}
+      </PermissionsProvider>
+    );
+
+    expect(screen.queryByRole('button', { name: 'View' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
+  });
+
+  it('given an own action column, when rendered, then it is shown', () => {
+    render(
+      table({
+        actionColumnHeader: 'Actions',
+        actionColumnBody: (book) => `open ${book.id}`,
+      })
+    );
+
+    expect(screen.getByText('open B-1')).toBeInTheDocument();
+  });
+
+  it('given several layouts, when one is chosen, then the change is reported', () => {
+    const onLayoutChange = vi.fn();
+    render(table({ supportedViewLayouts: ['table', 'grid'], onLayoutChange }));
+
+    click('grid');
+
+    expect(onLayoutChange).toHaveBeenCalledWith('grid');
+  });
+
+  it('given no layout callback, when a layout is chosen, then the rows stay', () => {
+    render(table({ supportedViewLayouts: ['table', 'grid'] }));
+
+    click('grid');
+
+    expect(screen.getByText('B-1')).toBeInTheDocument();
+  });
+
+  it('given column groups, when another one is chosen, then the change is reported', () => {
+    const onColumnGroupChange = vi.fn();
+    render(
+      table({
+        columnGroupLabel: 'Columns',
+        columnGroupOptions: [{ label: 'Extended', value: 'extended' }],
+        onColumnGroupChange,
+      })
+    );
+
+    chooseColumnGroup('Extended');
+
+    expect(onColumnGroupChange).toHaveBeenCalledWith('extended');
+  });
+
+  it('given no column group callback, when a group is chosen, then the rows stay', () => {
+    render(
+      table({
+        columnGroupLabel: 'Columns',
+        columnGroupOptions: [{ label: 'Extended', value: 'extended' }],
+      })
+    );
+
+    chooseColumnGroup('Extended');
+
+    expect(screen.getByText('B-1')).toBeInTheDocument();
+  });
+
+  it('given a settings button and own tools, when the button is clicked, then the callback runs', () => {
+    const onColumnSettingsClick = vi.fn();
+    render(
+      table({
+        settingsButtonAriaLabel: 'Settings',
+        toolbarContentStart: 'start',
+        toolbarContentEnd: 'end',
+        onColumnSettingsClick,
+      })
+    );
+
+    click('Settings');
+
+    expect(onColumnSettingsClick).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('start')).toBeInTheDocument();
+    expect(screen.getByText('end')).toBeInTheDocument();
+  });
+
+  it('given a state listener, when the layout changes, then it is told', () => {
+    const onComponentStateChange = vi.fn();
+    const { rerender } = render(table({ onComponentStateChange }));
+
+    rerender(table({ onComponentStateChange, layout: 'grid' }));
+
+    expect(onComponentStateChange).toHaveBeenLastCalledWith({
+      layout: 'grid',
+      selectedColumnGroup: undefined,
+    });
+  });
+
+  it('given no layout, when rendered, then the table layout is reported', () => {
+    const onComponentStateChange = vi.fn();
+
+    render(table({ onComponentStateChange }));
+
+    expect(onComponentStateChange).toHaveBeenCalledWith({
+      layout: 'table',
+      selectedColumnGroup: undefined,
+    });
+  });
+
+  it('given no page sizes, when the page size is opened, then 10, 25 and 50 rows are offered', () => {
+    const { container } = render(table());
+
+    fireEvent.click(container.querySelector('.p-paginator .p-dropdown') as HTMLElement);
+
+    const list = screen.getByRole('listbox', { hidden: true });
+    const sizes = within(list).getAllByRole('option', { hidden: true }).map((option) => option.textContent);
+    expect(sizes).toEqual(['10', '25', '50']);
+  });
+
+  it('given no tools and one layout, when rendered, then there is no toolbar', () => {
+    const { container } = render(table({ supportedViewLayouts: ['table'] }));
+
+    expect(container.querySelector('#interactiveDataViewHeader')).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['a settings button', { settingsButtonAriaLabel: 'Settings' }],
+    ['own content at its start', { toolbarContentStart: 'start' }],
+    ['own content at its end', { toolbarContentEnd: 'end' }],
+    ['a column group label', { columnGroupLabel: 'Columns' }],
+    ['column group options', { columnGroupOptions: [{ label: 'Extended', value: 'extended' }] }],
+    ['two layouts', { supportedViewLayouts: ['table', 'grid'] as const }],
+  ])('given only %s, when rendered, then there is a toolbar', (_tool, props) => {
+    const { container } = render(table(props as Props));
+
+    expect(container.querySelector('#interactiveDataViewHeader')).toBeInTheDocument();
+  });
+
+  it.each([
+    ['only a label', { columnGroupLabel: 'Columns' }],
+    ['a label without options', { columnGroupLabel: 'Columns', columnGroupOptions: [] }],
+    ['only options', { columnGroupOptions: [{ label: 'Extended', value: 'extended' }] }],
+  ])('given %s for column groups, when rendered, then no group can be chosen', (_case, props) => {
+    render(table(props));
+
+    expect(document.getElementById('interactive-data-view-column-group')).not.toBeInTheDocument();
+  });
+
+  it('given two layouts, when rendered, then the current one stands out', () => {
+    render(table({ supportedViewLayouts: ['table', 'grid'] }));
+
+    const current = screen.getByRole('button', { name: 'table' });
+    const other = screen.getByRole('button', { name: 'grid' });
+
+    expect(current).not.toHaveClass('p-button-outlined');
+    expect(current).not.toHaveClass('p-button-secondary');
+    expect(other).toHaveClass('p-button-outlined', 'p-button-secondary');
+  });
+
+  it('given another state listener, when the layout changes, then the new one is told', () => {
+    const former = vi.fn();
+    const latest = vi.fn();
+    const { rerender } = render(table({ onComponentStateChange: former }));
+    rerender(table({ onComponentStateChange: latest }));
+
+    rerender(table({ onComponentStateChange: latest, layout: 'grid' }));
+
+    expect(latest).toHaveBeenCalledWith({ layout: 'grid', selectedColumnGroup: undefined });
+    expect(former).toHaveBeenCalledTimes(1);
+  });
+
+  it('given one layout next to another tool, when rendered, then there is no layout to choose', () => {
+    render(table({ supportedViewLayouts: ['table'], toolbarContentStart: 'start' }));
+
+    expect(screen.queryByRole('button', { name: 'table' })).not.toBeInTheDocument();
+  });
+});

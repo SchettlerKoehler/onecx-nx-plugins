@@ -12,10 +12,9 @@ export function addBaseToPackageJson(
     pkgJson.license = 'Apache-2.0';
 
     const pluginKey = '@onecx/react-generator';
-    const pluginVersion = pkgJson.dependencies?.[pluginKey];
+    const pluginVersion = pkgJson.dependencies[pluginKey];
     if (pluginVersion) {
       delete pkgJson.dependencies[pluginKey];
-      pkgJson.devDependencies = pkgJson.devDependencies ?? {};
       pkgJson.devDependencies[pluginKey] = pluginVersion;
     }
 
@@ -23,12 +22,30 @@ export function addBaseToPackageJson(
   });
 }
 
+/**
+ * Makes every package use the version the app itself depends on.
+ * The version is copied because npm 10 cannot resolve a `$name` reference here;
+ * whoever changes the dependency has to change the override too.
+ */
+export function overrideWithDirectDependency(tree: Tree, name: string) {
+  updateJson(tree, 'package.json', (pkgJson) => {
+    pkgJson.overrides = {
+      ...pkgJson.overrides,
+      [name]: pkgJson.dependencies[name] ?? pkgJson.devDependencies[name],
+    };
+    return pkgJson;
+  });
+}
+
 export function addScriptsToPackageJson(tree: Tree) {
   updateJson(tree, 'package.json', (pkgJson) => {
+    // Nx would otherwise make a target of each script, which hides the inferred
+    // one: `"build": "nx build"` would then call itself
+    pkgJson.nx = { ...pkgJson.nx, includedScripts: [] };
     pkgJson.scripts = pkgJson.scripts ?? {};
     pkgJson.scripts[
       'apigen'
-    ] = `openapi-generator-cli generate -i src/assets/api/openapi-bff.yaml -o src/api/generated -g typescript-fetch --type-mappings AnyType=object --additional-properties=removeOperationIdPrefix=true,removeOperationIdPrefixCount=2`;
+    ] = `openapi-generator-cli generate -i src/assets/api/openapi-bff.yaml -o src/api/generated -g typescript-axios --type-mappings AnyType=object --additional-properties=removeOperationIdPrefix=true,removeOperationIdPrefixCount=2`;
     pkgJson.scripts['start'] = 'nx serve';
     pkgJson.scripts['dev'] = 'vite';
     pkgJson.scripts['build'] = `nx build`;

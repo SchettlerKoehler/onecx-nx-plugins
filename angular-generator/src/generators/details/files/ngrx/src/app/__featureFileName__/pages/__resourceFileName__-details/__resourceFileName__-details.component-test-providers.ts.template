@@ -1,0 +1,25 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { ActivatedRoute } from '@angular/router';
+import { provideMockStore } from '@ngrx/store/testing';
+import { BreadcrumbService } from '@onecx/angular-accelerator';
+import { provideTranslateTestingService } from '@onecx/angular-accelerator/testing';
+import { UserService } from '@onecx/angular-integration-interface';
+import { provideUserServiceMock } from '@onecx/angular-integration-interface/mocks';
+import { PermissionService, TranslationConnectionService, HAS_PERMISSION_CHECKER } from '@onecx/angular-utils';
+import { initialState } from './<%= resourceFileName %>-details.reducers';
+
+export function detailsTestProviders(translations: Parameters<typeof provideTranslateTestingService>[0]) {
+  return [
+    provideHttpClient(),
+    provideHttpClientTesting(),
+    PermissionService,
+    provideMockStore({ initialState: { <%= featurePropertyName %>: { details: initialState } } }),
+    BreadcrumbService,
+    { provide: ActivatedRoute, useValue: { snapshot: { data: {} } } },
+    provideUserServiceMock(),
+    { provide: HAS_PERMISSION_CHECKER, useExisting: UserService },
+    { provide: TranslationConnectionService, useValue: { init: () => undefined, destroy: () => undefined } },
+    provideTranslateTestingService(translations),
+  ];
+}

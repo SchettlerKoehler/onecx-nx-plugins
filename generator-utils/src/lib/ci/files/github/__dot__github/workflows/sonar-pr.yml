@@ -1,0 +1,19 @@
+name: Sonar Pull Request
+
+on:
+  workflow_run:
+    workflows: ['Build Pull Request']
+    types:
+      - completed
+
+jobs:
+  pr:
+    # Only for branches of this repository: the shared workflow runs the pull request's
+    # branch name and files next to the secrets, which is not safe for a fork.
+    if: github.event.workflow_run.head_repository.full_name == github.repository
+    uses: onecx/ci-angular/.github/workflows/angular-pr-sonar.yml@v1
+    secrets: inherit<% if (framework === 'react') { %>
+    with:
+      # The same two lists as in build.yml.
+      sonarExclusions: 'src/api/generated/**/*,src/**/*.test.ts,src/**/*.test.tsx'
+      sonarCoverageExclusions: 'src/api/generated/**/*,src/environments/*,src/assets/**/*,src/main.tsx,src/setupTests.ts'<% } %>

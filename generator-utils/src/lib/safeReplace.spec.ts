@@ -47,3 +47,52 @@ describe('safeReplace', () => {
     ).toThrow(GeneratorStepError);
   });
 });
+
+describe('given a pattern that is not in the file', () => {
+  it.each([
+    ['text.ts', 'absent', '// Generator Failure occurred!'],
+    ['page.html', /absent/, '<!--\nGenerator Failure occurred!'],
+  ])(
+    'when %s is edited, then the failure is noted in the file and logged',
+    (file, find, header) => {
+      const tree = createTreeWithEmptyWorkspace();
+      tree.write(file, 'content');
+      const error = jest.spyOn(console, 'error').mockImplementation();
+
+      safeReplace('add a thing', file, find, 'thing', tree);
+
+      expect(tree.read(file, 'utf8')).toContain(header);
+      expect(error).toHaveBeenCalledWith(expect.stringContaining(file));
+      error.mockRestore();
+    }
+  );
+});
+
+describe('given a replacement that cannot be applied', () => {
+  let error: jest.SpyInstance;
+
+  beforeEach(() => {
+    error = jest.spyOn(console, 'error').mockImplementation();
+  });
+  afterEach(() => error.mockRestore());
+
+  it('when the new text is already there, then that is reported too', () => {
+    const tree = createTreeWithEmptyWorkspace();
+    tree.write('text.ts', 'const present = 1;');
+
+    safeReplace('add it twice', 'text.ts', 'absent', 'present', tree);
+
+    expect(tree.read('text.ts', 'utf8')).toContain(
+      '// Text already exists in the document: present'
+    );
+  });
+
+  it('when an HTML note would contain a comment end, then it is escaped', () => {
+    const tree = createTreeWithEmptyWorkspace();
+    tree.write('page.html', '<p></p>');
+
+    safeReplace('close --> early', 'page.html', 'absent', 'new', tree);
+
+    expect(tree.read('page.html', 'utf8')).toContain('close -- > early');
+  });
+});

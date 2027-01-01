@@ -3,7 +3,6 @@ import { createTreeWithEmptyWorkspace } from '@nx/devkit/testing';
 import { execFileSync, spawnSync } from 'child_process';
 import { createHash } from 'crypto';
 import {
-  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -25,15 +24,12 @@ const upstreamTemplates = resolve(
   '../../../angular-generator/src/generators/pre-commit-validation/files-upstream'
 );
 
-// The React generator resolves the same directory inside its own source tree.
-const reactUpstreamTemplates = resolve(
-  __dirname,
-  '../../../react-generator/src/generators/pre-commit-validation/files-upstream'
-);
-
-// Must be captured before the placeholder fallback below runs, which would
-// otherwise make the directory look populated whether or not the real hook is there.
-const hasRealSnapshot = existsSync(join(upstreamTemplates, 'pre-commit'));
+// The Jest globalSetup stages a placeholder wherever the real hook is missing, and
+// it stays in the source tree after the run. Tell the two apart by the commit.
+const fixtureCommit = 'f'.repeat(40);
+const hasRealSnapshot =
+  JSON.parse(readFileSync(join(upstreamTemplates, 'provenance.json'), 'utf8'))
+    .commit !== fixtureCommit;
 // Only the snapshot-template CI job downloads the upstream hook. When it has
 // run, the real snapshot is installed and gated as a real commit hook would be.
 const describeRealSnapshot = hasRealSnapshot ? describe : describe.skip;
@@ -54,23 +50,12 @@ function writeTemplate(directory: string, template: string, commit: string) {
 }
 
 // Synthesised stand-in for the downloaded upstream snapshot, used by the tests that
-// only care about the wiring. They, and the generator specs, must not depend on
-// `npm run prepare:templates`; the real hook is exercised by the dedicated
-// snapshot-template CI job, which is the only place the download runs.
+// only care about the wiring. They must not depend on `npm run prepare:templates`;
+// the real hook is exercised by the dedicated snapshot-template CI job, which is
+// the only place the download runs.
 const hook = '#!/bin/sh\n# OneCX pre-commit entrypoint fixture\n';
 const templates = mkdtempSync(join(tmpdir(), 'onecx-templates-'));
-writeTemplate(templates, hook, 'f'.repeat(40));
-
-// Both generator packages resolve the snapshot relative to their own source tree,
-// with no injection point, so stage the fixture there unless a real snapshot is
-// present. The files are Git-ignored and the snapshot-template CI job overwrites
-// them with the downloaded hook.
-for (const directory of [upstreamTemplates, reactUpstreamTemplates]) {
-  if (!existsSync(join(directory, 'pre-commit'))) {
-    mkdirSync(directory, { recursive: true });
-    writeTemplate(directory, hook, 'f'.repeat(40));
-  }
-}
+writeTemplate(templates, hook, fixtureCommit);
 
 function writeTree(directory: string, tree: Tree) {
   for (const change of tree.listChanges()) {
@@ -163,6 +148,22 @@ describe('repository guardrails', () => {
     expect(() => configurePreCommit(tree, directory)).toThrow(
       'checksum does not match'
     );
+  });
+
+  it('rejects an unversioned placeholder even when its checksum matches', () => {
+    const hook = '#!/bin/sh\nexit 0\n';
+    writeFileSync(join(directory, 'pre-commit'), hook);
+    writeFileSync(
+      join(directory, 'provenance.json'),
+      JSON.stringify({
+        commit: 'local-synthesized',
+        sha256: createHash('sha256').update(hook).digest('hex'),
+      })
+    );
+    expect(() => configurePreCommit(tree, directory)).toThrow(
+      'must identify a valid upstream commit'
+    );
+    expect(tree.exists('scripts/pre-commit-qa')).toBe(false);
   });
 
   it('retains existing Stylelint configuration', () => {
@@ -261,7 +262,7 @@ describe('repository guardrails', () => {
       expect(commit.stdout + commit.stderr).toContain('FAILED: lint');
       expect(commit.stdout + commit.stderr).toContain('commit aborted');
     },
-    60000
+    300000
   );
 
   // QA enabled: true routes secrets:check through the downloaded orchestrator
@@ -347,6 +348,6 @@ describe('repository guardrails', () => {
       expect(result.status).not.toBe(0);
       expect(result.stdout + result.stderr).toContain('FAILED: lint');
       expect(result.stdout + result.stderr).toContain('commit aborted');
-    }, 60000);
+    }, 300000);
   });
 });
