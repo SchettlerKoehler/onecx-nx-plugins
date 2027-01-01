@@ -1,0 +1,15 @@
+import { getEffectsMetadata } from '@ngrx/effects';
+import { setup<%= resourceClassName %>DetailsEffects } from './<%= resourceFileName %>-details.effects-test-setup';
+
+describe('<%= resourceClassName %>Details effects registration', () => {
+  it.each(['displayError$'<% if(allowDelete){ %>, 'delete<%= resourceClassName %>Succeeded$'<% } %>])(
+    'given the effect %s, when it is registered, then it dispatches no action',
+    async (name) => {
+      const { effects } = await setup<%= resourceClassName %>DetailsEffects();
+
+      const metadata: Record<string, unknown> = getEffectsMetadata(effects);
+
+      expect(metadata[name]).toEqual(expect.objectContaining({ dispatch: false }));
+    }
+  );
+});

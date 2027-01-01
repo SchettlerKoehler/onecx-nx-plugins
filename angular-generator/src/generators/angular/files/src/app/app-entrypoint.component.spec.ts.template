@@ -45,6 +45,7 @@ describe('AppEntrypointComponent', () => {
       const { translation } = TestBed.inject(Optimus);
 
       expect(translation.accept).toBe('Yes');
+      expect(translation).not.toHaveProperty('0');
     }
   );
 });

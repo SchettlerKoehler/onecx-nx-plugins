@@ -1,12 +1,9 @@
-import { createEnvironmentInjector, EnvironmentInjector } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRoute, provideRouter } from '@angular/router';
+import { getEffectsMetadata } from '@ngrx/effects';
 import { provideMockActions } from '@ngrx/effects/testing';
 import { Action } from '@ngrx/store';
-import { provideMockStore } from '@ngrx/store/testing';
 import { PortalMessageService } from '@onecx/angular-integration-interface';
 import { Subject } from 'rxjs';
-import { <%= pageClassName %>Actions } from './<%= pageFileName %>.actions';
 import { <%= pageClassName %>Effects } from './<%= pageFileName %>.effects';
 
 function setupEffects() {
@@ -14,25 +11,19 @@ function setupEffects() {
   const messages = { success: <%= mockApi %>.fn(), error: <%= mockApi %>.fn() };
   TestBed.configureTestingModule({
     providers: [
-      provideRouter([]),
-      provideMockStore(),
+      <%= pageClassName %>Effects,
       provideMockActions(() => actions$),
-      { provide: ActivatedRoute, useValue: {} },
+      { provide: PortalMessageService, useValue: messages },
     ],
   });
-  // The effects expect the route of a parent injector, as in the lazy feature module.
-  const injector = createEnvironmentInjector(
-    [<%= pageClassName %>Effects, { provide: PortalMessageService, useValue: messages }],
-    TestBed.inject(EnvironmentInjector)
-  );
-  const effects = injector.get(<%= pageClassName %>Effects);
+  const effects = TestBed.inject(<%= pageClassName %>Effects);
   effects.displayError$.subscribe();
   effects.displaySuccess$.subscribe();
   return { actions$, messages, effects };
 }
 
 describe('<%= pageClassName %>Effects', () => {
-  const action = <%= pageClassName %>Actions.sampleAction();
+  const action = { type: '[Test] something happened' };
 
   it('given an error message for an action, when it happens, then the error is shown', () => {
     const { actions$, messages, effects } = setupEffects();
@@ -52,12 +43,42 @@ describe('<%= pageClassName %>Effects', () => {
     expect(messages.success).toHaveBeenCalledWith({ summaryKey: 'SUCCESS_KEY' });
   });
 
-  it('given no message for an action, when it happens, then nothing is shown', () => {
-    const { actions$, messages } = setupEffects();
+  it('given two messages for one action, when it happens, then only the first of each kind is shown', () => {
+    const { actions$, messages, effects } = setupEffects();
+    effects.errorMessages.push({ action, key: 'FIRST_ERROR' }, { action, key: 'SECOND_ERROR' });
+    effects.successMessages.push({ action, key: 'FIRST_SUCCESS' }, { action, key: 'SECOND_SUCCESS' });
+
+    actions$.next(action);
+
+    expect(messages.error.mock.calls).toEqual([[{ summaryKey: 'FIRST_ERROR' }]]);
+    expect(messages.success.mock.calls).toEqual([[{ summaryKey: 'FIRST_SUCCESS' }]]);
+  });
+
+  it('given new effects, when nothing is registered, then there are no messages', () => {
+    const { effects } = setupEffects();
+
+    expect(effects.errorMessages).toEqual([]);
+    expect(effects.successMessages).toEqual([]);
+  });
+
+  it('given a message for another action, when an action happens, then nothing is shown', () => {
+    const { actions$, messages, effects } = setupEffects();
+    const other = { type: '[Test] something else happened' };
+    effects.errorMessages.push({ action: other, key: 'ERROR_KEY' });
+    effects.successMessages.push({ action: other, key: 'SUCCESS_KEY' });
 
     actions$.next(action);
 
     expect(messages.error).not.toHaveBeenCalled();
     expect(messages.success).not.toHaveBeenCalled();
+  });
+
+  it('given the page effects, when they are registered, then showing messages dispatches no action', () => {
+    const { effects } = setupEffects();
+
+    const metadata = getEffectsMetadata(effects);
+
+    expect(metadata.displayError$).toMatchObject({ dispatch: false });
+    expect(metadata.displaySuccess$).toMatchObject({ dispatch: false });
   });
 });

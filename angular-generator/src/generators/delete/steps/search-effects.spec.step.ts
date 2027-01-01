@@ -12,6 +12,7 @@ interface SearchEffectsSpecContext {
   resource: string;
   resourceClassName: string;
   resourcePropertyName: string;
+  resourceConstantName: string;
   serviceName: string;
   filePath: string;
   setupPath: string;
@@ -43,17 +44,36 @@ const deleteSpecs = `
           store.refreshState()
         })
 
-        it('given a confirmation dialog, when the user confirms, then the item is deleted and success is shown', () => new Promise<void>((done) => {
+        it('given two rows, when deleting the second one is confirmed, then it is deleted and success is shown', async () => {
+          const other = { id: 'test-456', name: 'Y' } as {{resourceClassName}}
+          store.overrideSelector({{resourcePropertyName}}SearchSelectors.selectResults, [item, other])
+          store.refreshState()
           portalDialogService.openDialog.mockReturnValue(of({ button: 'primary', result: null }) as never)
           {{resourcePropertyName}}Service.delete{{resourceClassName}}ById.mockReturnValue(of({}) as never)
-          effects.deleteButtonClicked$.pipe(take(1)).subscribe((action) => {
-            expect(action.type).toBe({{resourcePropertyName}}SearchActions.delete{{resourceClassName}}Succeeded.type)
-            expect(messageService.success).toHaveBeenCalled()
-            expect({{resourcePropertyName}}Service.delete{{resourceClassName}}ById).toHaveBeenCalled()
-            done()
-          })
+
+          const emitted = new Promise((resolve) => effects.deleteButtonClicked$.pipe(take(1)).subscribe(resolve))
+          actions$.next({{resourcePropertyName}}SearchActions.delete{{resourceClassName}}ButtonClicked({ id: 'test-456' }))
+
+          expect(await emitted).toEqual({{resourcePropertyName}}SearchActions.delete{{resourceClassName}}Succeeded())
+          expect(portalDialogService.openDialog).toHaveBeenLastCalledWith(
+            '{{resourceConstantName}}_DELETE.HEADER',
+            '{{resourceConstantName}}_DELETE.MESSAGE',
+            { key: '{{resourceConstantName}}_DELETE.CONFIRM', icon: expect.any(String) },
+            { key: '{{resourceConstantName}}_DELETE.CANCEL', icon: expect.any(String) }
+          )
+          expect({{resourcePropertyName}}Service.delete{{resourceClassName}}ById).toHaveBeenLastCalledWith({ id: 'test-456' })
+          expect(messageService.success).toHaveBeenLastCalledWith({ summaryKey: '{{resourceConstantName}}_DELETE.SUCCESS' })
+        })
+
+        it('given a confirmation dialog that reports no state yet, when it then confirms, then only the confirmation counts', async () => {
+          portalDialogService.openDialog.mockReturnValue(of(null, { button: 'primary', result: null }) as never)
+          {{resourcePropertyName}}Service.delete{{resourceClassName}}ById.mockReturnValue(of({}) as never)
+
+          const emitted = new Promise((resolve) => effects.deleteButtonClicked$.pipe(take(1)).subscribe(resolve))
           actions$.next({{resourcePropertyName}}SearchActions.delete{{resourceClassName}}ButtonClicked({ id: 'test-123' }))
-        }))
+
+          expect(await emitted).toEqual({{resourcePropertyName}}SearchActions.delete{{resourceClassName}}Succeeded())
+        })
 
         it('given a confirmation dialog, when the user cancels, then deletion is cancelled without a service call', () => new Promise<void>((done) => {
           portalDialogService.openDialog.mockReturnValue(of({ button: 'secondary', result: null }) as never)
@@ -65,12 +85,22 @@ const deleteSpecs = `
           actions$.next({{resourcePropertyName}}SearchActions.delete{{resourceClassName}}ButtonClicked({ id: 'test-123' }))
         }))
 
+        it('given a confirmation dialog, when a navigation closes it, then deletion is cancelled without a service call', async () => {
+          portalDialogService.openDialog.mockReturnValue(of(undefined) as never)
+
+          const emitted = new Promise((resolve, reject) => effects.deleteButtonClicked$.pipe(take(1)).subscribe({ next: resolve, error: reject }))
+          actions$.next({{resourcePropertyName}}SearchActions.delete{{resourceClassName}}ButtonClicked({ id: 'test-123' }))
+
+          expect(await emitted).toEqual({{resourcePropertyName}}SearchActions.delete{{resourceClassName}}Cancelled())
+          expect({{resourcePropertyName}}Service.delete{{resourceClassName}}ById).not.toHaveBeenCalled()
+        })
+
         it('given a confirmed deletion, when the API call fails, then failure is dispatched and shown', () => new Promise<void>((done) => {
           portalDialogService.openDialog.mockReturnValue(of({ button: 'primary', result: null }) as never)
           {{resourcePropertyName}}Service.delete{{resourceClassName}}ById.mockReturnValue(throwError(() => 'Delete failed'))
           effects.deleteButtonClicked$.pipe(take(1)).subscribe((action) => {
             expect(action).toEqual({{resourcePropertyName}}SearchActions.delete{{resourceClassName}}Failed({ error: 'Delete failed' }))
-            expect(messageService.error).toHaveBeenCalled()
+            expect(messageService.error).toHaveBeenLastCalledWith({ summaryKey: '{{resourceConstantName}}_DELETE.ERROR' })
             done()
           })
           actions$.next({{resourcePropertyName}}SearchActions.delete{{resourceClassName}}ButtonClicked({ id: 'test-123' }))
@@ -129,6 +159,7 @@ function getContext(
     resource: options.resource,
     resourceClassName: names(options.resource).className,
     resourcePropertyName: names(options.resource).propertyName,
+    resourceConstantName: names(options.resource).constantName,
     serviceName: options.serviceName,
     filePath: `${searchPath}.effects.spec.ts`,
     setupPath: `${searchPath}.effects-test-setup.ts`,

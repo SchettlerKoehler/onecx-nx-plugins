@@ -3,8 +3,6 @@ import { provideTranslationPathFromMeta } from '@onecx/angular-utils';
 
 declare let __webpack_public_path__: string | undefined;
 
-const RSPACK_RUNTIME_MODULE_NAME = '__onecx_rspack_runtime__.js';
-
 export function provideTranslationPathFromPublicPath(path: string): Provider {
   const publicPath =
     typeof __webpack_public_path__ === 'string'
@@ -17,12 +15,5 @@ export function provideTranslationPathFromPublicPath(path: string): Provider {
     );
   }
 
-  const normalizedPublicPath = publicPath.endsWith('/')
-    ? publicPath
-    : `${publicPath}/`;
-
-  return provideTranslationPathFromMeta(
-    `${normalizedPublicPath}${RSPACK_RUNTIME_MODULE_NAME}`,
-    path
-  );
+  return provideTranslationPathFromMeta(publicPath.replace(/\/?$/, '/'), path);
 }

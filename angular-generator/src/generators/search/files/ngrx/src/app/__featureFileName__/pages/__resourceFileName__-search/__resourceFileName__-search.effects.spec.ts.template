@@ -19,7 +19,12 @@ describe('syncParamsToUrl$', () => {
     const navigateSpy = <%= mockApi %>.spyOn(context.router, 'navigate');
     context.route.queryParams = of({ different: 'yes' });
     context.effects.syncParamsToUrl$.pipe(take(1)).subscribe(() => {
-      expect(navigateSpy).toHaveBeenCalled();
+      expect(navigateSpy).toHaveBeenCalledWith([], {
+          relativeTo: context.route,
+          queryParams: mockCriteria,
+          replaceUrl: true,
+          onSameUrlNavigation: 'ignore',
+        });
       done();
     });
     context.actions$.next(<%= resourcePropertyName %>SearchActions.searchButtonClicked({ searchCriteria: mockCriteria }));
@@ -48,7 +53,9 @@ describe('syncParamsToUrl$', () => {
 
 it('given the search effects, when loading results fails, then an error message is shown', () => new Promise<void>((done) => {
   context.effects.displayError$.pipe(take(1)).subscribe(() => {
-    expect(context.message.error).toHaveBeenCalled();
+    expect(context.message.error).toHaveBeenCalledWith({
+        summaryKey: '<%= resourceConstantName %>_SEARCH.ERROR_MESSAGES.SEARCH_RESULTS_LOADING_FAILED',
+      });
     done();
   });
   context.actions$.next(<%= resourcePropertyName %>SearchActions.<%= resourcePropertyName %>SearchResultsLoadingFailed({ error: 'Test error' }));
@@ -60,6 +67,16 @@ it('given the search effects, when an action without an error message happens, t
   context.actions$.next(<%= resourcePropertyName %>SearchActions.resetButtonClicked());
 
   expect(context.message.error).not.toHaveBeenCalled();
+});
+
+it('given two messages for one action, when it happens, then only the first is shown', () => {
+  const failed = <%= resourcePropertyName %>SearchActions.<%= resourcePropertyName %>SearchResultsLoadingFailed({ error: 'Test error' });
+  context.effects.errorMessages.push({ action: failed, key: 'SECOND' });
+  context.effects.displayError$.subscribe();
+
+  context.actions$.next(failed);
+
+  expect(context.message.error.mock.calls).toEqual([[{ summaryKey: '<%= resourceConstantName %>_SEARCH.ERROR_MESSAGES.SEARCH_RESULTS_LOADING_FAILED' }]]);
 });
 
 // <<SPEC-EXTENSIONS-MARKER-!!!-DO-NOT-REMOVE-!!!>>

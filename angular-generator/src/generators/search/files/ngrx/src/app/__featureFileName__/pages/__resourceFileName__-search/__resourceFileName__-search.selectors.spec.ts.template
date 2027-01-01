@@ -64,14 +64,27 @@ describe('<%= resourceClassName %>Search view model projector', () => {
 
 describe('<%= resourceClassName %>Search view model', () => {
   it('given the application state, when the view model is selected, then it shows the stored search', () => {
+    const stored = {
+      criteria: { changeMe: 'stored' },
+      resultComponentState: { activeColumnGroupKey: 'group' },
+      searchHeaderComponentState: { activeViewMode: 'advanced' },
+      diagramComponentState: { label: 'diagram' },
+      chartVisible: true,
+      searchExecuted: true,
+    }
     const state = {
-      <%= featurePropertyName %>: { search: { ...initialState, chartVisible: true, searchExecuted: true } },
+      <%= featurePropertyName %>: { search: { ...initialState, ...stored, results: [{ id: '1' }] } },
     } as unknown as Parameters<typeof selectors.select<%= resourceClassName %>SearchViewModel>[0];
 
     const viewModel = selectors.select<%= resourceClassName %>SearchViewModel(state);
 
-    expect(viewModel).toEqual(
-      expect.objectContaining({ columns: initialState.columns, results: [], chartVisible: true, searchExecuted: true })
-    );
+    const { criteria, ...shown } = stored
+    expect(viewModel).toEqual({
+      ...shown,
+      columns: initialState.columns,
+      searchCriteria: criteria,
+      results: [{ imagePath: '', id: '1' }],
+      searchLoadingIndicator: false,
+    });
   });
 });

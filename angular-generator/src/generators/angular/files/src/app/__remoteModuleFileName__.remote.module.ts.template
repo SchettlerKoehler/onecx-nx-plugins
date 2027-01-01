@@ -1,9 +1,5 @@
 import { BrowserModule } from '@angular/platform-browser'
-<% if(standalone){ %>
-import { commonImports } from './app.module';
-<% } else { %>
 import { CommonModule } from '@angular/common';
-<% } %>
 import {
   DoBootstrap,
   Injector,
@@ -22,14 +18,11 @@ import { RemoteStateModule } from './remote-state.module';
 import { SharedModule } from 'src/app/shared/shared.module';
 import { provideRemoteApplication } from './remote.providers';
 
-<% if(!standalone){ %>
-export const commonImports = [CommonModule];
-<% } %>
 
 @NgModule({
   imports: [
     AppEntrypointComponent,
-    ...commonImports,
+    CommonModule,
     AngularAcceleratorModule,
     RouterModule.forRoot(routes),
     SharedModule,

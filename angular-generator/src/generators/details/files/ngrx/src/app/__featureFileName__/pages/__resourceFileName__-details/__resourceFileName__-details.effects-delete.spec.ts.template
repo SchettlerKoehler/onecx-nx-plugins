@@ -1,4 +1,5 @@
 import { DefaultUrlSerializer } from '@angular/router';
+import { OpenngIcons } from '@openng/optimus-ui/api';
 import { firstValueFrom, of, throwError } from 'rxjs';
 import type { <%= resource %> } from 'src/app/shared/generated';
 import { <%= resourcePropertyName %>DetailsActions } from './<%= resourceFileName %>-details.actions';
@@ -23,6 +24,12 @@ it('given a confirmed deletion, when it succeeds, then success is dispatched and
 
   expect(action).toEqual(<%= resourcePropertyName %>DetailsActions.delete<%= resourceClassName %>Succeeded());
   expect(context.service.delete<%= resource %>ById).toHaveBeenCalledWith({ id: '1' });
+  expect(context.dialog.openDialog).toHaveBeenCalledWith(
+    '<%= resourceConstantName %>_DETAILS.DELETE.HEADER',
+    '<%= resourceConstantName %>_DETAILS.DELETE.MESSAGE',
+    { key: '<%= resourceConstantName %>_DETAILS.DELETE.CONFIRM', icon: OpenngIcons.CHECK },
+    { key: '<%= resourceConstantName %>_DETAILS.DELETE.CANCEL', icon: OpenngIcons.TIMES }
+  );
   expect(context.message.success).toHaveBeenCalledWith({ summaryKey: '<%= resourceConstantName %>_DETAILS.DELETE.SUCCESS' });
 });
 
@@ -42,6 +49,17 @@ it('given the confirmation dialog, when the user goes back, then nothing is dele
   expect(context.service.delete<%= resource %>ById).not.toHaveBeenCalled();
 });
 
+it('given the confirmation dialog, when it closes without a choice, then nothing happens', () => {
+  <%= mockApi %>.spyOn(context.store, 'select').mockReturnValue(of({ id: '1' }));
+  context.dialog.openDialog.mockReturnValue(of(null));
+  const actions: unknown[] = [];
+  context.effects.deleteButtonClicked$.subscribe((action) => actions.push(action));
+
+  context.actions$.next(<%= resourcePropertyName %>DetailsActions.deleteButtonClicked());
+
+  expect(actions).toEqual([]);
+});
+
 it('given no loaded details, when deletion is confirmed, then it is reported as missing', async () => {
   const deletion = clickDelete(undefined, 'primary');
 
@@ -49,11 +67,11 @@ it('given no loaded details, when deletion is confirmed, then it is reported as 
 });
 
 it('given a deleted item, when the deletion has succeeded, then the page leaves the details route', () => {
-  <%= mockApi %>.spyOn(context.store, 'select').mockReturnValue(of('/feature/details/1?tab=2#top'));
+  <%= mockApi %>.spyOn(context.store, 'select').mockReturnValue(of('/shop/feature/details/1?tab=2#top'));
   context.router.parseUrl.mockImplementation((url) => new DefaultUrlSerializer().parse(url as string));
   context.effects.delete<%= resourceClassName %>Succeeded$.subscribe();
 
   context.actions$.next(<%= resourcePropertyName %>DetailsActions.delete<%= resourceClassName %>Succeeded());
 
-  expect(context.router.navigate).toHaveBeenCalledWith(['/feature']);
+  expect(context.router.navigate).toHaveBeenCalledWith(['/shop/feature']);
 });

@@ -34,4 +34,8 @@ describe('<%= pageClassName %>Component', () => {
   it('given the component setup, when it is created, then it exists', () => {
     expect(component).toBeTruthy();
   });
+
+  it('given a new page, when it is shown, then its view model holds no data', () => {
+    expect(component.viewModel()).toEqual({});
+  });
 });

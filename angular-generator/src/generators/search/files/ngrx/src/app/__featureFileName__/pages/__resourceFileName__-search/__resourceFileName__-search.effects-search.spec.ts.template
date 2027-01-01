@@ -51,7 +51,12 @@ it('given criteria in the store, when navigation completes, then the service is 
   context.store.refreshState();
   context.effects.searchByUrl$.pipe(take(1)).subscribe((action) => {
     expect(context.service.search<%= apiModelPascal %>Items).toHaveBeenCalledWith(expect.objectContaining(criteriaFromStore));
-    expect(action.type).toBe(<%= resourcePropertyName %>SearchActions.<%= resourcePropertyName %>SearchResultsReceived.type);
+    expect(action).toEqual(
+      <%= resourcePropertyName %>SearchActions.<%= resourcePropertyName %>SearchResultsReceived({
+        stream: [{ id: '1', name: 'Item 1', description: '', imagePath: '' }],
+        size: 10, number: 0, totalElements: 1, totalPages: 1,
+      } as unknown as Parameters<typeof <%= resourcePropertyName %>SearchActions.<%= resourcePropertyName %>SearchResultsReceived>[0])
+    );
     done();
   });
   context.actions$.next({ type: routerNavigatedAction.type });

@@ -1,7 +1,6 @@
 import { inject, Injectable } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
 import { Actions, createEffect } from '@ngrx/effects';
-import { Action, Store } from '@ngrx/store';
+import { Action } from '@ngrx/store';
 import { PortalMessageService } from '@onecx/angular-integration-interface';
 import {
   tap
@@ -10,44 +9,37 @@ import {
 @Injectable()
 export class <%= pageClassName %>Effects {
   private readonly actions$ = inject(Actions);
-  private readonly route = inject(ActivatedRoute, { skipSelf: true });
-  private readonly router = inject(Router);
-  private readonly store = inject(Store);
   private readonly messageService = inject(PortalMessageService);
 
   errorMessages: { action: Action; key: string }[] = [];
-  
+
   successMessages: { action: Action; key: string }[] = [];
 
   displayError$ = createEffect(
     () => {
       return this.actions$.pipe(
         tap((action) => {
-          const e = this.errorMessages.find(
-            (e) => e.action.type === action.type
-          );
-          if (e) {
-            this.messageService.error({ summaryKey: e.key });
-          }
+          this.errorMessages
+            .filter((message) => message.action.type === action.type)
+            .slice(0, 1) // only the first message of an action is shown
+            .forEach((message) => this.messageService.error({ summaryKey: message.key }));
         })
       );
     },
     { dispatch: false }
   );
-   
+
   displaySuccess$ = createEffect(
-     () => {
-       return this.actions$.pipe(
-         tap((action) => {
-           const e = this.successMessages.find(
-             (e) => e.action.type === action.type
-           );
-           if (e) {
-             this.messageService.success({ summaryKey: e.key });
-           }
-         })
-       );
-     },
-     { dispatch: false }
-   );
+    () => {
+      return this.actions$.pipe(
+        tap((action) => {
+          this.successMessages
+            .filter((message) => message.action.type === action.type)
+            .slice(0, 1) // only the first message of an action is shown
+            .forEach((message) => this.messageService.success({ summaryKey: message.key }));
+        })
+      );
+    },
+    { dispatch: false }
+  );
 }
